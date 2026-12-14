@@ -96,6 +96,7 @@ export function QuestFlow({ quest }: { quest: QuestView }) {
         <>
           <Guide
             animated
+            hopKey={confidence ?? 0}
             pose="mysli"
             text="Zanim zajrzysz do zadania: na ile pewnie czujesz, że zrobisz to dobrze? Szczerość jest tu najlepszą strategią."
           />

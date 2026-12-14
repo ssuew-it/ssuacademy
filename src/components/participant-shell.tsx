@@ -1,4 +1,5 @@
 import { BottomNav } from "@/components/bottom-nav";
+import { CountUp } from "@/components/count-up";
 import { Flame, Star } from "@/components/progress";
 import type { ShellStats } from "@/lib/services/participant";
 
@@ -20,7 +21,7 @@ export function ParticipantShell({
           className="flex shrink-0 items-center gap-1 font-extrabold tabular-nums"
           aria-label={`Seria: ${streak} dni`}
         >
-          <Flame className={`h-6 w-6 ${stats.streak.alive ? "text-streak" : "text-muted"}`} />
+          <Flame className={`h-6 w-6 ${stats.streak.alive ? "streak-pulse text-streak" : "text-muted"}`} />
           {streak}
         </span>
         <div
@@ -41,7 +42,7 @@ export function ParticipantShell({
           aria-label={`Punkty: ${stats.points}`}
         >
           <Star className="h-6 w-6 text-accent-deep" />
-          {stats.points}
+          <CountUp value={stats.points} animateInitial={false} />
         </span>
       </header>
       {children}

@@ -179,6 +179,15 @@ body {
     opacity: 0;
   }
 }
+@keyframes streak-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.18);
+  }
+}
 @keyframes slide-up {
   from {
     transform: translateY(100%);
@@ -223,6 +232,9 @@ body {
 .mascot-prev {
   animation: mascot-fade-out 200ms ease-out both;
 }
+.streak-pulse {
+  animation: streak-pulse 2.4s ease-in-out infinite;
+}
 .slide-up {
   animation: slide-up 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
@@ -233,6 +245,7 @@ body {
   animation: confetti-fall 1.6s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 @media (prefers-reduced-motion: reduce) {
+  .streak-pulse,
   .mascot-bob,
   .mascot-tap,
   .mascot-hop,

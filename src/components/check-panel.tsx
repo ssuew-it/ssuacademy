@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CountUp } from "@/components/count-up";
 import { Guide } from "@/components/guide";
 import type { Pose } from "@/components/mascot";
 
@@ -23,7 +24,7 @@ export function CheckPanel({
       <div className="mx-auto flex max-w-md flex-col gap-3 px-4 pt-4">
         <Guide pose={guide.pose} text={guide.text} size={72} animated />
         <div>
-          <p className="text-xl font-extrabold">+{points} punktów</p>
+          <p className="text-xl font-extrabold">+<CountUp value={points} /> punktów</p>
           {awaitingReview && (
             <p className="text-sm font-semibold text-muted">Czeka na ocenę reviewera</p>
           )}
