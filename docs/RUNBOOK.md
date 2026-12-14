@@ -41,6 +41,15 @@ Nigdy nie commituj `.env.local` ani kluczy.
 5. **Vercel**: zaimportuj repo, ustaw zmienne z sekcji 2, wdróż z `main`.
 6. **Członkowie**: uzupełnij zakładkę `Członkowie` (e-mail, imię, Komisja, rola, ścieżka, `aktywny=TRUE`).
 
+### Wdrażanie na planie Hobby (stan obecny)
+
+Zespół Vercel `ssuew-it` jest na planie Hobby, który nie łączy się z prywatnym repo organizacji, więc
+**push na `main` nie wdraża automatycznie**. Wdrożenie ręczne: `vercel login` (konto należące do zespołu),
+potem `vercel deploy --prod --scope ssuew-it` **z kopii katalogu bez `.git`** (kopia bez `node_modules`,
+`.next`, `.env.local`, z `.vercel/project.json`). Wdrożenie z katalogu z `.git` blokuje Vercel
+(`BLOCKED`), bo autor commita nie jest członkiem zespołu. Po przejściu na plan Pro: połącz repo
+w Vercel → Settings → Git, a ręczne wdrażanie przestaje być potrzebne.
+
 ## 4. Rok akademicki / nowy semestr
 
 1. W `Konfiguracja` zmień `semestr`, `deadline` (RRRR-MM-DD) i, jeśli zmienia się treść klauzuli, `wersja_klauzuli` (uczestnicy zaakceptują ją ponownie).
