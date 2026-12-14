@@ -14,7 +14,9 @@ Matryca Kompetencji SSUEW mierzy kompetencje Komisji praktycznymi questami, kali
 
 ## Brand Personality
 
-Zabawowy, ciepły, zachęcający. Maskotka Nastukan (sowa w stylu Duolingo) prowadzi uczestnika. Głos: bezpośredni, po polsku, na „ty", bez moralizowania. Ekrany reviewera i heatmapy są spokojniejsze i rzeczowe.
+Zabawowy, ciepły, zachęcający. Maskotka Nastukan (tukan w stylu Duolingo) prowadzi uczestnika. Głos: bezpośredni, po polsku, na „ty", bez moralizowania. Ekrany reviewera i heatmapy są spokojniejsze i rzeczowe: bez animowanego tła i bez ruchu maskotki.
+
+Ruch: maskotka i tło poruszają się tylko na ekranach uczestnika. Cały ruch wyłącza `prefers-reduced-motion`.
 
 ## Anti-references
 

@@ -180,6 +180,24 @@ export async function getDashboard(
   };
 }
 
+export interface ShellStats {
+  points: number;
+  streak: StreakResult;
+  progress: number;
+}
+
+export function shellStatsOf(d: Dashboard): ShellStats {
+  return { points: d.points, streak: d.streak, progress: d.progress };
+}
+
+export async function getShellStats(
+  repo: Repository,
+  email: string | null | undefined,
+  now = new Date(),
+): Promise<ShellStats> {
+  return shellStatsOf(await getDashboard(repo, email, now));
+}
+
 export async function acceptConsent(
   repo: Repository,
   email: string | null | undefined,

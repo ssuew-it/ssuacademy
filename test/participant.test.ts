@@ -7,6 +7,8 @@ import {
   acceptConsent,
   getDashboard,
   getQuest,
+  getShellStats,
+  shellStatsOf,
   submitQuest,
 } from "../src/lib/services/participant.ts";
 
@@ -132,5 +134,38 @@ describe("oddawanie questów", () => {
     const r = repo();
     await expect(submitQuest(r, REV, good, DAY1)).rejects.toBeInstanceOf(ForbiddenError);
     expect((await r.readAll("log"))[0].action).toMatch(/^DENIED:participant/);
+  });
+});
+
+describe("statystyki górnego paska", () => {
+  it("przed zgodą: zero punktów, zero postępu, seria nieaktywna", async () => {
+    const stats = shellStatsOf(await getDashboard(repo(), ALA, DAY1));
+    expect(stats.points).toBe(0);
+    expect(stats.progress).toBe(0);
+    expect(stats.streak.alive).toBe(false);
+  });
+
+  it("po oddaniu questa: punkty i postęp zgodne z dashboardem", async () => {
+    const r = repo();
+    await acceptConsent(r, ALA, DAY1);
+    await submitQuest(r, ALA, good, DAY1);
+    const d = await getDashboard(r, ALA, DAY1);
+    const stats = shellStatsOf(d);
+    expect(stats.points).toBe(d.points);
+    expect(stats.points).toBeGreaterThan(0);
+    expect(stats.progress).toBeGreaterThan(0);
+  });
+
+  it("Komisja bez aktywnych questów: postęp 0 i brak wyjątku", async () => {
+    const r = new MemoryRepository()
+      .seed("config", [{ superadmins: "admin@samorzad.ue.wroc.pl", semester: "2026/27L", clauseVersion: "v1" }])
+      .seed("members", [{ email: ALA, fullName: "Ala Testowa", committee: "PUSTA", roles: "UCZESTNIK", active: "TRUE" }]);
+    const stats = await getShellStats(r, ALA, DAY1);
+    expect(stats.progress).toBe(0);
+    expect(Number.isNaN(stats.progress)).toBe(false);
+  });
+
+  it("getShellStats odmawia nieznanemu e-mailowi", async () => {
+    await expect(getShellStats(repo(), "obcy@example.com", DAY1)).rejects.toBeInstanceOf(ForbiddenError);
   });
 });
