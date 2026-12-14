@@ -21,7 +21,7 @@ export function CheckPanel({
       }`}
     >
       <div className="mx-auto flex max-w-md flex-col gap-3 px-4 pt-4">
-        <Guide pose={guide.pose} text={guide.text} size={72} />
+        <Guide pose={guide.pose} text={guide.text} size={72} animated />
         <div>
           <p className="text-xl font-extrabold">+{points} punktów</p>
           {awaitingReview && (

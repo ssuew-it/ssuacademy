@@ -48,7 +48,7 @@ async function Content() {
       </header>
       {items.length === 0 ? (
         <div className="flex flex-col items-center gap-3 card p-6 text-center">
-          <Mascot pose="mysli" size={120} />
+          <Mascot pose="mysli" size={120} animated />
           <p className="text-sm text-muted">Twoja Komisja nie ma jeszcze pozycji do zadeklarowania.</p>
         </div>
       ) : (

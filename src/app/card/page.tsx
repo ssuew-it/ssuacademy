@@ -65,6 +65,7 @@ async function Content() {
       </header>
 
       <Guide
+        animated
         pose={empty ? "mysli" : card.focus.length > 0 ? "wspiera" : "swietuje"}
         text={
           empty

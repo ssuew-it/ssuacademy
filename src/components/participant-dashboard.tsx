@@ -22,7 +22,7 @@ export function ParticipantDashboard({
         <h1 className="text-3xl font-extrabold tracking-tight">Cześć, {data.fullName.split(" ")[0]}!</h1>
       </header>
 
-      <Guide pose={data.guide.pose} text={data.guide.text} />
+      <Guide pose={data.guide.pose} text={data.guide.text} animated idleSleep welcomeBack />
 
       {!data.consented ? <Consent data={data} /> : <Quests data={data} />}
 

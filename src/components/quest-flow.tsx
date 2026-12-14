@@ -53,7 +53,7 @@ export function QuestFlow({ quest }: { quest: QuestView }) {
     return (
       <div className="pop-in relative flex flex-col items-center gap-5 overflow-hidden pb-80 text-center">
         <Confetti />
-        <Mascot pose="swietuje" size={200} priority />
+        <Mascot pose="swietuje" size={200} priority animated />
         <h2 className="text-3xl font-extrabold">Quest oddany!</h2>
         <CheckPanel
           points={result.points}
@@ -95,6 +95,7 @@ export function QuestFlow({ quest }: { quest: QuestView }) {
       {step === "confidence" ? (
         <>
           <Guide
+            animated
             pose="mysli"
             text="Zanim zajrzysz do zadania: na ile pewnie czujesz, że zrobisz to dobrze? Szczerość jest tu najlepszą strategią."
           />

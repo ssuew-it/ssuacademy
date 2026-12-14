@@ -5,14 +5,19 @@ export function Guide({
   pose,
   text,
   size = 120,
+  ...motion
 }: {
   pose: Pose;
   text: string;
   size?: number;
+  animated?: boolean;
+  idleSleep?: boolean;
+  hopKey?: number;
+  welcomeBack?: boolean;
 }) {
   return (
     <div className="flex items-end gap-2">
-      <Mascot pose={pose} size={size} priority />
+      <Mascot pose={pose} size={size} priority {...motion} />
       <div
         role="status"
         className="relative mb-6 flex-1 rounded-2xl border-2 border-line bg-surface px-4 py-3 text-left text-[15px] font-semibold leading-snug"
