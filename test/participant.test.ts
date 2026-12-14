@@ -165,6 +165,23 @@ describe("statystyki górnego paska", () => {
     expect(Number.isNaN(stats.progress)).toBe(false);
   });
 
+  it("zgoda: consented false przed, true po zgodzie", async () => {
+    const r = repo();
+    expect(shellStatsOf(await getDashboard(r, ALA, DAY1)).consented).toBe(false);
+    await acceptConsent(r, ALA, DAY1);
+    expect(shellStatsOf(await getDashboard(r, ALA, DAY1)).consented).toBe(true);
+  });
+
+  it("po zgodzie w Komisji bez questów postęp to 0, nie 100%", async () => {
+    const r = new MemoryRepository()
+      .seed("config", [{ superadmins: "admin@samorzad.ue.wroc.pl", semester: "2026/27L", clauseVersion: "v1" }])
+      .seed("members", [{ email: ALA, fullName: "Ala Testowa", committee: "PUSTA", roles: "UCZESTNIK", active: "TRUE" }]);
+    await acceptConsent(r, ALA, DAY1);
+    const stats = await getShellStats(r, ALA, DAY1);
+    expect(stats.consented).toBe(true);
+    expect(stats.progress).toBe(0);
+  });
+
   it("getShellStats odmawia nieznanemu e-mailowi", async () => {
     await expect(getShellStats(repo(), "obcy@example.com", DAY1)).rejects.toBeInstanceOf(ForbiddenError);
   });

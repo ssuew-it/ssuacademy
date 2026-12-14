@@ -184,10 +184,17 @@ export interface ShellStats {
   points: number;
   streak: StreakResult;
   progress: number;
+  consented: boolean;
 }
 
 export function shellStatsOf(d: Dashboard): ShellStats {
-  return { points: d.points, streak: d.streak, progress: d.progress };
+  return {
+    points: d.points,
+    streak: d.streak,
+    // progressRatio liczy zgodę jako krok, więc bez questów po zgodzie dałoby 100%.
+    progress: d.quests.length === 0 ? 0 : d.progress,
+    consented: d.consented,
+  };
 }
 
 export async function getShellStats(

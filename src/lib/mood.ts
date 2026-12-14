@@ -27,3 +27,15 @@ export function contrastRatio(fg: string, bg: string): number {
   const [a, b] = [luminance(fg), luminance(bg)].sort((x, y) => y - x);
   return (a + 0.05) / (b + 0.05);
 }
+
+// Kolory i krycie kształtów nieba (src/app/globals.css: .sky-shape). Krycie musi zgadzać się z CSS.
+export const SKY_SHAPE_COLORS = ["#d0e2fa", "#fff3cf", "#d9ecf8"] as const;
+export const SKY_SHAPE_OPACITY = 0.35;
+
+export function blend(fg: string, bg: string, alpha: number): string {
+  const f = parseInt(fg.slice(1), 16);
+  const b = parseInt(bg.slice(1), 16);
+  const mix = (shift: number) =>
+    Math.round(((f >> shift) & 255) * alpha + ((b >> shift) & 255) * (1 - alpha));
+  return "#" + [16, 8, 0].map((sh) => mix(sh).toString(16).padStart(2, "0")).join("");
+}

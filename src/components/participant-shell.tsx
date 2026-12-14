@@ -6,19 +6,32 @@ import type { ShellStats } from "@/lib/services/participant";
 
 // Szkielet uczestnika: górny pasek (seria, punkty, postęp) i dolna nawigacja.
 // Renderowany wewnątrz <main> strony, dlatego pasek wychodzi poza jego padding.
+/** Tło i dolna nawigacja. Nie zależą od danych, więc strony mogą je trzymać poza <Suspense>. */
+export function ParticipantChrome() {
+  return (
+    <>
+      <Sky />
+      <BottomNav />
+    </>
+  );
+}
+
 export function ParticipantShell({
   stats,
+  chrome = true,
   children,
 }: {
   stats: ShellStats;
+  /** false, gdy strona renderuje <ParticipantChrome /> sama, poza Suspense. */
+  chrome?: boolean;
   children: React.ReactNode;
 }) {
   const pct = Math.round(Math.max(0, Math.min(1, stats.progress || 0)) * 100);
   const streak = stats.streak.alive ? stats.streak.current : 0;
   return (
     <>
-      <Sky />
-      <header className="sticky top-0 z-20 -mx-4 -mt-6 flex items-center gap-3 border-b-2 border-line bg-surface/95 px-4 py-2.5 backdrop-blur">
+      {chrome && <Sky />}
+      <header className="sticky top-0 z-20 -mx-4 -mt-6 flex items-center gap-3 border-b-2 border-line bg-surface/95 px-4 py-2.5">
         <span
           className="flex shrink-0 items-center gap-1 font-extrabold tabular-nums"
           aria-label={`Seria: ${streak} dni`}
@@ -48,7 +61,7 @@ export function ParticipantShell({
         </span>
       </header>
       {children}
-      <BottomNav />
+      {chrome && <BottomNav />}
     </>
   );
 }

@@ -51,17 +51,20 @@ export function QuestFlow({ quest }: { quest: QuestView }) {
 
   if (step === "done" && result) {
     return (
-      <div className="pop-in relative flex flex-col items-center gap-5 overflow-hidden pb-80 text-center">
-        <Confetti />
-        <Mascot pose="swietuje" size={200} priority animated />
-        <h2 className="text-3xl font-extrabold">Quest oddany!</h2>
+      <>
+        <div className="pop-in relative flex flex-col items-center gap-5 overflow-hidden pb-80 text-center">
+          <Confetti />
+          <Mascot pose="swietuje" size={200} priority animated />
+          <h2 className="text-3xl font-extrabold">Quest oddany!</h2>
+        </div>
+        {/* Poza .pop-in: transformowany rodzic zmieniłby układ position: fixed. */}
         <CheckPanel
           points={result.points}
           awaitingReview={quest.gradingMode.toUpperCase() === "RUBRYKA"}
           guide={{ pose: result.pose, text: result.text }}
           href="/"
         />
-      </div>
+      </>
     );
   }
 

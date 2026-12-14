@@ -3,7 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { DeclarationsForm } from "@/components/declarations-form";
 import { Mascot } from "@/components/mascot";
-import { ParticipantShell } from "@/components/participant-shell";
+import { ParticipantChrome, ParticipantShell } from "@/components/participant-shell";
 import { ForbiddenError } from "@/lib/auth/authorize";
 import { getRepository } from "@/lib/repo";
 import { getSessionEmail } from "@/lib/session";
@@ -13,6 +13,7 @@ import { getDeclarations, type DeclarationItem } from "@/lib/services/developmen
 export default function DeclarationsPage() {
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-5 px-4 pb-28 pt-6">
+      <ParticipantChrome />
       <Suspense fallback={<p className="text-muted">Nastukan szykuje listę…</p>}>
         <Content />
       </Suspense>
@@ -33,9 +34,11 @@ async function Content() {
     if (err instanceof ForbiddenError) redirect("/");
     throw err;
   }
+  // Bez zgody nie ma kart ani deklaracji: wracamy na ekran zgody.
+  if (!stats.consented) redirect("/");
 
   return (
-    <ParticipantShell stats={stats}>
+    <ParticipantShell stats={stats} chrome={false}>
       <header>
         <Link href="/" className="text-sm text-muted underline underline-offset-4">
           Strona główna

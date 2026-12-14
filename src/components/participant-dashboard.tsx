@@ -162,11 +162,11 @@ function QuestRow({ q, index, last }: { q: QuestView; index: number; last: boole
       >
         {done ? <Check /> : open ? q.order : <Lock />}
       </span>
-      <span className={`mt-1.5 block w-full truncate text-sm font-bold ${open || done ? "" : "text-muted"}`}>
-        {q.title}
-      </span>
-      <span className="block text-xs text-muted">
-        {label} · ok. {q.minutes} min
+      <span className="mt-1 flex w-full flex-col rounded-lg bg-surface/90 px-2 py-0.5">
+        <span className={`block truncate text-sm font-bold ${open || done ? "" : "text-muted"}`}>{q.title}</span>
+        <span className="block text-xs text-muted">
+          {label} · ok. {q.minutes} min
+        </span>
       </span>
     </span>
   );
@@ -182,7 +182,7 @@ function QuestRow({ q, index, last }: { q: QuestView; index: number; last: boole
             y2={ROW_H}
             strokeWidth="6"
             strokeLinecap="round"
-            className={done ? "stroke-success" : "stroke-line"}
+            className={done ? "stroke-success" : "stroke-brand/25"}
           />
         </svg>
       )}

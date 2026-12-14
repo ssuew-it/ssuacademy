@@ -258,7 +258,7 @@ body {
 .sky-shape {
   position: absolute;
   border-radius: 9999px;
-  opacity: 0.55;
+  opacity: 0.35; /* zgodne z SKY_SHAPE_OPACITY w src/lib/mood.ts */
   animation: drift 16s ease-in-out infinite;
 }
 .sky-a {
@@ -266,14 +266,14 @@ body {
   height: 11rem;
   top: 18%;
   left: -3rem;
-  background: #b9d3f7;
+  background: #d0e2fa;
 }
 .sky-b {
   width: 7rem;
   height: 7rem;
   top: 55%;
   right: -2rem;
-  background: #ffe39a;
+  background: #fff3cf;
   animation-delay: -6s;
 }
 .sky-c {
@@ -281,7 +281,7 @@ body {
   height: 9rem;
   top: 78%;
   left: 30%;
-  background: #c9e3f6;
+  background: #d9ecf8;
   animation-delay: -11s;
 }
 .slide-up {

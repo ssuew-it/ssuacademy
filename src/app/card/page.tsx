@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Guide } from "@/components/guide";
-import { ParticipantShell } from "@/components/participant-shell";
+import { ParticipantChrome, ParticipantShell } from "@/components/participant-shell";
 import { ForbiddenError } from "@/lib/auth/authorize";
 import { getRepository } from "@/lib/repo";
 import { getSessionEmail } from "@/lib/session";
@@ -25,6 +25,7 @@ const GAP_TEXT: Record<string, string> = {
 export default function CardPage() {
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-5 px-4 pb-28 pt-6">
+      <ParticipantChrome />
       <Suspense fallback={<p className="text-muted">Nastukan składa Twoją kartę…</p>}>
         <Content />
       </Suspense>
@@ -45,6 +46,8 @@ async function Content() {
     if (err instanceof ForbiddenError) redirect("/");
     throw err;
   }
+  // Bez zgody nie ma kart ani deklaracji: wracamy na ekran zgody.
+  if (!stats.consented) redirect("/");
 
   const measured = card.competencies.filter((c) => c.measured);
   const declared = card.competencies.filter((c) => c.declared);
@@ -52,7 +55,7 @@ async function Content() {
   const empty = card.quests.length === 0;
 
   return (
-    <ParticipantShell stats={stats}>
+    <ParticipantShell stats={stats} chrome={false}>
       <header>
         <Link href="/" className="text-sm text-muted underline underline-offset-4">
           Strona główna

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MOOD_COLORS, contrastRatio, moodForHour, type Mood } from "../src/lib/mood.ts";
+import { MOOD_COLORS, SKY_SHAPE_COLORS, SKY_SHAPE_OPACITY, blend, contrastRatio, moodForHour, type Mood } from "../src/lib/mood.ts";
 
 describe("nastrój pory dnia", () => {
   it.each([
@@ -28,6 +28,19 @@ describe("kontrast", () => {
     for (const bg of [MOOD_COLORS[mood].from, MOOD_COLORS[mood].to]) {
       expect(contrastRatio("#12263b", bg)).toBeGreaterThanOrEqual(4.5);
       expect(contrastRatio("#55657a", bg)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+});
+
+describe("kontrast tekstu na kształtach nieba", () => {
+  const moods = Object.keys(MOOD_COLORS) as Mood[];
+  it.each(moods)("tekst na kształcie nad nastrojem %s ma min. 4,5:1", (mood) => {
+    for (const bg of [MOOD_COLORS[mood].from, MOOD_COLORS[mood].to]) {
+      for (const shape of SKY_SHAPE_COLORS) {
+        const under = blend(shape, bg, SKY_SHAPE_OPACITY);
+        expect(contrastRatio("#12263b", under)).toBeGreaterThanOrEqual(4.5);
+        expect(contrastRatio("#55657a", under)).toBeGreaterThanOrEqual(4.5);
+      }
     }
   });
 });
