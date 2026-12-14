@@ -1,7 +1,9 @@
-# Matryca Kompetencji SSUEW („Skill Matrix 2.0")
+# SSU Academy: Matryca Kompetencji SSUEW („Skill Matrix 2.0")
 
-Praktyczne questy zamiast samooceny, karta rozwoju dla uczestnika, heatmapa dla Komisji.
-Maskotka-przewodnik: **Nastukan** (`public/mascot/nastukan.png`).
+Platforma rozwoju Samorządu Studentów UEW. Pierwszy moduł to Matryca Kompetencji:
+praktyczne questy zamiast samooceny, karta rozwoju dla uczestnika, heatmapa dla Komisji.
+Projekt GCP: `ssuacademy`. Maskotka-przewodnik: **Nastukan** (wersja 2, styl przyjaznej
+aplikacji edukacyjnej). Źródła póz: `design/mascot-v2`, lekkie WebP: `public/mascot` (`npm run mascot`).
 Pełna specyfikacja: `SPEC-matryca-kompetencji.md` (v0.1). Test następcy jest nadrzędnym filtrem decyzji.
 
 ## Stack i decyzje (odstępstwa od SPEC v0.1)

@@ -13,9 +13,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Matryca Kompetencji SSUEW",
+  title: "SSU Academy",
   description:
-    "Praktyczne questy, karta rozwoju i heatmapa kompetencji dla Komisji Samorządu Studentów UEW.",
+    "Platforma rozwoju Samorządu Studentów UEW. Moduł startowy: Matryca Kompetencji z praktycznymi questami i kartą rozwoju.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

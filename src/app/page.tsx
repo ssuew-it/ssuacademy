@@ -44,7 +44,10 @@ async function HomeContent() {
   if (!session?.user?.email) {
     return (
       <Shell>
-        <h1 className="text-3xl font-bold tracking-tight">Matryca Kompetencji</h1>
+        <h1 className="text-3xl font-bold tracking-tight">SSU Academy</h1>
+        <p className="-mt-3 text-sm font-medium uppercase tracking-widest text-muted">
+          Matryca Kompetencji
+        </p>
         <p className="text-muted">
           Cześć, jestem Nastukan. Poprowadzę Cię przez kilka krótkich zadań.
           To <strong>nie jest egzamin</strong> i nie wpływa na Twoje członkostwo.
