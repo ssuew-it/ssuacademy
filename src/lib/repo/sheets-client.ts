@@ -20,33 +20,7 @@ export function createSheetsClient(): sheets_v4.Sheets {
       subject_token_type: "urn:ietf:params:oauth:token-type:jwt",
       token_url: "https://sts.googleapis.com/v1/token",
       service_account_impersonation_url: `https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/${serviceAccount}:generateAccessToken`,
-      subject_token_supplier: {
-        getSubjectToken: async () => {
-          const t = await getVercelOidcToken();
-          // TYMCZASOWA DIAGNOSTYKA WIF (do usunięcia): claimy tokenu + odpowiedź STS przy błędzie
-          try {
-            const c = JSON.parse(Buffer.from(t.split(".")[1], "base64url").toString());
-            console.log("[wif-diag] claims", JSON.stringify({ iss: c.iss, sub: c.sub, aud: c.aud, iat: c.iat, exp: c.exp, now: Math.floor(Date.now() / 1000) }));
-            const r = await fetch("https://sts.googleapis.com/v1/token", {
-              method: "POST",
-              headers: { "content-type": "application/x-www-form-urlencoded" },
-              body: new URLSearchParams({
-                grant_type: "urn:ietf:params:oauth:grant-type:token-exchange",
-                audience: audience!,
-                scope: SCOPES[0],
-                requested_token_type: "urn:ietf:params:oauth:token-type:access_token",
-                subject_token_type: "urn:ietf:params:oauth:token-type:jwt",
-                subject_token: t,
-              }),
-            });
-            if (!r.ok) console.log("[wif-diag] sts", r.status, await r.text());
-            else console.log("[wif-diag] sts ok");
-          } catch (e) {
-            console.log("[wif-diag] diag failed", String(e));
-          }
-          return t;
-        },
-      },
+      subject_token_supplier: { getSubjectToken: getVercelOidcToken },
       scopes: SCOPES,
     });
     if (!client) throw new Error("Nieprawidłowa konfiguracja Workload Identity Federation");
