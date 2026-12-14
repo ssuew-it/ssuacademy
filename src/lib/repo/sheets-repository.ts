@@ -10,10 +10,15 @@ const CACHE_TTL_MS = 15_000;
 export class SheetsRepository implements Repository {
   private cache = new Map<TabKey, { at: number; rows: Record<string, string>[] }>();
 
-  constructor(
-    private readonly sheets: sheets_v4.Sheets,
-    private readonly spreadsheetId: string,
-  ) {}
+  private readonly sheets: sheets_v4.Sheets;
+  private readonly spreadsheetId: string;
+
+  // Bez "parameter properties", bo skrypty (scripts/*.ts) uruchamia sam Node,
+  // który tylko zdejmuje typy i takiej składni nie obsługuje.
+  constructor(sheets: sheets_v4.Sheets, spreadsheetId: string) {
+    this.sheets = sheets;
+    this.spreadsheetId = spreadsheetId;
+  }
 
   async readAll<T extends TabKey>(tab: T): Promise<Row<T>[]> {
     const hit = this.cache.get(tab);
