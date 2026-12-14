@@ -5,8 +5,7 @@ import { useState, useTransition } from "react";
 import { saveDeclarationsAction } from "@/app/actions";
 import type { DeclarationItem } from "@/lib/services/development";
 
-const primary =
-  "inline-flex min-h-12 w-full items-center justify-center rounded-full bg-accent px-6 text-base font-bold text-accent-ink shadow-[0_3px_0_0_#c9a010] transition active:translate-y-[2px] active:shadow-none disabled:opacity-50 disabled:shadow-none";
+const primary = "btn";
 
 const OPTIONS = [
   { value: "BRAK", label: "Brak", hint: "Jeszcze tego nie robiłem/am" },
@@ -44,7 +43,7 @@ export function DeclarationsForm({ items }: { items: DeclarationItem[] }) {
 
   if (earned !== null) {
     return (
-      <div className="flex flex-col gap-4 rounded-3xl border border-line bg-surface p-5 text-center">
+      <div className="flex flex-col gap-4 card p-5 text-center">
         <h2 className="text-lg font-bold">Zapisane</h2>
         <p className="text-sm text-muted">
           {earned > 0 ? `+${earned} punktów za deklaracje. ` : ""}Te odpowiedzi trafią do Twojej karty rozwoju
@@ -92,7 +91,7 @@ export function DeclarationsForm({ items }: { items: DeclarationItem[] }) {
         </fieldset>
       ))}
       {error && (
-        <p role="alert" className="rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-800">
+        <p role="alert" className="rounded-2xl border-2 border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-900">
           {error}
         </p>
       )}

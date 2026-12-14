@@ -53,7 +53,7 @@ async function Content() {
         <Link href="/" className="text-sm text-muted underline underline-offset-4">
           Strona główna
         </Link>
-        <h1 className="mt-2 text-2xl font-bold tracking-tight">Twoja karta rozwoju</h1>
+        <h1 className="mt-2 text-3xl font-extrabold tracking-tight">Twoja karta rozwoju</h1>
         <p className="text-sm text-muted">
           {card.fullName} · {card.semester}. To nie ocena, tylko mapa tego, co warto rozwijać. Widzisz ją
           tylko Ty, Twój Członek Zarządu i administrator.
@@ -72,7 +72,7 @@ async function Content() {
       />
 
       {card.pendingQuests > 0 && !empty && (
-        <p className="rounded-2xl border border-line bg-surface px-4 py-3 text-sm text-muted">
+        <p className="card px-4 py-3 text-sm text-muted">
           Jeszcze {card.pendingQuests} {card.pendingQuests === 1 ? "quest czeka" : "questy czekają"} na oddanie
           lub ocenę. Karta będzie dokładniejsza z każdym.
         </p>
@@ -149,7 +149,7 @@ function Section({ title, note, children }: { title: string; note?: string; chil
 
 function CompetencyRow({ c }: { c: CardCompetency }) {
   return (
-    <div className="flex flex-col gap-1 rounded-2xl border border-line bg-surface p-4">
+    <div className="flex flex-col gap-1 card p-4">
       <div className="flex items-baseline justify-between gap-3">
         <span className="font-semibold">{c.name}</span>
         {c.measured && (
@@ -172,7 +172,7 @@ function CompetencyRow({ c }: { c: CardCompetency }) {
 
 function QuestDetail({ q }: { q: CardQuest }) {
   return (
-    <details className="rounded-2xl border border-line bg-surface p-4">
+    <details className="card p-4">
       <summary className="cursor-pointer font-semibold">
         {q.title} <span className="font-normal text-muted">· średnia {q.average.toFixed(2)} z 3</span>
       </summary>

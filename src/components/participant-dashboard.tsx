@@ -5,8 +5,7 @@ import { ProgressBar, StatPill } from "@/components/progress";
 import { CLAUSE_POINTS } from "@/lib/content/clause";
 import type { Dashboard, QuestView } from "@/lib/services/participant";
 
-const buttonClass =
-  "inline-flex min-h-12 w-full items-center justify-center rounded-full bg-accent px-6 text-base font-bold text-accent-ink shadow-[0_3px_0_0_#c9a010] transition active:translate-y-[2px] active:shadow-none";
+const buttonClass = "btn";
 
 export function ParticipantDashboard({
   data,
@@ -19,7 +18,7 @@ export function ParticipantDashboard({
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-5 px-4 pb-10 pt-6">
       <header>
         <p className="text-sm text-muted">SSU Academy · {data.semester}</p>
-        <h1 className="text-2xl font-bold tracking-tight">Cześć, {data.fullName.split(" ")[0]}!</h1>
+        <h1 className="text-3xl font-extrabold tracking-tight">Cześć, {data.fullName.split(" ")[0]}!</h1>
       </header>
 
       <Guide pose={data.guide.pose} text={data.guide.text} />
@@ -40,7 +39,7 @@ export function ParticipantDashboard({
 
 function Consent({ data }: { data: Dashboard }) {
   return (
-    <section className="flex flex-col gap-4 rounded-3xl border border-line bg-surface p-5">
+    <section className="card flex flex-col gap-4 p-5">
       <h2 className="text-lg font-bold">Zanim zaczniemy</h2>
       <p className="text-sm text-muted">
         {data.quests.length} krótkich questów, łącznie ok. {data.estimatedMinutes} minut,
@@ -62,6 +61,7 @@ function Consent({ data }: { data: Dashboard }) {
 }
 
 function Quests({ data }: { data: Dashboard }) {
+  const next = data.quests.find((q) => q.lock.state === "open");
   return (
     <>
       <div className="flex gap-3">
@@ -79,28 +79,34 @@ function Quests({ data }: { data: Dashboard }) {
         label={`Postęp: ${data.submitted} z ${data.quests.length} questów`}
       />
 
-      <section aria-label="Questy" className="flex flex-col gap-3">
-        {data.quests.map((q) => (
-          <QuestRow key={q.id} q={q} />
-        ))}
+      {next && (
+        <Link
+          href={`/quest/${encodeURIComponent(next.id)}`}
+          className="btn"
+          aria-label={`Zacznij quest ${next.order}: ${next.title}`}
+        >
+          Zacznij: {next.title}
+        </Link>
+      )}
+
+      <section aria-label="Ścieżka questów">
+        <ol className="flex flex-col">
+          {data.quests.map((q, i) => (
+            <QuestRow key={q.id} q={q} last={i === data.quests.length - 1} />
+          ))}
+        </ol>
         {data.quests.length === 0 && (
-          <p className="rounded-2xl border border-line bg-surface p-4 text-sm text-muted">
+          <p className="card p-4 text-sm text-muted">
             Twoja Komisja nie ma jeszcze aktywnych questów. Zajrzyj tu niedługo.
           </p>
         )}
       </section>
 
       <nav aria-label="Twoje materiały" className="grid grid-cols-2 gap-3">
-        <Link
-          href="/card"
-          className="rounded-2xl border border-line bg-surface p-4 text-center text-sm font-semibold"
-        >
+        <Link href="/card" className="btn-quiet text-center text-sm">
           Moja karta rozwoju
         </Link>
-        <Link
-          href="/declarations"
-          className="rounded-2xl border border-line bg-surface p-4 text-center text-sm font-semibold"
-        >
+        <Link href="/declarations" className="btn-quiet text-center text-sm">
           Co już potrafię
         </Link>
       </nav>
@@ -108,74 +114,88 @@ function Quests({ data }: { data: Dashboard }) {
   );
 }
 
-function QuestRow({ q }: { q: QuestView }) {
-  const base = "flex items-center gap-3 rounded-2xl border p-4 text-left";
-  const badge = (text: string, tone: "done" | "open" | "locked") => (
+function Check() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round">
+      <path d="m5 12.5 4.5 4.5L19 7.5" />
+    </svg>
+  );
+}
+
+function Lock() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden fill="currentColor">
+      <path d="M7 10V8a5 5 0 0 1 10 0v2h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1h1Zm2 0h6V8a3 3 0 0 0-6 0v2Z" />
+    </svg>
+  );
+}
+
+// Ścieżka: węzeł (stan) połączony linią z następnym. Stan zawsze też opisany tekstem.
+function QuestRow({ q, last }: { q: QuestView; last: boolean }) {
+  const state = q.lock.state;
+  const done = state === "done";
+  const open = state === "open";
+  const label = open
+    ? "Do zrobienia"
+    : done
+      ? q.reviewed
+        ? "Oceniony"
+        : q.gradingMode.toUpperCase() === "RUBRYKA"
+          ? "Oddane, czeka na ocenę"
+          : "Oddane"
+      : state === "locked_cooldown"
+        ? "Odblokuje się jutro"
+        : "Zablokowany";
+
+  const node = (
     <span
-      className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${
-        tone === "done"
-          ? "bg-emerald-100 text-emerald-800"
-          : tone === "open"
-            ? "bg-accent text-accent-ink"
+      aria-hidden
+      className={`relative z-10 grid h-11 w-11 shrink-0 place-items-center rounded-full text-base font-extrabold ${
+        done
+          ? "bg-success text-white"
+          : open
+            ? "pulse-ring bg-accent text-accent-ink"
             : "bg-line text-muted"
       }`}
     >
-      {text}
+      {done ? <Check /> : open ? q.order : <Lock />}
     </span>
   );
-  const body = (
-    <>
-      <span
-        aria-hidden
-        className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand text-sm font-bold text-white"
-      >
-        {q.order}
+
+  const text = (
+    <span className="min-w-0 flex-1 py-3">
+      <span className={`block truncate font-bold ${open || done ? "" : "text-muted"}`}>{q.title}</span>
+      <span className="block text-sm text-muted">
+        {label} · ok. {q.minutes} min
       </span>
-      <span className="min-w-0 flex-1">
-        <span className="block truncate font-semibold">{q.title}</span>
-        <span className="block text-xs text-muted">ok. {q.minutes} min</span>
-      </span>
-    </>
+    </span>
   );
 
-  switch (q.lock.state) {
-    case "open":
-      return (
-        <Link
-          href={`/quest/${encodeURIComponent(q.id)}`}
-          className={`${base} border-accent bg-surface shadow-[0_3px_0_0_#e6c24a] transition active:translate-y-[2px] active:shadow-none`}
-        >
-          {body}
-          {badge("Zacznij", "open")}
+  const rail = !last && (
+    <span
+      aria-hidden
+      className={`absolute left-[21px] top-11 -bottom-0 w-1 rounded-full ${done ? "bg-success" : "bg-line"}`}
+    />
+  );
+
+  const inner = (
+    <>
+      {rail}
+      {node}
+      {text}
+    </>
+  );
+  const cls = "relative flex items-center gap-3 pb-1";
+
+  return (
+    <li>
+      {open ? (
+        <Link href={`/quest/${encodeURIComponent(q.id)}`} className={`${cls} rounded-xl hover:bg-brand-soft`}>
+          {inner}
         </Link>
-      );
-    case "done":
-      return (
-        <div className={`${base} border-line bg-surface`}>
-          {body}
-          {badge(
-            q.reviewed
-              ? "Oceniony"
-              : q.gradingMode.toUpperCase() === "RUBRYKA"
-                ? "Oddane, czeka na ocenę"
-                : "Oddane",
-            "done",
-          )}
-        </div>
-      );
-    case "locked_cooldown":
-      return (
-        <div className={`${base} border-line bg-surface opacity-70`}>
-          {body}
-          {badge("Jutro", "locked")}
-        </div>
-      );
-    default:
-      return (
-        <div className={`${base} border-line bg-surface opacity-60`}>
-          {body}
-          {badge("Zablokowany", "locked")}
-        </div>
-      );
-  }
+      ) : (
+        <div className={cls}>{inner}</div>
+      )}
+    </li>
+  );
 }

@@ -33,8 +33,7 @@ function Shell({ children, pose = "wita" }: { children: React.ReactNode; pose?: 
   );
 }
 
-const buttonClass =
-  "inline-flex min-h-12 items-center justify-center rounded-full bg-accent px-6 text-base font-bold text-accent-ink shadow-[0_3px_0_0_#c9a010] transition active:translate-y-[2px] active:shadow-none";
+const buttonClass = "btn";
 
 async function HomeContent() {
   const email = await getSessionEmail();

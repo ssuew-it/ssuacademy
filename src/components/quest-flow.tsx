@@ -15,10 +15,8 @@ const CONFIDENCE = [
   { v: 5, label: "Zrobię to z zamkniętymi oczami" },
 ];
 
-const primary =
-  "inline-flex min-h-12 w-full items-center justify-center rounded-full bg-accent px-6 text-base font-bold text-accent-ink shadow-[0_3px_0_0_#c9a010] transition active:translate-y-[2px] active:shadow-none disabled:opacity-50 disabled:shadow-none";
-const field =
-  "w-full rounded-2xl border border-line bg-surface px-4 py-3 text-base outline-none focus:border-brand focus:ring-2 focus:ring-accent/60";
+const primary = "btn";
+const field = "field";
 
 export function QuestFlow({ quest }: { quest: QuestView }) {
   const [step, setStep] = useState<"confidence" | "answer" | "done">("confidence");
@@ -52,10 +50,11 @@ export function QuestFlow({ quest }: { quest: QuestView }) {
 
   if (step === "done" && result) {
     return (
-      <div className="flex flex-col items-center gap-5 text-center">
+      <div className="pop-in relative flex flex-col items-center gap-5 overflow-hidden text-center">
+        <Confetti />
         <Mascot pose="swietuje" size={200} priority />
-        <h2 className="text-2xl font-bold">Quest oddany!</h2>
-        <p className="rounded-full bg-accent px-4 py-1.5 text-sm font-bold text-accent-ink">
+        <h2 className="text-3xl font-extrabold">Quest oddany!</h2>
+        <p className="rounded-full bg-accent px-5 py-2 text-lg font-extrabold text-accent-ink shadow-[0_3px_0_0_var(--accent-deep)]">
           +{result.points} punktów
         </p>
         <Guide pose={result.pose} text={result.text} size={96} />
@@ -68,11 +67,29 @@ export function QuestFlow({ quest }: { quest: QuestView }) {
 
   return (
     <div className="flex flex-col gap-5">
-      <div>
-        <p className="text-sm text-muted">
-          Quest {quest.order} · ok. {quest.minutes} min
-        </p>
-        <h1 className="text-2xl font-bold tracking-tight">{quest.title}</h1>
+      <div className="flex flex-col gap-3">
+        <div className="flex items-center gap-3">
+          <Link href="/" aria-label="Wróć do listy questów" className="grid h-10 w-10 place-items-center rounded-full text-xl text-muted hover:bg-brand-soft">
+            <span aria-hidden>✕</span>
+          </Link>
+          <div
+            role="progressbar"
+            aria-label="Krok questa"
+            aria-valuemin={1}
+            aria-valuemax={2}
+            aria-valuenow={step === "confidence" ? 1 : 2}
+            className="flex h-3.5 flex-1 gap-1.5"
+          >
+            <span className="flex-1 rounded-full bg-accent" />
+            <span className={`flex-1 rounded-full transition-colors ${step === "confidence" ? "bg-line" : "bg-accent"}`} />
+          </div>
+        </div>
+        <div>
+          <p className="text-sm font-semibold text-muted">
+            Quest {quest.order} · ok. {quest.minutes} min
+          </p>
+          <h1 className="text-3xl font-extrabold tracking-tight">{quest.title}</h1>
+        </div>
       </div>
 
       {step === "confidence" ? (
@@ -86,8 +103,10 @@ export function QuestFlow({ quest }: { quest: QuestView }) {
             {CONFIDENCE.map((c) => (
               <label
                 key={c.v}
-                className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-2xl border px-4 py-3 transition ${
-                  confidence === c.v ? "border-brand bg-brand text-white" : "border-line bg-surface"
+                className={`flex min-h-14 cursor-pointer items-center gap-3 rounded-2xl border-2 px-4 py-3 font-bold transition has-[:focus-visible]:outline has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--focus)] ${
+                  confidence === c.v
+                    ? "border-brand bg-brand-soft text-brand shadow-[0_3px_0_0_var(--brand)]"
+                    : "border-line bg-surface shadow-[0_3px_0_0_var(--line)] hover:border-brand/40"
                 }`}
               >
                 <input
@@ -97,7 +116,7 @@ export function QuestFlow({ quest }: { quest: QuestView }) {
                   checked={confidence === c.v}
                   onChange={() => setConfidence(c.v)}
                 />
-                <span className="grid h-7 w-7 place-items-center rounded-full bg-black/10 text-sm font-bold">
+                <span className={`grid h-8 w-8 place-items-center rounded-full text-sm font-extrabold ${confidence === c.v ? "bg-brand text-white" : "bg-line text-muted"}`}>
                   {c.v}
                 </span>
                 <span className="font-medium">{c.label}</span>
@@ -110,7 +129,7 @@ export function QuestFlow({ quest }: { quest: QuestView }) {
         </>
       ) : (
         <>
-          <section className="flex flex-col gap-3 rounded-3xl border border-line bg-surface p-5 text-[15px] leading-relaxed">
+          <section className="card flex max-w-prose flex-col gap-3 p-5 text-base leading-relaxed">
             {quest.prompt.split("\n\n").map((p, i) => (
               <p key={i}>{p}</p>
             ))}
@@ -122,8 +141,10 @@ export function QuestFlow({ quest }: { quest: QuestView }) {
               {quest.options.map((o) => (
                 <label
                   key={o}
-                  className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-2xl border px-4 py-3 ${
-                    choice === o ? "border-brand bg-brand text-white" : "border-line bg-surface"
+                  className={`flex min-h-14 cursor-pointer items-center gap-3 rounded-2xl border-2 px-4 py-3 font-bold has-[:focus-visible]:outline has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--focus)] ${
+                    choice === o
+                      ? "border-brand bg-brand-soft text-brand shadow-[0_3px_0_0_var(--brand)]"
+                      : "border-line bg-surface shadow-[0_3px_0_0_var(--line)]"
                   }`}
                 >
                   <input
@@ -168,7 +189,7 @@ export function QuestFlow({ quest }: { quest: QuestView }) {
           )}
 
           {error && (
-            <p role="alert" className="rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-800">
+            <p role="alert" className="rounded-2xl border-2 border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-900">
               {error}
             </p>
           )}
@@ -179,9 +200,27 @@ export function QuestFlow({ quest }: { quest: QuestView }) {
         </>
       )}
 
-      <Link href="/" className="text-center text-sm text-muted underline underline-offset-4">
-        Wróć do listy
-      </Link>
+    </div>
+  );
+}
+
+const CONFETTI = ["#ffce26", "#1b3550", "#e8590c", "#1f7a3d", "#2b6cb0"];
+
+// Dekoracja (aria-hidden), wyłączana przy prefers-reduced-motion.
+function Confetti() {
+  return (
+    <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-64">
+      {Array.from({ length: 18 }, (_, i) => (
+        <span
+          key={i}
+          className="confetti absolute top-0 h-3 w-2 rounded-sm"
+          style={{
+            left: `${(i * 37) % 100}%`,
+            background: CONFETTI[i % CONFETTI.length],
+            animationDelay: `${(i % 6) * 90}ms`,
+          }}
+        />
+      ))}
     </div>
   );
 }

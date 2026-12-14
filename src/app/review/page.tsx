@@ -51,7 +51,7 @@ async function ReviewContent({ searchParams }: { searchParams: Promise<{ k?: str
         <Link href="/" className="text-sm text-muted underline underline-offset-4">
           Strona główna
         </Link>
-        <h1 className="mt-2 text-2xl font-bold tracking-tight">Ocenianie: {queue.committee}</h1>
+        <h1 className="mt-2 text-3xl font-extrabold tracking-tight">Ocenianie: {queue.committee}</h1>
         <p className="text-sm text-muted">
           Oceniasz anonimowo. Nazwiska odsłonią się, gdy cała partia questa będzie oceniona.
         </p>
@@ -59,7 +59,7 @@ async function ReviewContent({ searchParams }: { searchParams: Promise<{ k?: str
 
       <Link
         href={`/heatmap?k=${queue.committee}`}
-        className="self-start rounded-full border border-line bg-surface px-4 py-2 text-sm font-semibold"
+        className="btn-quiet self-start text-sm"
       >
         Heatmapa Komisji
       </Link>
@@ -70,7 +70,7 @@ async function ReviewContent({ searchParams }: { searchParams: Promise<{ k?: str
             <Link
               key={c}
               href={`/review?k=${c}`}
-              className={`rounded-full border px-3 py-1 text-xs font-semibold ${
+              className={`rounded-full border-2 px-3 py-1.5 text-xs font-bold ${
                 c === queue.committee ? "border-brand bg-brand text-white" : "border-line bg-surface"
               }`}
             >
@@ -81,7 +81,7 @@ async function ReviewContent({ searchParams }: { searchParams: Promise<{ k?: str
       )}
 
       {pendingTotal === 0 && (
-        <div className="flex flex-col items-center gap-3 rounded-3xl border border-line bg-surface p-6 text-center">
+        <div className="flex flex-col items-center gap-3 card p-6 text-center">
           <Mascot pose="spi" size={120} />
           <p className="text-sm text-muted">Kolejka pusta. Nic nie czeka na ocenę, odpocznij.</p>
         </div>
@@ -98,7 +98,7 @@ async function ReviewContent({ searchParams }: { searchParams: Promise<{ k?: str
 
 function Group({ g }: { g: QueueGroup }) {
   return (
-    <section className="flex flex-col gap-2.5 rounded-3xl border border-line bg-surface p-4">
+    <section className="flex flex-col gap-2.5 card p-4">
       <div className="flex items-baseline justify-between gap-2">
         <h2 className="font-bold">
           {g.order}. {g.title}
@@ -136,7 +136,7 @@ function Revealed({ rows }: { rows: RevealedRow[] }) {
     <section className="flex flex-col gap-3">
       <h2 className="text-lg font-bold">Odsłonięte wyniki</h2>
       {[...byQuest.entries()].map(([questId, list]) => (
-        <div key={questId} className="rounded-3xl border border-line bg-surface p-4">
+        <div key={questId} className="card p-4">
           <h3 className="mb-2 font-semibold">
             {questId} · {list[0].questTitle}
           </h3>

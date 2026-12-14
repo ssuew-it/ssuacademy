@@ -6,8 +6,7 @@ import { useState, useTransition } from "react";
 import { saveRatingsAction } from "@/app/actions";
 import type { ReviewSubmission } from "@/lib/services/review";
 
-const primary =
-  "inline-flex min-h-12 w-full items-center justify-center rounded-full bg-accent px-6 text-base font-bold text-accent-ink shadow-[0_3px_0_0_#c9a010] transition active:translate-y-[2px] active:shadow-none disabled:opacity-50 disabled:shadow-none";
+const primary = "btn";
 
 const LEVEL_NAME: Record<number, string> = { 1: "Początkujący", 2: "Samodzielny", 3: "Mocny" };
 
@@ -50,10 +49,10 @@ export function ReviewForm({ submission }: { submission: ReviewSubmission }) {
         <p className="mt-2 text-sm text-muted">
           {submission.committee} · {submission.quest.id} · zgłoszenie #{submission.code}
         </p>
-        <h1 className="text-2xl font-bold tracking-tight">{submission.quest.title}</h1>
+        <h1 className="text-3xl font-extrabold tracking-tight">{submission.quest.title}</h1>
       </div>
 
-      <details className="rounded-2xl border border-line bg-surface p-4 text-sm">
+      <details className="card p-4 text-sm">
         <summary className="cursor-pointer font-semibold">Polecenie</summary>
         <div className="mt-2 flex flex-col gap-2 leading-relaxed text-muted">
           {submission.quest.prompt.split("\n\n").map((p, i) => (
@@ -62,7 +61,7 @@ export function ReviewForm({ submission }: { submission: ReviewSubmission }) {
         </div>
       </details>
 
-      <section className="flex flex-col gap-3 rounded-3xl border border-line bg-surface p-5">
+      <section className="flex flex-col gap-3 card p-5">
         <h2 className="text-sm font-semibold uppercase tracking-wider text-muted">Odpowiedź</h2>
         {submission.answer.choice && (
           <p>
@@ -84,7 +83,7 @@ export function ReviewForm({ submission }: { submission: ReviewSubmission }) {
       </section>
 
       {submission.criteria.length === 0 && (
-        <p role="alert" className="rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-800">
+        <p role="alert" className="rounded-2xl border-2 border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-900">
           Ten quest nie ma jeszcze rubryki, więc nie da się go ocenić.
         </p>
       )}
@@ -116,7 +115,7 @@ export function ReviewForm({ submission }: { submission: ReviewSubmission }) {
             </label>
           ))}
           <input
-            className="w-full rounded-2xl border border-line bg-surface px-4 py-2.5 text-sm outline-none focus:border-brand"
+            className="w-full card px-4 py-2.5 text-sm outline-none focus:border-brand"
             placeholder="Komentarz (opcjonalnie)"
             maxLength={1000}
             value={comments[c.id] ?? ""}
@@ -126,7 +125,7 @@ export function ReviewForm({ submission }: { submission: ReviewSubmission }) {
       ))}
 
       {error && (
-        <p role="alert" className="rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-800">
+        <p role="alert" className="rounded-2xl border-2 border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-900">
           {error}
         </p>
       )}

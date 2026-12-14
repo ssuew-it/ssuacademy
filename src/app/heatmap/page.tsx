@@ -19,11 +19,13 @@ export default function HeatmapPage({ searchParams }: { searchParams: Promise<{ 
 // Skala 1..3 (zmierzone) i 0..2 (deklaracje) sprowadzona do 0..1 dla koloru.
 // Wartość zawsze jest też zapisana liczbą, więc kolor nie jest jedynym nośnikiem informacji.
 function tone(v: number | null, min: number, max: number): string {
+  // Jedna skala jasność-granat (bez czerwień-zieleń: nie oceniamy ludzi, mapujemy potrzeby
+  // i nie polegamy na samym kolorze).
   if (v === null) return "bg-line text-muted";
   const r = (v - min) / (max - min);
-  if (r < 0.34) return "bg-red-100 text-red-900";
-  if (r < 0.67) return "bg-amber-100 text-amber-900";
-  return "bg-emerald-100 text-emerald-900";
+  if (r < 0.34) return "bg-brand-soft text-brand";
+  if (r < 0.67) return "bg-[#9db8d6] text-[#0f2236]";
+  return "bg-brand text-white";
 }
 
 async function Content({ searchParams }: { searchParams: Promise<{ k?: string }> }) {
@@ -48,7 +50,7 @@ async function Content({ searchParams }: { searchParams: Promise<{ k?: string }>
         <Link href="/review" className="text-sm text-muted underline underline-offset-4">
           Ocenianie
         </Link>
-        <h1 className="mt-2 text-2xl font-bold tracking-tight">Heatmapa: {map.committee}</h1>
+        <h1 className="mt-2 text-3xl font-extrabold tracking-tight">Heatmapa: {map.committee}</h1>
         <p className="text-sm text-muted">
           {map.participants} uczestników. Widok zbiorczy, bez nazwisk, tylko tej Komisji. Wartości ukrywamy,
           gdy dane ma mniej niż {map.minGroupSize} osoby. To mapa potrzeb szkoleniowych, nie ranking.
@@ -61,7 +63,7 @@ async function Content({ searchParams }: { searchParams: Promise<{ k?: string }>
             <Link
               key={c}
               href={`/heatmap?k=${c}`}
-              className={`rounded-full border px-3 py-1 text-xs font-semibold ${
+              className={`rounded-full border-2 px-3 py-1.5 text-xs font-bold ${
                 c === map.committee ? "border-brand bg-brand text-white" : "border-line bg-surface"
               }`}
             >
@@ -71,19 +73,26 @@ async function Content({ searchParams }: { searchParams: Promise<{ k?: string }>
         </nav>
       )}
 
+      <ul aria-label="Legenda skali" className="flex flex-wrap items-center gap-2 text-xs font-bold text-muted">
+        <li className="rounded-lg bg-brand-soft px-2 py-1 text-brand">niski</li>
+        <li className="rounded-lg bg-[#9db8d6] px-2 py-1 text-[#0f2236]">średni</li>
+        <li className="rounded-lg bg-brand px-2 py-1 text-white">wysoki</li>
+        <li className="rounded-lg bg-accent px-2 py-1 text-accent-ink">udział ślepych plamek</li>
+      </ul>
+
       {map.cells.length === 0 && (
-        <p className="rounded-2xl border border-line bg-surface p-4 text-sm text-muted">
+        <p className="card p-4 text-sm text-muted">
           Ta Komisja nie ma jeszcze listy kompetencji.
         </p>
       )}
 
       {[...clusters.entries()].map(([cluster, cells]) => (
-        <section key={cluster} className="overflow-x-auto rounded-3xl border border-line bg-surface p-4">
-          <h2 className="mb-2 font-bold">{cluster}</h2>
+        <section key={cluster} className="card overflow-x-auto p-4">
+          <h2 className="mb-2 text-lg font-extrabold">{cluster}</h2>
           <table className="w-full min-w-[30rem] text-sm">
-            <thead className="text-left text-xs text-muted">
+            <thead className="text-left text-xs font-bold text-muted">
               <tr>
-                <th className="pb-1 font-medium">Kompetencja</th>
+                <th className="sticky left-0 bg-surface pb-1 pr-2 font-bold">Kompetencja</th>
                 <th className="pb-1 text-center font-medium">Zmierzone (1–3)</th>
                 <th className="pb-1 text-center font-medium">Zadeklarowane (0–2)</th>
                 <th className="pb-1 text-center font-medium">Chcą rozwijać</th>
@@ -93,7 +102,7 @@ async function Content({ searchParams }: { searchParams: Promise<{ k?: string }>
             <tbody>
               {cells.map((c) => (
                 <tr key={c.competencyId} className="border-t border-line">
-                  <td className="py-1.5 pr-2">{c.name}</td>
+                  <td className="sticky left-0 bg-surface py-1.5 pr-2 font-semibold">{c.name}</td>
                   <Cell cls={tone(c.measured.level, 1, 3)} value={c.measured.level?.toFixed(2)} n={c.measured.n} />
                   <Cell cls={tone(c.declared.level, 0, 2)} value={c.declared.level?.toFixed(2)} n={c.declared.n} />
                   <Cell
@@ -102,7 +111,7 @@ async function Content({ searchParams }: { searchParams: Promise<{ k?: string }>
                     n={c.declared.n}
                   />
                   <Cell
-                    cls="bg-line/60"
+                    cls="bg-accent text-accent-ink"
                     value={c.blindSpotShare === null ? undefined : `${Math.round(c.blindSpotShare * 100)}%`}
                     n={c.measured.n}
                   />

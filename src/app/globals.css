@@ -1,15 +1,22 @@
 @import "tailwindcss";
 
-/* Paleta z maskotki Nastukan: granat i żółty dziób. */
+/* Paleta z maskotki Nastukan: granat i żółty dziób. Tło jest chłodną bielą (lekko
+   w stronę granatu), żeby żółty i granat były jedynymi mocnymi kolorami. */
 :root {
-  --background: #f7f4ec;
-  --foreground: #14263a;
+  --background: #f5f7fb;
+  --foreground: #12263b;
   --surface: #ffffff;
-  --muted: #5b6b7c;
-  --line: #e2dccb;
+  --muted: #55657a;
+  --line: #dde3ec;
   --brand: #1b3550;
+  --brand-soft: #e6edf6;
   --accent: #ffce26;
+  --accent-deep: #c9a010;
   --accent-ink: #3d2f00;
+  --success: #1f7a3d;
+  --success-soft: #def5e5;
+  --streak: #e8590c;
+  --focus: #2b6cb0;
 }
 
 @theme inline {
@@ -19,14 +26,149 @@
   --color-muted: var(--muted);
   --color-line: var(--line);
   --color-brand: var(--brand);
+  --color-brand-soft: var(--brand-soft);
   --color-accent: var(--accent);
+  --color-accent-deep: var(--accent-deep);
   --color-accent-ink: var(--accent-ink);
-  --font-sans: var(--font-geist-sans);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-streak: var(--streak);
+  --font-sans: var(--font-nunito);
   --font-mono: var(--font-geist-mono);
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  font-family: var(--font-nunito), system-ui, sans-serif;
+}
+
+/* Wspólny słownik komponentów: ten sam przycisk, karta i pole na każdym ekranie. */
+@layer components {
+  .btn {
+    display: inline-flex;
+    min-height: 3.25rem;
+    width: 100%;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: 1rem;
+    background: var(--accent);
+    padding: 0 1.5rem;
+    font-size: 1rem;
+    font-weight: 800;
+    letter-spacing: 0.01em;
+    color: var(--accent-ink);
+    box-shadow: 0 4px 0 0 var(--accent-deep);
+    transition:
+      transform 120ms cubic-bezier(0.25, 1, 0.5, 1),
+      box-shadow 120ms cubic-bezier(0.25, 1, 0.5, 1),
+      filter 120ms;
+  }
+  .btn:hover:not(:disabled) {
+    filter: brightness(1.04);
+  }
+  .btn:active:not(:disabled) {
+    transform: translateY(3px);
+    box-shadow: 0 1px 0 0 var(--accent-deep);
+  }
+  .btn:disabled {
+    background: var(--line);
+    color: var(--muted);
+    box-shadow: 0 4px 0 0 #c3ccd9;
+    cursor: not-allowed;
+  }
+  .btn-quiet {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    justify-content: center;
+    border-radius: 0.875rem;
+    border: 2px solid var(--line);
+    background: var(--surface);
+    padding: 0 1rem;
+    font-weight: 700;
+    color: var(--brand);
+    transition: border-color 120ms, background 120ms;
+  }
+  .btn-quiet:hover {
+    border-color: var(--brand);
+    background: var(--brand-soft);
+  }
+  .card {
+    border-radius: 1rem;
+    border: 2px solid var(--line);
+    background: var(--surface);
+  }
+  .field {
+    width: 100%;
+    border-radius: 0.875rem;
+    border: 2px solid var(--line);
+    background: var(--surface);
+    padding: 0.75rem 1rem;
+    font-size: 1rem;
+    outline: none;
+    transition: border-color 120ms;
+  }
+  .field:focus {
+    border-color: var(--focus);
+  }
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* Konfetti po oddaniu questa. Tylko gdy użytkownik nie prosi o mniej ruchu. */
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.85) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes pulse-ring {
+  0% {
+    box-shadow: 0 0 0 0 rgb(255 206 38 / 0.7);
+  }
+  100% {
+    box-shadow: 0 0 0 14px rgb(255 206 38 / 0);
+  }
+}
+@keyframes confetti-fall {
+  from {
+    transform: translateY(-20px) rotate(0deg);
+    opacity: 1;
+  }
+  to {
+    transform: translateY(260px) rotate(540deg);
+    opacity: 0;
+  }
+}
+.pop-in {
+  animation: pop-in 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.pulse-ring {
+  animation: pulse-ring 1.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+.confetti {
+  animation: confetti-fall 1.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pop-in,
+  .pulse-ring,
+  .confetti {
+    animation: none;
+  }
+  .confetti {
+    display: none;
+  }
+  .btn,
+  .btn-quiet {
+    transition: none;
+  }
 }
