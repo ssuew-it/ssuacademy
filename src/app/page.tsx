@@ -1,6 +1,6 @@
 import { Suspense } from "react";
-import Image from "next/image";
 import { auth, signIn, signOut } from "@/auth";
+import { Mascot, type Pose } from "@/components/mascot";
 import { authorize, loadActor } from "@/lib/auth/authorize";
 import { getRepository } from "@/lib/repo";
 
@@ -10,7 +10,7 @@ export default function Home() {
   return (
     <Suspense
       fallback={
-        <Shell>
+        <Shell pose="mysli">
           <p className="text-muted">Nastukan się rozgląda…</p>
         </Shell>
       }
@@ -20,17 +20,16 @@ export default function Home() {
   );
 }
 
-function Shell({ children }: { children: React.ReactNode }) {
+function Shell({
+  children,
+  pose = "wita",
+}: {
+  children: React.ReactNode;
+  pose?: Pose;
+}) {
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center gap-6 px-4 py-10 text-center">
-      <Image
-        src="/mascot/nastukan.png"
-        alt="Nastukan, maskotka Samorządu"
-        width={160}
-        height={113}
-        priority
-        className="h-auto w-40"
-      />
+      <Mascot pose={pose} size={176} priority />
       {children}
     </main>
   );
@@ -75,7 +74,7 @@ async function HomeContent() {
       () => undefined, // odmowa jest już zapisana w Log przez authorize()
     );
     return (
-      <Shell>
+      <Shell pose="wspiera">
         <h1 className="text-2xl font-bold">Nie widzę Cię na liście</h1>
         <p className="text-muted">
           Konto <span className="font-medium">{actor.email}</span> nie jest
