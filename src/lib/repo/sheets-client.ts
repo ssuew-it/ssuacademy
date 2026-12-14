@@ -4,6 +4,29 @@ import { google, type sheets_v4 } from "googleapis";
 
 const SCOPES = ["https://www.googleapis.com/auth/spreadsheets"];
 
+type Claims = { aud?: string; sub?: string; iat?: number; exp?: number };
+function claimsOf(token: string): Claims {
+  try {
+    return JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString()) as Claims;
+  } catch {
+    return {};
+  }
+}
+
+// Token OIDC Vercela dla STS Google. Diagnostyka: zapisujemy claimy (nie sam token),
+// a gdy `aud` wygląda na adres dostawcy WIF zamiast `https://vercel.com/<zespół>`,
+// próbujemy tokenu ze zmiennej środowiskowej.
+async function subjectToken(wifAudience: string): Promise<string> {
+  const token = await getVercelOidcToken();
+  const c = claimsOf(token);
+  if (c.aud && c.aud !== "https://vercel.com/ssuew-it") {
+    console.error("[wif] nietypowy aud tokenu", JSON.stringify({ aud: c.aud, sub: c.sub, iat: c.iat, exp: c.exp, wifAudience }));
+    const fromEnv = process.env.VERCEL_OIDC_TOKEN;
+    if (fromEnv && claimsOf(fromEnv).aud === "https://vercel.com/ssuew-it") return fromEnv;
+  }
+  return token;
+}
+
 // Autoryzacja do Google Sheets. Kolejność:
 // 1. GCP_WIF_AUDIENCE + GCP_SERVICE_ACCOUNT_EMAIL: produkcja na Vercel. Token OIDC
 //    Vercela jest wymieniany na krótkotrwały dostęp konta serwisowego (Workload
@@ -20,7 +43,7 @@ export function createSheetsClient(): sheets_v4.Sheets {
       subject_token_type: "urn:ietf:params:oauth:token-type:jwt",
       token_url: "https://sts.googleapis.com/v1/token",
       service_account_impersonation_url: `https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/${serviceAccount}:generateAccessToken`,
-      subject_token_supplier: { getSubjectToken: getVercelOidcToken },
+      subject_token_supplier: { getSubjectToken: () => subjectToken(audience) },
       scopes: SCOPES,
     });
     if (!client) throw new Error("Nieprawidłowa konfiguracja Workload Identity Federation");
