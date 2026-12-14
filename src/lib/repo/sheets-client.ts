@@ -24,6 +24,24 @@ export function createSheetsClient(): sheets_v4.Sheets {
       scopes: SCOPES,
     });
     if (!client) throw new Error("Nieprawidłowa konfiguracja Workload Identity Federation");
+    // Wymiana tokenu w STS Google bywa sporadycznie odrzucana (invalid_grant) tuż po
+    // wdrożeniu. Jedna powtórka z świeżym tokenem Vercela to usuwa, a przy trwałym błędzie
+    // do logu trafia opis z STS (bez tokenów).
+    const original = client.getAccessToken.bind(client);
+    client.getAccessToken = async () => {
+      try {
+        return await original();
+      } catch {
+        await new Promise((r) => setTimeout(r, 500));
+        try {
+          return await original();
+        } catch (e) {
+          const d = (e as { response?: { data?: { error?: string; error_description?: string } } }).response?.data;
+          console.error("[wif] wymiana tokenu nie powiodła się", d?.error, d?.error_description);
+          throw e;
+        }
+      }
+    };
     return google.sheets({ version: "v4", auth: client });
   }
 
