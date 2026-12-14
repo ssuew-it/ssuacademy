@@ -1,18 +1,44 @@
 import { MemoryRepository, type Repository } from "./repository.ts";
 import { createSheetsClient, requireSpreadsheetId } from "./sheets-client.ts";
 import { SheetsRepository } from "./sheets-repository.ts";
+import { PROMOCJA_COMPETENCIES, PROMOCJA_QUESTS } from "../seed/promocja.ts";
 
-let instance: Repository | undefined;
+const globalForRepo = globalThis as unknown as { __ssuRepo?: Repository };
+
+// Lokalny rozwój bez arkusza: pamięć z danymi demo (żeby było co klikać).
+function devMemoryRepository(): MemoryRepository {
+  return new MemoryRepository()
+    .seed("config", [
+      {
+        semester: "2026/27L",
+        deadline: "2027-01-31",
+        superadmins: "admin@samorzad.ue.wroc.pl",
+        clauseVersion: "v1",
+      },
+    ])
+    .seed("members", [
+      { email: "dev@samorzad.ue.wroc.pl", fullName: "Dev Uczestnik", committee: "PROMOCJA", roles: "UCZESTNIK", track: "ŚWIEŻAK", active: "TRUE" },
+      { email: "ala.rozik@samorzad.ue.wroc.pl", fullName: "Alicja Rózik", committee: "PROMOCJA", roles: "REVIEWER", active: "TRUE" },
+    ])
+    .seed("competencies", PROMOCJA_COMPETENCIES)
+    .seed("quests", PROMOCJA_QUESTS);
+}
 
 export function getRepository(): Repository {
-  if (instance) return instance;
-  if (process.env.SPREADSHEET_ID) {
-    instance = new SheetsRepository(createSheetsClient(), requireSpreadsheetId());
+  // Singleton na globalThis, bo HMR w dev przeładowuje moduły i gubiłby pamięć.
+  if (globalForRepo.__ssuRepo) return globalForRepo.__ssuRepo;
+
+  // DATA_BACKEND=memory wymusza dane demo lokalnie, nawet gdy w .env.local jest
+  // SPREADSHEET_ID. W produkcji ignorowane.
+  const forceMemory =
+    process.env.DATA_BACKEND === "memory" && process.env.NODE_ENV !== "production";
+
+  if (process.env.SPREADSHEET_ID && !forceMemory) {
+    globalForRepo.__ssuRepo = new SheetsRepository(createSheetsClient(), requireSpreadsheetId());
   } else if (process.env.NODE_ENV !== "production") {
-    // Lokalnie bez arkusza: pusta pamięć (nikt nie jest autoryzowany).
-    instance = new MemoryRepository();
+    globalForRepo.__ssuRepo = devMemoryRepository();
   } else {
     throw new Error("Brak SPREADSHEET_ID w środowisku produkcyjnym");
   }
-  return instance;
+  return globalForRepo.__ssuRepo;
 }

@@ -45,7 +45,10 @@ export const TABS = {
       order: "kolejność",
       title: "tytuł",
       prompt: "polecenie",
+      // Lista części odpowiedzi po przecinku: TEKST, LINK, WYBÓR (np. "WYBÓR,TEKST").
       answerType: "typ_odpowiedzi",
+      // Opcje dla części WYBÓR, rozdzielone znakiem |.
+      options: "opcje",
       minutes: "czas_min",
       gradingMode: "tryb_oceny",
       competencyIds: "kompetencje_ids",

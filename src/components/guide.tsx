@@ -1,0 +1,28 @@
+import { Mascot, type Pose } from "./mascot";
+
+/** Maskotka z dymkiem. Dymek ma "ogonek" wskazujący na Nastukana. */
+export function Guide({
+  pose,
+  text,
+  size = 120,
+}: {
+  pose: Pose;
+  text: string;
+  size?: number;
+}) {
+  return (
+    <div className="flex items-end gap-2">
+      <Mascot pose={pose} size={size} priority />
+      <div
+        role="status"
+        className="relative mb-6 flex-1 rounded-2xl border border-line bg-surface px-4 py-3 text-left text-[15px] leading-snug shadow-sm"
+      >
+        <span
+          aria-hidden
+          className="absolute -left-[7px] bottom-5 h-3.5 w-3.5 rotate-45 border-b border-l border-line bg-surface"
+        />
+        {text}
+      </div>
+    </div>
+  );
+}

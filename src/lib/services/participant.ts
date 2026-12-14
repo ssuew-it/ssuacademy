@@ -1,0 +1,296 @@
+import { z } from "zod";
+import { authorize, type Actor } from "../auth/authorize.ts";
+import {
+  EVENT_POINTS,
+  computeStreak,
+  guideLine,
+  progressRatio,
+  questLocks,
+  totalPoints,
+  type GameEvent,
+  type Pose,
+  type QuestLock,
+  type StreakResult,
+} from "../domain/gamification.ts";
+import { dayKey } from "../domain/time.ts";
+import type { Repository } from "../repo/repository.ts";
+import type { Row } from "../repo/schema.ts";
+
+/** Błąd, którego komunikat wolno pokazać użytkownikowi. */
+export class UserError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "UserError";
+  }
+}
+
+export type AnswerPart = "TEKST" | "LINK" | "WYBÓR";
+
+export interface QuestView {
+  id: string;
+  order: number;
+  title: string;
+  prompt: string;
+  parts: AnswerPart[];
+  options: string[];
+  minutes: number;
+  gradingMode: string;
+  lock: QuestLock;
+}
+
+export interface Dashboard {
+  fullName: string;
+  committee: string;
+  semester: string;
+  clauseVersion: string;
+  consented: boolean;
+  quests: QuestView[];
+  submitted: number;
+  points: number;
+  streak: StreakResult;
+  progress: number;
+  guide: { pose: Pose; text: string };
+  estimatedMinutes: number;
+}
+
+const isTrue = (v: string) => ["true", "tak", "1"].includes(v.trim().toLowerCase());
+
+function parseParts(raw: string): AnswerPart[] {
+  const allowed: AnswerPart[] = ["TEKST", "LINK", "WYBÓR"];
+  return raw
+    .split(",")
+    .map((p) => p.trim().toUpperCase())
+    .filter((p): p is AnswerPart => (allowed as string[]).includes(p));
+}
+
+function currentConfig(config: Row<"config">[]) {
+  const row = config[0];
+  return {
+    semester: row?.semester || "bieżący",
+    clauseVersion: row?.clauseVersion || "v1",
+  };
+}
+
+async function context(repo: Repository, actor: Actor) {
+  const [questRows, submissionRows, eventRows, config] = await Promise.all([
+    repo.readAll("quests"),
+    repo.readAll("submissions"),
+    repo.readAll("events"),
+    repo.readAll("config"),
+  ]);
+  const { semester, clauseVersion } = currentConfig(config);
+  const committee = actor.member?.committee.toUpperCase() ?? "";
+
+  const quests = questRows
+    .filter((q) => q.committee.toUpperCase() === committee && isTrue(q.active))
+    .sort((a, b) => Number(a.order) - Number(b.order));
+
+  // Dedup: przy append-only wygrywa najwcześniejsze zgłoszenie danego questa.
+  const mySubmissions = new Map<string, Row<"submissions">>();
+  for (const s of submissionRows) {
+    if (s.email.toLowerCase() === actor.email && s.semester === semester && !mySubmissions.has(s.questId)) {
+      mySubmissions.set(s.questId, s);
+    }
+  }
+  const myEvents: GameEvent[] = eventRows
+    .filter((e) => e.email.toLowerCase() === actor.email)
+    .map((e) => ({ type: e.type, points: Number(e.points), at: e.at }));
+
+  const consented = eventRows.some(
+    (e) =>
+      e.email.toLowerCase() === actor.email &&
+      e.type === "CONSENT" &&
+      safeMeta(e.meta).clause === clauseVersion,
+  );
+
+  return { quests, mySubmissions, myEvents, consented, semester, clauseVersion };
+}
+
+function safeMeta(raw: string): Record<string, unknown> {
+  try {
+    const v = JSON.parse(raw || "{}");
+    return typeof v === "object" && v ? (v as Record<string, unknown>) : {};
+  } catch {
+    return {};
+  }
+}
+
+function toView(q: Row<"quests">, lock: QuestLock): QuestView {
+  return {
+    id: q.id,
+    order: Number(q.order),
+    title: q.title,
+    prompt: q.prompt,
+    parts: parseParts(q.answerType),
+    options: q.options ? q.options.split("|").map((o) => o.trim()).filter(Boolean) : [],
+    minutes: Number(q.minutes) || 0,
+    gradingMode: q.gradingMode,
+    lock,
+  };
+}
+
+export async function getDashboard(
+  repo: Repository,
+  email: string | null | undefined,
+  now = new Date(),
+): Promise<Dashboard> {
+  const actor = await authorize(repo, email, { role: "participant" }, "dashboard");
+  const ctx = await context(repo, actor);
+
+  const submittedAt = new Map([...ctx.mySubmissions].map(([id, s]) => [id, s.submittedAt]));
+  const locks = questLocks({
+    orderedQuestIds: ctx.quests.map((q) => q.id),
+    submittedAt,
+    now,
+  });
+  const quests = ctx.quests.map((q) => toView(q, locks.get(q.id) ?? { state: "open" }));
+
+  const activityDays = ctx.myEvents.map((e) => dayKey(e.at));
+  const streak = computeStreak(activityDays, dayKey(now));
+  const submitted = quests.filter((q) => q.lock.state === "done").length;
+  const cooldownActive = quests.some((q) => q.lock.state === "locked_cooldown");
+
+  return {
+    fullName: actor.member?.fullName || actor.email,
+    committee: actor.member?.committee ?? "",
+    semester: ctx.semester,
+    clauseVersion: ctx.clauseVersion,
+    consented: ctx.consented,
+    quests,
+    submitted,
+    points: totalPoints(ctx.myEvents),
+    streak,
+    progress: progressRatio({ consented: ctx.consented, submitted, total: quests.length }),
+    guide: guideLine({
+      consented: ctx.consented,
+      submitted,
+      total: quests.length,
+      streak,
+      cooldownActive,
+    }),
+    estimatedMinutes: quests.reduce((sum, q) => sum + q.minutes, 0),
+  };
+}
+
+export async function acceptConsent(
+  repo: Repository,
+  email: string | null | undefined,
+  now = new Date(),
+): Promise<void> {
+  const actor = await authorize(repo, email, { role: "participant" }, "consent");
+  const ctx = await context(repo, actor);
+  if (ctx.consented) return; // idempotentne, bez podwójnych punktów
+  await repo.append("events", {
+    id: crypto.randomUUID(),
+    email: actor.email,
+    type: "CONSENT",
+    points: String(EVENT_POINTS.CONSENT),
+    at: now.toISOString(),
+    meta: JSON.stringify({ clause: ctx.clauseVersion }),
+  });
+}
+
+export async function getQuest(
+  repo: Repository,
+  email: string | null | undefined,
+  questId: string,
+  now = new Date(),
+): Promise<QuestView> {
+  const dash = await getDashboard(repo, email, now);
+  const quest = dash.quests.find((q) => q.id === questId);
+  if (!quest) {
+    // Inna Komisja albo nieistniejący quest: nie zdradzamy różnicy.
+    throw new UserError("Nie znaleziono takiego questa.");
+  }
+  return quest;
+}
+
+const submitSchema = z.object({
+  questId: z.string().min(1),
+  confidence: z.number().int().min(1).max(5),
+  text: z.string().trim().max(5000).optional(),
+  link: z.string().trim().max(2000).optional(),
+  choice: z.string().trim().max(200).optional(),
+});
+export type SubmitInput = z.input<typeof submitSchema>;
+
+export interface SubmitResult {
+  pointsEarned: number;
+  submissionId: string;
+  guide: { pose: Pose; text: string };
+}
+
+export async function submitQuest(
+  repo: Repository,
+  email: string | null | undefined,
+  input: SubmitInput,
+  now = new Date(),
+): Promise<SubmitResult> {
+  const actor = await authorize(repo, email, { role: "participant" }, `submit:${input.questId}`);
+  const parsed = submitSchema.safeParse(input);
+  if (!parsed.success) throw new UserError("Ta odpowiedź jest niepełna. Sprawdź pola i spróbuj jeszcze raz.");
+  const data = parsed.data;
+
+  const ctx = await context(repo, actor);
+  if (!ctx.consented) throw new UserError("Najpierw potwierdź, że rozumiesz, o co chodzi (ekran startowy).");
+
+  const quest = ctx.quests.find((q) => q.id === data.questId);
+  if (!quest) throw new UserError("Nie znaleziono takiego questa.");
+
+  const submittedAt = new Map([...ctx.mySubmissions].map(([id, s]) => [id, s.submittedAt]));
+  const lock = questLocks({ orderedQuestIds: ctx.quests.map((q) => q.id), submittedAt, now }).get(quest.id);
+  if (lock?.state === "done") throw new UserError("Ten quest jest już oddany.");
+  if (lock?.state === "locked_cooldown") throw new UserError("Na dziś wystarczy. Kolejny quest odblokuje się jutro.");
+  if (lock?.state !== "open") throw new UserError("Ten quest odblokuje się po poprzednim.");
+
+  const view = toView(quest, lock);
+  const answer: Record<string, string> = {};
+  for (const part of view.parts) {
+    if (part === "TEKST") {
+      if (!data.text || data.text.length < 10) throw new UserError("Napisz trochę więcej, przynajmniej kilka słów.");
+      answer.text = data.text;
+    }
+    if (part === "LINK") {
+      if (!data.link || !/^https?:\/\/\S+$/i.test(data.link)) throw new UserError("Wklej poprawny link zaczynający się od https://");
+      answer.link = data.link;
+    }
+    if (part === "WYBÓR") {
+      if (!data.choice || !view.options.includes(data.choice)) throw new UserError("Wybierz jedną z opcji.");
+      answer.choice = data.choice;
+    }
+  }
+
+  const submissionId = crypto.randomUUID();
+  const at = now.toISOString();
+  await repo.append("submissions", {
+    id: submissionId,
+    email: actor.email,
+    questId: quest.id,
+    semester: ctx.semester,
+    confidenceBefore: String(data.confidence),
+    answer: JSON.stringify(answer),
+    selfRatingAfter: "",
+    status: quest.gradingMode.toUpperCase() === "RUBRYKA" ? "AWAITING_REVIEW" : "SUBMITTED",
+    submittedAt: at,
+  });
+  const pointsEarned = EVENT_POINTS.CONFIDENCE + EVENT_POINTS.SUBMIT;
+  await repo.append("events", {
+    id: crypto.randomUUID(),
+    email: actor.email,
+    type: "CONFIDENCE",
+    points: String(EVENT_POINTS.CONFIDENCE),
+    at,
+    meta: JSON.stringify({ questId: quest.id }),
+  });
+  await repo.append("events", {
+    id: crypto.randomUUID(),
+    email: actor.email,
+    type: "SUBMIT",
+    points: String(EVENT_POINTS.SUBMIT),
+    at,
+    meta: JSON.stringify({ questId: quest.id, submissionId }),
+  });
+
+  const dash = await getDashboard(repo, email, now);
+  return { pointsEarned, submissionId, guide: dash.guide };
+}

@@ -1,0 +1,54 @@
+import { Suspense } from "react";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { QuestFlow } from "@/components/quest-flow";
+import { Mascot } from "@/components/mascot";
+import { ForbiddenError } from "@/lib/auth/authorize";
+import { getRepository } from "@/lib/repo";
+import { getSessionEmail } from "@/lib/session";
+import { UserError, getQuest, type QuestView } from "@/lib/services/participant";
+
+export default function QuestPage({ params }: { params: Promise<{ id: string }> }) {
+  return (
+    <main className="mx-auto flex w-full max-w-md flex-1 flex-col px-4 pb-10 pt-6">
+      <Suspense fallback={<p className="text-muted">Nastukan szuka questa…</p>}>
+        <QuestContent params={params} />
+      </Suspense>
+    </main>
+  );
+}
+
+async function QuestContent({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const email = await getSessionEmail();
+  if (!email) redirect("/");
+
+  let quest: QuestView | null = null;
+  let message: string | null = null;
+  try {
+    quest = await getQuest(getRepository(), email, decodeURIComponent(id));
+  } catch (err) {
+    if (err instanceof ForbiddenError) redirect("/");
+    if (err instanceof UserError) message = err.message;
+    else throw err;
+  }
+
+  if (!quest) return <Blocked text={message ?? "Nie znaleziono takiego questa."} />;
+  if (quest.lock.state === "done") return <Blocked text="Ten quest jest już oddany. Dobra robota!" />;
+  if (quest.lock.state === "locked_cooldown")
+    return <Blocked text="Na dziś wystarczy. Ten quest odblokuje się jutro." />;
+  if (quest.lock.state !== "open") return <Blocked text="Ten quest odblokuje się po poprzednim." />;
+  return <QuestFlow quest={quest} />;
+}
+
+function Blocked({ text }: { text: string }) {
+  return (
+    <div className="flex flex-col items-center gap-4 pt-10 text-center">
+      <Mascot pose="mysli" size={160} />
+      <p>{text}</p>
+      <Link href="/" className="font-semibold underline underline-offset-4">
+        Wróć do listy
+      </Link>
+    </div>
+  );
+}

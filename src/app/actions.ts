@@ -1,0 +1,39 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { ForbiddenError } from "@/lib/auth/authorize";
+import { getRepository } from "@/lib/repo";
+import { getSessionEmail } from "@/lib/session";
+import {
+  UserError,
+  acceptConsent,
+  submitQuest,
+  type SubmitInput,
+} from "@/lib/services/participant";
+import type { Pose } from "@/lib/domain/gamification";
+
+export async function acceptConsentAction(): Promise<void> {
+  await acceptConsent(getRepository(), await getSessionEmail());
+  revalidatePath("/");
+}
+
+export type SubmitActionResult =
+  | { ok: true; pointsEarned: number; guide: { pose: Pose; text: string } }
+  | { ok: false; error: string };
+
+// Server Action jest publicznym endpointem, więc cała autoryzacja siedzi w
+// serwisie (authorize), a nie w UI. Tu tylko tłumaczymy błędy na komunikaty.
+export async function submitQuestAction(input: SubmitInput): Promise<SubmitActionResult> {
+  try {
+    const res = await submitQuest(getRepository(), await getSessionEmail(), input);
+    // Celowo BEZ revalidatePath: odświeżenie strony questa podmieniłoby ekran
+    // "Quest oddany!" na komunikat blokady. Strony są dynamiczne (nie cache'owane),
+    // więc lista questów i tak pobierze świeży stan po powrocie.
+    return { ok: true, pointsEarned: res.pointsEarned, guide: res.guide };
+  } catch (err) {
+    if (err instanceof UserError) return { ok: false, error: err.message };
+    if (err instanceof ForbiddenError) return { ok: false, error: "Brak dostępu do tej akcji." };
+    console.error("[submitQuestAction]", err);
+    return { ok: false, error: "Coś poszło nie tak po naszej stronie. Spróbuj za chwilę." };
+  }
+}

@@ -10,7 +10,8 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "setup:sheet": "node --env-file=.env.local scripts/setup-sheet.ts",
-    "mascot": "node scripts/optimize-mascot.mjs"
+    "mascot": "node scripts/optimize-mascot.mjs",
+    "seed:sheet": "node --env-file=.env.local scripts/seed-sheet.ts"
   },
   "dependencies": {
     "googleapis": "^191.0.0",
