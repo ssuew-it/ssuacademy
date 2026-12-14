@@ -1,5 +1,6 @@
 import { BottomNav } from "@/components/bottom-nav";
 import { CountUp } from "@/components/count-up";
+import { Sky } from "@/components/sky";
 import { Flame, Star } from "@/components/progress";
 import type { ShellStats } from "@/lib/services/participant";
 
@@ -16,6 +17,7 @@ export function ParticipantShell({
   const streak = stats.streak.alive ? stats.streak.current : 0;
   return (
     <>
+      <Sky />
       <header className="sticky top-0 z-20 -mx-4 -mt-6 flex items-center gap-3 border-b-2 border-line bg-surface/95 px-4 py-2.5 backdrop-blur">
         <span
           className="flex shrink-0 items-center gap-1 font-extrabold tabular-nums"

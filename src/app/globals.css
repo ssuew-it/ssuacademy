@@ -188,6 +188,15 @@ body {
     transform: scale(1.18);
   }
 }
+@keyframes drift {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  50% {
+    transform: translate(22px, -26px);
+  }
+}
 @keyframes slide-up {
   from {
     transform: translateY(100%);
@@ -235,6 +244,46 @@ body {
 .streak-pulse {
   animation: streak-pulse 2.4s ease-in-out infinite;
 }
+/* Tło uczestnika. Zmienne --sky-* ustawia komponent Sky z MOOD_COLORS (src/lib/mood.ts). */
+.sky {
+  --sky-from: #e4efff;
+  --sky-to: #d3e4fb;
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background: linear-gradient(180deg, var(--sky-from), var(--sky-to));
+}
+.sky-shape {
+  position: absolute;
+  border-radius: 9999px;
+  opacity: 0.55;
+  animation: drift 16s ease-in-out infinite;
+}
+.sky-a {
+  width: 11rem;
+  height: 11rem;
+  top: 18%;
+  left: -3rem;
+  background: #b9d3f7;
+}
+.sky-b {
+  width: 7rem;
+  height: 7rem;
+  top: 55%;
+  right: -2rem;
+  background: #ffe39a;
+  animation-delay: -6s;
+}
+.sky-c {
+  width: 9rem;
+  height: 9rem;
+  top: 78%;
+  left: 30%;
+  background: #c9e3f6;
+  animation-delay: -11s;
+}
 .slide-up {
   animation: slide-up 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
@@ -245,6 +294,7 @@ body {
   animation: confetti-fall 1.6s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 @media (prefers-reduced-motion: reduce) {
+  .sky-shape,
   .streak-pulse,
   .mascot-bob,
   .mascot-tap,
