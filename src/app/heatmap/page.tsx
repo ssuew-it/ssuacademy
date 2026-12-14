@@ -1,0 +1,132 @@
+import { Suspense } from "react";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { COMMITTEES, ForbiddenError } from "@/lib/auth/authorize";
+import { getRepository } from "@/lib/repo";
+import { getSessionEmail } from "@/lib/session";
+import { getHeatmap, type Heatmap } from "@/lib/services/development";
+
+export default function HeatmapPage({ searchParams }: { searchParams: Promise<{ k?: string }> }) {
+  return (
+    <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-5 px-4 pb-10 pt-6">
+      <Suspense fallback={<p className="text-muted">Nastukan rysuje mapę…</p>}>
+        <Content searchParams={searchParams} />
+      </Suspense>
+    </main>
+  );
+}
+
+// Skala 1..3 (zmierzone) i 0..2 (deklaracje) sprowadzona do 0..1 dla koloru.
+// Wartość zawsze jest też zapisana liczbą, więc kolor nie jest jedynym nośnikiem informacji.
+function tone(v: number | null, min: number, max: number): string {
+  if (v === null) return "bg-line text-muted";
+  const r = (v - min) / (max - min);
+  if (r < 0.34) return "bg-red-100 text-red-900";
+  if (r < 0.67) return "bg-amber-100 text-amber-900";
+  return "bg-emerald-100 text-emerald-900";
+}
+
+async function Content({ searchParams }: { searchParams: Promise<{ k?: string }> }) {
+  const { k } = await searchParams;
+  const email = await getSessionEmail();
+  if (!email) redirect("/");
+
+  let map: Heatmap;
+  try {
+    map = await getHeatmap(getRepository(), email, k);
+  } catch (err) {
+    if (err instanceof ForbiddenError) redirect("/");
+    throw err;
+  }
+
+  const clusters = new Map<string, Heatmap["cells"]>();
+  for (const c of map.cells) clusters.set(c.cluster, [...(clusters.get(c.cluster) ?? []), c]);
+
+  return (
+    <>
+      <header>
+        <Link href="/review" className="text-sm text-muted underline underline-offset-4">
+          Ocenianie
+        </Link>
+        <h1 className="mt-2 text-2xl font-bold tracking-tight">Heatmapa: {map.committee}</h1>
+        <p className="text-sm text-muted">
+          {map.participants} uczestników. Widok zbiorczy, bez nazwisk, tylko tej Komisji. Wartości ukrywamy,
+          gdy dane ma mniej niż {map.minGroupSize} osoby. To mapa potrzeb szkoleniowych, nie ranking.
+        </p>
+      </header>
+
+      {map.isSuperadmin && (
+        <nav aria-label="Komisja" className="flex flex-wrap gap-2">
+          {COMMITTEES.map((c) => (
+            <Link
+              key={c}
+              href={`/heatmap?k=${c}`}
+              className={`rounded-full border px-3 py-1 text-xs font-semibold ${
+                c === map.committee ? "border-brand bg-brand text-white" : "border-line bg-surface"
+              }`}
+            >
+              {c}
+            </Link>
+          ))}
+        </nav>
+      )}
+
+      {map.cells.length === 0 && (
+        <p className="rounded-2xl border border-line bg-surface p-4 text-sm text-muted">
+          Ta Komisja nie ma jeszcze listy kompetencji.
+        </p>
+      )}
+
+      {[...clusters.entries()].map(([cluster, cells]) => (
+        <section key={cluster} className="overflow-x-auto rounded-3xl border border-line bg-surface p-4">
+          <h2 className="mb-2 font-bold">{cluster}</h2>
+          <table className="w-full min-w-[30rem] text-sm">
+            <thead className="text-left text-xs text-muted">
+              <tr>
+                <th className="pb-1 font-medium">Kompetencja</th>
+                <th className="pb-1 text-center font-medium">Zmierzone (1–3)</th>
+                <th className="pb-1 text-center font-medium">Zadeklarowane (0–2)</th>
+                <th className="pb-1 text-center font-medium">Chcą rozwijać</th>
+                <th className="pb-1 text-center font-medium">Ślepa plamka</th>
+              </tr>
+            </thead>
+            <tbody>
+              {cells.map((c) => (
+                <tr key={c.competencyId} className="border-t border-line">
+                  <td className="py-1.5 pr-2">{c.name}</td>
+                  <Cell cls={tone(c.measured.level, 1, 3)} value={c.measured.level?.toFixed(2)} n={c.measured.n} />
+                  <Cell cls={tone(c.declared.level, 0, 2)} value={c.declared.level?.toFixed(2)} n={c.declared.n} />
+                  <Cell
+                    cls="bg-line/60"
+                    value={c.declared.wantToGrow === null ? undefined : `${Math.round(c.declared.wantToGrow * 100)}%`}
+                    n={c.declared.n}
+                  />
+                  <Cell
+                    cls="bg-line/60"
+                    value={c.blindSpotShare === null ? undefined : `${Math.round(c.blindSpotShare * 100)}%`}
+                    n={c.measured.n}
+                  />
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      ))}
+
+      <p className="text-xs text-muted">
+        Zmierzone: średnia z ocen questów. Zadeklarowane: samoopis doświadczenia, bez weryfikacji. Obie
+        warstwy są osobne i nie wolno ich mieszać we wnioskach.
+      </p>
+    </>
+  );
+}
+
+function Cell({ cls, value, n }: { cls: string; value?: string; n: number }) {
+  return (
+    <td className="px-1 py-1 text-center">
+      <span className={`inline-block min-w-16 rounded-lg px-2 py-1 font-semibold tabular-nums ${value ? cls : "bg-line text-muted"}`}>
+        {value ?? (n === 0 ? "brak" : "za mało")}
+      </span>
+    </td>
+  );
+}

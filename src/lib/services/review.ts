@@ -148,7 +148,16 @@ function parseAnswer(raw: string): ReviewSubmission["answer"] {
   }
 }
 
-function criteriaFor(rubrics: Row<"rubrics">[], questId: string): CriterionView[] {
+/** Średnia ważona poziomów 1..3 z ocen jednego zgłoszenia; null, gdy brak ocen. */
+export function weightedAverage(mine: Row<"ratings">[], criteria: CriterionView[]): number | null {
+  const weights = new Map(criteria.map((c) => [c.id, c.weight]));
+  const wsum = mine.reduce((a, r) => a + (weights.get(r.criterionId) ?? 1), 0);
+  if (wsum <= 0) return null;
+  const total = mine.reduce((a, r) => a + Number(r.level) * (weights.get(r.criterionId) ?? 1), 0);
+  return total / wsum;
+}
+
+export function criteriaFor(rubrics: Row<"rubrics">[], questId: string): CriterionView[] {
   const byId = new Map<string, CriterionView>();
   for (const r of rubrics.filter((x) => x.questId === questId)) {
     const c = byId.get(r.criterionId) ?? {

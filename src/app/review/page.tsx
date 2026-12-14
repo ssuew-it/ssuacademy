@@ -57,6 +57,13 @@ async function ReviewContent({ searchParams }: { searchParams: Promise<{ k?: str
         </p>
       </header>
 
+      <Link
+        href={`/heatmap?k=${queue.committee}`}
+        className="self-start rounded-full border border-line bg-surface px-4 py-2 text-sm font-semibold"
+      >
+        Heatmapa Komisji
+      </Link>
+
       {queue.isSuperadmin && (
         <nav aria-label="Komisja" className="flex flex-wrap gap-2">
           {COMMITTEES.map((c) => (

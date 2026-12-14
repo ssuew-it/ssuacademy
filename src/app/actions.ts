@@ -10,6 +10,7 @@ import {
   submitQuest,
   type SubmitInput,
 } from "@/lib/services/participant";
+import { saveDeclarations, type DeclarationsInput } from "@/lib/services/development";
 import { saveRatings, type RatingsInput } from "@/lib/services/review";
 import type { Pose } from "@/lib/domain/gamification";
 
@@ -31,6 +32,22 @@ export async function saveRatingsAction(input: RatingsInput): Promise<RatingsAct
     if (err instanceof UserError) return { ok: false, error: err.message };
     if (err instanceof ForbiddenError) return { ok: false, error: "Brak dostępu do tej akcji." };
     console.error("[saveRatingsAction]", err);
+    return { ok: false, error: "Coś poszło nie tak po naszej stronie. Spróbuj za chwilę." };
+  }
+}
+
+export type DeclarationsActionResult =
+  | { ok: true; pointsEarned: number }
+  | { ok: false; error: string };
+
+export async function saveDeclarationsAction(input: DeclarationsInput): Promise<DeclarationsActionResult> {
+  try {
+    const res = await saveDeclarations(getRepository(), await getSessionEmail(), input);
+    return { ok: true, pointsEarned: res.pointsEarned };
+  } catch (err) {
+    if (err instanceof UserError) return { ok: false, error: err.message };
+    if (err instanceof ForbiddenError) return { ok: false, error: "Brak dostępu do tej akcji." };
+    console.error("[saveDeclarationsAction]", err);
     return { ok: false, error: "Coś poszło nie tak po naszej stronie. Spróbuj za chwilę." };
   }
 }

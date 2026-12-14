@@ -89,6 +89,21 @@ function Quests({ data }: { data: Dashboard }) {
           </p>
         )}
       </section>
+
+      <nav aria-label="Twoje materiały" className="grid grid-cols-2 gap-3">
+        <Link
+          href="/card"
+          className="rounded-2xl border border-line bg-surface p-4 text-center text-sm font-semibold"
+        >
+          Moja karta rozwoju
+        </Link>
+        <Link
+          href="/declarations"
+          className="rounded-2xl border border-line bg-surface p-4 text-center text-sm font-semibold"
+        >
+          Co już potrafię
+        </Link>
+      </nav>
     </>
   );
 }

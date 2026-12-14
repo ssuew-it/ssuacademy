@@ -1,0 +1,55 @@
+import { Suspense } from "react";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { DeclarationsForm } from "@/components/declarations-form";
+import { Mascot } from "@/components/mascot";
+import { ForbiddenError } from "@/lib/auth/authorize";
+import { getRepository } from "@/lib/repo";
+import { getSessionEmail } from "@/lib/session";
+import { getDeclarations, type DeclarationItem } from "@/lib/services/development";
+
+export default function DeclarationsPage() {
+  return (
+    <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-5 px-4 pb-10 pt-6">
+      <Suspense fallback={<p className="text-muted">Nastukan szykuje listę…</p>}>
+        <Content />
+      </Suspense>
+    </main>
+  );
+}
+
+async function Content() {
+  const email = await getSessionEmail();
+  if (!email) redirect("/");
+
+  let items: DeclarationItem[];
+  try {
+    items = (await getDeclarations(getRepository(), email)).items;
+  } catch (err) {
+    if (err instanceof ForbiddenError) redirect("/");
+    throw err;
+  }
+
+  return (
+    <>
+      <header>
+        <Link href="/" className="text-sm text-muted underline underline-offset-4">
+          Strona główna
+        </Link>
+        <h1 className="mt-2 text-2xl font-bold tracking-tight">Co już potrafisz?</h1>
+        <p className="text-sm text-muted">
+          Przy tych umiejętnościach nie dajemy questów. Zaznacz, jak oceniasz swoje doświadczenie. To
+          deklaracja, więc pokazujemy ją osobno od wyników z questów.
+        </p>
+      </header>
+      {items.length === 0 ? (
+        <div className="flex flex-col items-center gap-3 rounded-3xl border border-line bg-surface p-6 text-center">
+          <Mascot pose="mysli" size={120} />
+          <p className="text-sm text-muted">Twoja Komisja nie ma jeszcze pozycji do zadeklarowania.</p>
+        </div>
+      ) : (
+        <DeclarationsForm items={items} />
+      )}
+    </>
+  );
+}
