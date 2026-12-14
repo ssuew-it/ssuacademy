@@ -3,14 +3,16 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { DeclarationsForm } from "@/components/declarations-form";
 import { Mascot } from "@/components/mascot";
+import { ParticipantShell } from "@/components/participant-shell";
 import { ForbiddenError } from "@/lib/auth/authorize";
 import { getRepository } from "@/lib/repo";
 import { getSessionEmail } from "@/lib/session";
+import { getShellStats } from "@/lib/services/participant";
 import { getDeclarations, type DeclarationItem } from "@/lib/services/development";
 
 export default function DeclarationsPage() {
   return (
-    <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-5 px-4 pb-10 pt-6">
+    <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-5 px-4 pb-28 pt-6">
       <Suspense fallback={<p className="text-muted">Nastukan szykuje listę…</p>}>
         <Content />
       </Suspense>
@@ -23,15 +25,17 @@ async function Content() {
   if (!email) redirect("/");
 
   let items: DeclarationItem[];
+  let stats: Awaited<ReturnType<typeof getShellStats>>;
   try {
     items = (await getDeclarations(getRepository(), email)).items;
+    stats = await getShellStats(getRepository(), email);
   } catch (err) {
     if (err instanceof ForbiddenError) redirect("/");
     throw err;
   }
 
   return (
-    <>
+    <ParticipantShell stats={stats}>
       <header>
         <Link href="/" className="text-sm text-muted underline underline-offset-4">
           Strona główna
@@ -50,6 +54,6 @@ async function Content() {
       ) : (
         <DeclarationsForm items={items} />
       )}
-    </>
+    </ParticipantShell>
   );
 }

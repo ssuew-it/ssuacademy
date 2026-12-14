@@ -1,0 +1,51 @@
+import { BottomNav } from "@/components/bottom-nav";
+import { Flame, Star } from "@/components/progress";
+import type { ShellStats } from "@/lib/services/participant";
+
+// Szkielet uczestnika: górny pasek (seria, punkty, postęp) i dolna nawigacja.
+// Renderowany wewnątrz <main> strony, dlatego pasek wychodzi poza jego padding.
+export function ParticipantShell({
+  stats,
+  children,
+}: {
+  stats: ShellStats;
+  children: React.ReactNode;
+}) {
+  const pct = Math.round(Math.max(0, Math.min(1, stats.progress || 0)) * 100);
+  const streak = stats.streak.alive ? stats.streak.current : 0;
+  return (
+    <>
+      <header className="sticky top-0 z-20 -mx-4 -mt-6 flex items-center gap-3 border-b-2 border-line bg-surface/95 px-4 py-2.5 backdrop-blur">
+        <span
+          className="flex shrink-0 items-center gap-1 font-extrabold tabular-nums"
+          aria-label={`Seria: ${streak} dni`}
+        >
+          <Flame className={`h-6 w-6 ${stats.streak.alive ? "text-streak" : "text-muted"}`} />
+          {streak}
+        </span>
+        <div
+          role="progressbar"
+          aria-label="Postęp w questach"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={pct}
+          className="h-3.5 min-w-0 flex-1 overflow-hidden rounded-full bg-line"
+        >
+          <div
+            className="h-full rounded-full bg-accent shadow-[inset_0_-3px_0_0_rgb(0_0_0/0.12)] transition-[width] duration-700 ease-out motion-reduce:transition-none"
+            style={{ width: `${pct}%` }}
+          />
+        </div>
+        <span
+          className="flex shrink-0 items-center gap-1 font-extrabold tabular-nums"
+          aria-label={`Punkty: ${stats.points}`}
+        >
+          <Star className="h-6 w-6 text-accent-deep" />
+          {stats.points}
+        </span>
+      </header>
+      {children}
+      <BottomNav />
+    </>
+  );
+}

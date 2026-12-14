@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { acceptConsentAction } from "@/app/actions";
 import { Guide } from "@/components/guide";
-import { ProgressBar, StatPill } from "@/components/progress";
+import { ParticipantShell } from "@/components/participant-shell";
 import { CLAUSE_POINTS } from "@/lib/content/clause";
-import type { Dashboard, QuestView } from "@/lib/services/participant";
+import { shellStatsOf, type Dashboard, type QuestView } from "@/lib/services/participant";
 
 const buttonClass = "btn";
 
@@ -15,7 +15,8 @@ export function ParticipantDashboard({
   canReview?: boolean;
 }) {
   return (
-    <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-5 px-4 pb-10 pt-6">
+    <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-5 px-4 pb-28 pt-6">
+      <ParticipantShell stats={shellStatsOf(data)}>
       <header>
         <p className="text-sm text-muted">SSU Academy · {data.semester}</p>
         <h1 className="text-3xl font-extrabold tracking-tight">Cześć, {data.fullName.split(" ")[0]}!</h1>
@@ -33,6 +34,7 @@ export function ParticipantDashboard({
           Przejdź do oceniania
         </Link>
       )}
+      </ParticipantShell>
     </main>
   );
 }
@@ -64,20 +66,10 @@ function Quests({ data }: { data: Dashboard }) {
   const next = data.quests.find((q) => q.lock.state === "open");
   return (
     <>
-      <div className="flex gap-3">
-        <StatPill
-          kind="streak"
-          value={data.streak.alive ? data.streak.current : 0}
-          caption={data.streak.alive ? "dni serii" : "seria zaczyna się dziś"}
-          dim={!data.streak.alive}
-        />
-        <StatPill kind="points" value={data.points} caption="punktów" />
-      </div>
-
-      <ProgressBar
-        value={data.progress}
-        label={`Postęp: ${data.submitted} z ${data.quests.length} questów`}
-      />
+      <p className="text-sm font-semibold text-muted">
+        Ukończone questy: {data.submitted} z {data.quests.length}
+        {data.streak.alive ? "" : " · seria zaczyna się dziś"}
+      </p>
 
       {next && (
         <Link

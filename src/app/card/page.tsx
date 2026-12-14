@@ -2,9 +2,11 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Guide } from "@/components/guide";
+import { ParticipantShell } from "@/components/participant-shell";
 import { ForbiddenError } from "@/lib/auth/authorize";
 import { getRepository } from "@/lib/repo";
 import { getSessionEmail } from "@/lib/session";
+import { getShellStats } from "@/lib/services/participant";
 import {
   getDevelopmentCard,
   type CardCompetency,
@@ -22,7 +24,7 @@ const GAP_TEXT: Record<string, string> = {
 
 export default function CardPage() {
   return (
-    <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-5 px-4 pb-10 pt-6">
+    <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-5 px-4 pb-28 pt-6">
       <Suspense fallback={<p className="text-muted">Nastukan składa Twoją kartę…</p>}>
         <Content />
       </Suspense>
@@ -35,8 +37,10 @@ async function Content() {
   if (!email) redirect("/");
 
   let card: DevelopmentCard;
+  let stats: Awaited<ReturnType<typeof getShellStats>>;
   try {
     card = await getDevelopmentCard(getRepository(), email);
+    stats = await getShellStats(getRepository(), email);
   } catch (err) {
     if (err instanceof ForbiddenError) redirect("/");
     throw err;
@@ -48,7 +52,7 @@ async function Content() {
   const empty = card.quests.length === 0;
 
   return (
-    <>
+    <ParticipantShell stats={stats}>
       <header>
         <Link href="/" className="text-sm text-muted underline underline-offset-4">
           Strona główna
@@ -131,7 +135,7 @@ async function Content() {
           ))}
         </Section>
       )}
-    </>
+    </ParticipantShell>
   );
 }
 
