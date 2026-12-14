@@ -2,14 +2,14 @@
 
 Cel: osoba bez wiedzy o projekcie potrafi wdrożyć system od zera i go utrzymać.
 Wszystko, co trzeba, jest w tym repo, arkuszu Google i trzech kontach: GitHub (`ssuew-it`),
-Vercel (zespół `ssuew-it`), Google Cloud (projekt `ssuacademy`).
+Vercel (zespół `ssuew-it`, projekt `ssuew-academy`), Google Cloud (projekt `ssuacademy`).
 
 ## 1. Z czego składa się system
 
 | Element | Gdzie | Rola |
 |---|---|---|
 | Kod | GitHub `ssuew-it/ssuacademy`, gałąź `main` | Każdy push na `main` wdraża się na Vercel |
-| Aplikacja | Vercel, projekt `ssuacademy` | Strony, Server Actions, cron przypomnień |
+| Aplikacja | Vercel, projekt `ssuew-academy` (https://ssuew-academy.vercel.app) | Strony, Server Actions, cron przypomnień |
 | Dane | Arkusz Google (ID w `SPREADSHEET_ID`) | 14 zakładek, schemat w `src/lib/repo/schema.ts` |
 | Dostęp do arkusza | Konto serwisowe `ssuacademy-sheets@ssuacademy.iam.gserviceaccount.com` | Na Vercel przez Workload Identity Federation (bez klucza) |
 | Logowanie | Klient OAuth w GCP (`AUTH_GOOGLE_ID/SECRET`) | Tylko `@samorzad.ue.wroc.pl` |
@@ -35,20 +35,17 @@ Nigdy nie commituj `.env.local` ani kluczy.
 ## 3. Wdrożenie od zera
 
 1. **GCP**: projekt `ssuacademy`, włączone API Google Sheets. Konto serwisowe dostaje dostęp *Edytujący* do arkusza (udostępnij arkusz na jego adres e-mail). Poza kontem serwisowym i `kontakt@` nikt nie ma dostępu do arkusza.
-2. **Workload Identity Federation** (IAM → Workload Identity Federation): utwórz pulę i dostawcę typu OIDC z URL wystawcy `https://oidc.vercel.com/ssuew-it` i dozwoloną publicznością `https://vercel.com/ssuew-it`. Mapowanie atrybutów: `google.subject = assertion.sub`. Na koncie serwisowym nadaj rolę *Workload Identity User* podmiotowi `principalSet://iam.googleapis.com/projects/<NR>/locations/global/workloadIdentityPools/<POOL>/*` (lub zawęź do `subject`).
+2. **Workload Identity Federation** (IAM → Workload Identity Federation): utwórz pulę i dostawcę typu OIDC z URL wystawcy `https://oidc.vercel.com/ssuew-it` i dozwoloną publicznością `https://vercel.com/ssuew-it`. Mapowanie atrybutów: `google.subject = assertion.sub`. Na koncie serwisowym nadaj rolę *Workload Identity User* podmiotowi `principal://iam.googleapis.com/projects/<NR>/locations/global/workloadIdentityPools/<POOL>/subject/owner:ssuew-it:project:ssuew-academy:environment:production`.
 3. **OAuth**: APIs & Services → Credentials → klient typu Web. Dozwolone URI przekierowania: `https://<domena>/api/auth/callback/google` (i `http://localhost:3000/api/auth/callback/google` lokalnie).
 4. **Arkusz**: `npm run setup:sheet -- --superadmin adres@samorzad.ue.wroc.pl`, potem `npm run seed:sheet` (kompetencje, questy, rubryki Promocji).
 5. **Vercel**: zaimportuj repo, ustaw zmienne z sekcji 2, wdróż z `main`.
 6. **Członkowie**: uzupełnij zakładkę `Członkowie` (e-mail, imię, Komisja, rola, ścieżka, `aktywny=TRUE`).
 
-### Wdrażanie na planie Hobby (stan obecny)
+### Wdrażanie
 
-Zespół Vercel `ssuew-it` jest na planie Hobby, który nie łączy się z prywatnym repo organizacji, więc
-**push na `main` nie wdraża automatycznie**. Wdrożenie ręczne: `vercel login` (konto należące do zespołu),
-potem `vercel deploy --prod --scope ssuew-it` **z kopii katalogu bez `.git`** (kopia bez `node_modules`,
-`.next`, `.env.local`, z `.vercel/project.json`). Wdrożenie z katalogu z `.git` blokuje Vercel
-(`BLOCKED`), bo autor commita nie jest członkiem zespołu. Po przejściu na plan Pro: połącz repo
-w Vercel → Settings → Git, a ręczne wdrażanie przestaje być potrzebne.
+Projekt `ssuew-academy` jest podpięty do repo GitHub, więc push na `main` wdraża się automatycznie.
+Zmiana zmiennych środowiskowych wymaga ponownego wdrożenia (Vercel → Deployments → Redeploy).
+Vercel Authentication w projekcie musi być wyłączone (Settings → Deployment Protection), bo aplikacja ma własne logowanie.
 
 ## 4. Rok akademicki / nowy semestr
 
