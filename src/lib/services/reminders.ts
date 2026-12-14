@@ -1,0 +1,162 @@
+import type { Repository } from "../repo/repository.ts";
+import { dayDiff, dayKey } from "../domain/time.ts";
+
+// Przypomnienia (SPEC sekcja 7):
+//  - uczestnik bez ukończenia: mail przy T-7, T-3, T-1 dni do deadline'u,
+//  - reviewer: mail o nieocenionych zgłoszeniach starszych niż 5 dni.
+// Wysłane przypomnienia zapisujemy w zakładce Log (akcja REMINDER:*), dzięki czemu
+// kolejne uruchomienia crona nie wysyłają tego samego dwa razy.
+// Celowo NIE w Zdarzeniach: te liczą się do serii dni uczestnika.
+
+export const REMINDER_TAGS = [7, 3, 1] as const;
+export const REVIEW_AFTER_DAYS = 5;
+
+export interface Mail {
+  to: string;
+  subject: string;
+  body: string;
+  /** Klucz dedupu zapisywany w Logu po wysłaniu. */
+  action: string;
+}
+
+export interface Mailer {
+  send(mail: { to: string; subject: string; body: string }): Promise<void>;
+}
+
+const isTrue = (v: string) => ["true", "tak", "1"].includes(v.trim().toLowerCase());
+const roles = (v: string) => v.toUpperCase().split(/[,;\s]+/).filter(Boolean);
+
+export async function planReminders(repo: Repository, now = new Date(), appUrl = ""): Promise<Mail[]> {
+  const [config, members, quests, submissions, ratings, log] = await Promise.all([
+    repo.readAll("config"),
+    repo.readAll("members"),
+    repo.readAll("quests"),
+    repo.readAll("submissions"),
+    repo.readAll("ratings"),
+    repo.readAll("log"),
+  ]);
+  const cfg = config[0];
+  const semester = cfg?.semester || "";
+  const today = dayKey(now);
+  const sent = new Set(log.filter((l) => l.action.startsWith("REMINDER:") && l.object === semester).map((l) => `${l.email.toLowerCase()}|${l.action}`));
+  const mails: Mail[] = [];
+  const link = appUrl ? `\n\nWejdź: ${appUrl}` : "";
+
+  // --- uczestnicy
+  const deadline = cfg?.deadline?.trim();
+  const daysLeft = deadline && /^\d{4}-\d{2}-\d{2}$/.test(deadline) ? dayDiff(today, deadline) : null;
+  if (daysLeft !== null && daysLeft >= 0 && daysLeft <= REMINDER_TAGS[0]) {
+    // Tylko najciaśniejszy próg, który już obowiązuje (np. 2 dni do końca = T-3).
+    const tag = [...REMINDER_TAGS].reverse().find((t) => t >= daysLeft)!;
+    const action = `REMINDER:T-${tag}`;
+    for (const m of members) {
+      if (!isTrue(m.active) || !roles(m.roles).includes("UCZESTNIK")) continue;
+      const email = m.email.toLowerCase();
+      const total = quests.filter((q) => q.committee.toUpperCase() === m.committee.toUpperCase() && isTrue(q.active));
+      if (total.length === 0) continue;
+      const done = new Set(submissions.filter((s) => s.email.toLowerCase() === email && s.semester === semester).map((s) => s.questId));
+      const left = total.filter((q) => !done.has(q.id)).length;
+      if (left === 0 || sent.has(`${email}|${action}`)) continue;
+      mails.push({
+        to: email,
+        action,
+        subject: `SSU Academy: zostało ${daysLeft === 0 ? "dziś" : `${daysLeft} dni`} na questy`,
+        body: `Cześć${m.fullName ? " " + m.fullName.split(" ")[0] : ""}!\n\nZostało Ci jeszcze ${left} ${left === 1 ? "quest" : "questów"} do oddania (termin: ${deadline}). Jeden quest dziennie, każdy zajmuje kilkanaście minut.${link}\n\nNastukan`,
+      });
+    }
+  }
+
+  // --- reviewerzy
+  const rated = new Set(ratings.map((r) => r.submissionId));
+  for (const m of members) {
+    const r = roles(m.roles);
+    if (!isTrue(m.active) || !(r.includes("REVIEWER") || r.includes("ZASTEPCA_REVIEWERA"))) continue;
+    const email = m.email.toLowerCase();
+    const committee = m.committee.toUpperCase();
+    const recent = log.some(
+      (l) =>
+        l.email.toLowerCase() === email &&
+        l.action === "REMINDER:REVIEW" &&
+        l.object === semester &&
+        dayDiff(dayKey(l.timestamp), today) < REVIEW_AFTER_DAYS,
+    );
+    if (recent) continue;
+    const waiting = submissions.filter((s) => {
+      const q = quests.find((x) => x.id === s.questId);
+      return (
+        q &&
+        q.committee.toUpperCase() === committee &&
+        s.semester === semester &&
+        s.email.toLowerCase() !== email &&
+        !rated.has(s.id) &&
+        dayDiff(dayKey(s.submittedAt), today) >= REVIEW_AFTER_DAYS
+      );
+    }).length;
+    if (waiting === 0) continue;
+    mails.push({
+      to: email,
+      action: "REMINDER:REVIEW",
+      subject: `SSU Academy: ${waiting} ${waiting === 1 ? "zgłoszenie czeka" : "zgłoszeń czeka"} na ocenę`,
+      body: `Cześć!\n\nW Twojej Komisji (${committee}) czeka na ocenę: ${waiting} (od ponad ${REVIEW_AFTER_DAYS} dni). Ocenianie jest anonimowe i zajmuje kilka minut na zgłoszenie.${link}\n\nNastukan`,
+    });
+  }
+  return mails;
+}
+
+export interface ReminderRun {
+  planned: number;
+  sent: number;
+  failed: number;
+  dryRun: boolean;
+}
+
+/** dryRun: tylko zapisuje w Logu, co by poszło (bez wysyłki i bez dedupu). */
+export async function runReminders(
+  repo: Repository,
+  mailer: Mailer | null,
+  now = new Date(),
+  appUrl = "",
+): Promise<ReminderRun> {
+  const mails = await planReminders(repo, now, appUrl);
+  const semester = (await repo.readAll("config"))[0]?.semester || "";
+  if (!mailer) {
+    return { planned: mails.length, sent: 0, failed: 0, dryRun: true };
+  }
+  let sent = 0;
+  let failed = 0;
+  for (const mail of mails) {
+    try {
+      await mailer.send({ to: mail.to, subject: mail.subject, body: mail.body });
+      // Log dopiero po udanej wysyłce, żeby nieudana próba zadziałała ponownie.
+      await repo.append("log", { timestamp: now.toISOString(), email: mail.to, action: mail.action, object: semester });
+      sent++;
+    } catch (err) {
+      failed++;
+      console.error("[reminders] wysyłka nie powiodła się", mail.action, err);
+    }
+  }
+  return { planned: mails.length, sent, failed, dryRun: false };
+}
+
+/**
+ * Mailer przez mały web app Google Apps Script należący do kontaktu@ (GmailApp),
+ * czyli maile wychodzą ze skrzynki instytucjonalnej, bez dostępu do Gmaila z Vercel.
+ * Kod skryptu: docs/mail-relay.gs.
+ */
+export function createRelayMailer(env: Record<string, string | undefined> = process.env): Mailer | null {
+  const url = env.MAIL_RELAY_URL;
+  const secret = env.MAIL_RELAY_SECRET;
+  if (!url || !secret) return null;
+  return {
+    async send(mail) {
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain" },
+        body: JSON.stringify({ ...mail, secret }),
+        redirect: "follow",
+      });
+      const text = await res.text();
+      if (!res.ok || !text.startsWith("OK")) throw new Error(`relay: ${res.status} ${text.slice(0, 100)}`);
+    },
+  };
+}

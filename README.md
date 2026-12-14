@@ -35,5 +35,6 @@ npm test && npm run typecheck
 
 ## Status
 
-Faza 1 (szkielet): schemat arkusza, `authorize()` z testami negatywnymi, logowanie, ekran ról. Dalsze fazy: patrz SPEC sekcja 13.
-Runbook przekazania systemu następcy będzie rozbudowywany przy każdej fazie.
+Fazy 1–5 zrobione: schemat arkusza i `authorize()`, questy z grywalizacją, ocenianie, karta rozwoju,
+deklaracje i heatmapa, przypomnienia i retencja. Brakuje treści merytorycznych (patrz `[PLACEHOLDER]`
+w `src/lib/seed`) oraz quizu wiedzy ogólnej. Wdrożenie, zmienne środowiskowe i utrzymanie: `docs/RUNBOOK.md`.

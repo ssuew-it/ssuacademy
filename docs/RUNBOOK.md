@@ -1,0 +1,85 @@
+# Runbook SSU Academy (przekazanie następcy)
+
+Cel: osoba bez wiedzy o projekcie potrafi wdrożyć system od zera i go utrzymać.
+Wszystko, co trzeba, jest w tym repo, arkuszu Google i trzech kontach: GitHub (`ssuew-it`),
+Vercel (zespół `ssuew-it`), Google Cloud (projekt `ssuacademy`).
+
+## 1. Z czego składa się system
+
+| Element | Gdzie | Rola |
+|---|---|---|
+| Kod | GitHub `ssuew-it/ssuacademy`, gałąź `main` | Każdy push na `main` wdraża się na Vercel |
+| Aplikacja | Vercel, projekt `ssuacademy` | Strony, Server Actions, cron przypomnień |
+| Dane | Arkusz Google (ID w `SPREADSHEET_ID`) | 14 zakładek, schemat w `src/lib/repo/schema.ts` |
+| Dostęp do arkusza | Konto serwisowe `ssuacademy-sheets@ssuacademy.iam.gserviceaccount.com` | Na Vercel przez Workload Identity Federation (bez klucza) |
+| Logowanie | Klient OAuth w GCP (`AUTH_GOOGLE_ID/SECRET`) | Tylko `@samorzad.ue.wroc.pl` |
+| Maile | Apps Script `docs/mail-relay.gs` na koncie `kontakt@` | Przypomnienia wychodzą ze skrzynki instytucjonalnej |
+
+## 2. Zmienne środowiskowe (Vercel → Settings → Environment Variables)
+
+| Zmienna | Znaczenie |
+|---|---|
+| `SPREADSHEET_ID` | ID arkusza z danymi |
+| `ALLOWED_DOMAIN` | `samorzad.ue.wroc.pl` |
+| `AUTH_SECRET` | Losowy sekret Auth.js (`npx auth secret`) |
+| `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET` | Klient OAuth z GCP |
+| `GCP_WIF_AUDIENCE` | `//iam.googleapis.com/projects/<NR_PROJEKTU>/locations/global/workloadIdentityPools/<POOL>/providers/<PROVIDER>` |
+| `GCP_SERVICE_ACCOUNT_EMAIL` | Konto serwisowe z dostępem do arkusza |
+| `CRON_SECRET` | Sekret crona (Vercel dołącza go do wywołań `/api/cron/*`) |
+| `APP_URL` | Publiczny adres aplikacji (do linków w mailach) |
+| `MAIL_RELAY_URL`, `MAIL_RELAY_SECRET` | Przekaźnik maili (sekcja 5). Bez nich przypomnienia działają "na sucho" |
+
+Lokalnie używasz `.env.local` (szablon: `.env.example`), a zamiast WIF możesz dać `GOOGLE_SERVICE_ACCOUNT_JSON`.
+Nigdy nie commituj `.env.local` ani kluczy.
+
+## 3. Wdrożenie od zera
+
+1. **GCP**: projekt `ssuacademy`, włączone API Google Sheets. Konto serwisowe dostaje dostęp *Edytujący* do arkusza (udostępnij arkusz na jego adres e-mail). Poza kontem serwisowym i `kontakt@` nikt nie ma dostępu do arkusza.
+2. **Workload Identity Federation** (IAM → Workload Identity Federation): utwórz pulę i dostawcę typu OIDC z URL wystawcy `https://oidc.vercel.com/ssuew-it` i dozwoloną publicznością `https://vercel.com/ssuew-it`. Mapowanie atrybutów: `google.subject = assertion.sub`. Na koncie serwisowym nadaj rolę *Workload Identity User* podmiotowi `principalSet://iam.googleapis.com/projects/<NR>/locations/global/workloadIdentityPools/<POOL>/*` (lub zawęź do `subject`).
+3. **OAuth**: APIs & Services → Credentials → klient typu Web. Dozwolone URI przekierowania: `https://<domena>/api/auth/callback/google` (i `http://localhost:3000/api/auth/callback/google` lokalnie).
+4. **Arkusz**: `npm run setup:sheet -- --superadmin adres@samorzad.ue.wroc.pl`, potem `npm run seed:sheet` (kompetencje, questy, rubryki Promocji).
+5. **Vercel**: zaimportuj repo, ustaw zmienne z sekcji 2, wdróż z `main`.
+6. **Członkowie**: uzupełnij zakładkę `Członkowie` (e-mail, imię, Komisja, rola, ścieżka, `aktywny=TRUE`).
+
+## 4. Rok akademicki / nowy semestr
+
+1. W `Konfiguracja` zmień `semestr`, `deadline` (RRRR-MM-DD) i, jeśli zmienia się treść klauzuli, `wersja_klauzuli` (uczestnicy zaakceptują ją ponownie).
+2. Zaktualizuj `Członkowie` (dodaj nowych, `aktywny=FALSE` dla odchodzących).
+3. Wyniki starego semestru zostają w arkuszu (kolumna `semestr` je rozdziela), więc nic nie trzeba kasować, żeby zacząć nowy.
+
+## 5. Przypomnienia
+
+Cron Vercel (`vercel.json`) wywołuje codziennie o 7:00 UTC `/api/cron/reminders`.
+- Uczestnicy z nieoddanymi questami: mail przy T-7, T-3 i T-1 dni do `deadline`.
+- Reviewerzy: mail, gdy są zgłoszenia nieocenione od ponad 5 dni (nie częściej niż co 5 dni).
+- Wysłane przypomnienia zapisują się w `Log` (akcja `REMINDER:*`), więc nic nie wychodzi dwa razy.
+
+Maile wysyła przekaźnik na koncie `kontakt@`: wdrożenie krok po kroku jest w nagłówku `docs/mail-relay.gs`.
+Bez `MAIL_RELAY_URL` i `MAIL_RELAY_SECRET` cron nic nie wysyła (odpowiada `dryRun: true`).
+Ręczne wywołanie: `curl -H "Authorization: Bearer $CRON_SECRET" https://<domena>/api/cron/reminders`.
+
+## 6. Retencja danych
+
+Zasada ze SPEC: wyniki do końca kadencji, potem usunięcie lub anonimizacja.
+[PLACEHOLDER — dokładny okres i tryb (usunięcie vs anonimizacja) do ustalenia z IOD UEW, iod@ue.wroc.pl]
+
+System nie kasuje danych sam (zakładki są tylko dopisywane). Po kadencji:
+1. `npm run retention` pokazuje, ile danych osobowych jest w którym semestrze.
+2. Zrób kopię arkusza (Plik → Utwórz kopię) i zachowaj ją tylko, jeśli IOD na to pozwala.
+3. W oryginale usuń wiersze starych semestrów z zakładek `Zgłoszenia`, `Oceny`, `Deklaracje`, `WynikiKompetencji`, `Zdarzenia`, `Log`. Anonimizacja: wyczyść kolumny z e-mailem i nazwiskiem.
+
+## 7. Co robić, gdy coś nie działa
+
+| Objaw | Sprawdź |
+|---|---|
+| "Brak dostępu" po zalogowaniu | Czy e-mail jest w `Członkowie` z `aktywny=TRUE` i właściwą rolą. Odmowy widać w zakładce `Log` |
+| Strona zgłasza błąd po stronie serwera | Vercel → Logs. Najczęściej brak zmiennej środowiskowej albo arkusz niedostępny dla konta serwisowego |
+| Logowanie odrzuca konto | Czy konto ma domenę `@samorzad.ue.wroc.pl` i czy URI przekierowania jest w kliencie OAuth |
+| Brak przypomnień | `curl` z sekcji 5 pokaże `planned/sent/failed`. `dryRun: true` = brak zmiennych przekaźnika |
+| Limit Google Sheets API | Odczyty są cache'owane 15 s. Przy ~100–200 osobach limit nie powinien być problemem |
+
+## 8. Czego system celowo nie robi
+
+Nie tworzy rankingów ani porównań między Komisjami, nie pokazuje wyników innym uczestnikom, nie ocenia
+„do egzaminu”. Treści merytoryczne (briefy, rubryki, klucze) pochodzą od ludzi. Pola `[PLACEHOLDER — ...]`
+oznaczają rzeczy do dostarczenia, nie do zgadywania.
