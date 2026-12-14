@@ -131,6 +131,14 @@ body {
     transform: none;
   }
 }
+@keyframes slide-up {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: none;
+  }
+}
 @keyframes pulse-ring {
   0% {
     box-shadow: 0 0 0 0 rgb(255 206 38 / 0.7);
@@ -152,6 +160,9 @@ body {
 .pop-in {
   animation: pop-in 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
+.slide-up {
+  animation: slide-up 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
 .pulse-ring {
   animation: pulse-ring 1.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
 }
@@ -160,6 +171,7 @@ body {
 }
 @media (prefers-reduced-motion: reduce) {
   .pop-in,
+  .slide-up,
   .pulse-ring,
   .confetti {
     animation: none;

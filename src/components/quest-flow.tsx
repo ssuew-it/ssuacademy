@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { submitQuestAction } from "@/app/actions";
+import { CheckPanel } from "@/components/check-panel";
 import { Guide } from "@/components/guide";
 import { Mascot, type Pose } from "@/components/mascot";
 import type { QuestView } from "@/lib/services/participant";
@@ -50,17 +51,16 @@ export function QuestFlow({ quest }: { quest: QuestView }) {
 
   if (step === "done" && result) {
     return (
-      <div className="pop-in relative flex flex-col items-center gap-5 overflow-hidden text-center">
+      <div className="pop-in relative flex flex-col items-center gap-5 overflow-hidden pb-80 text-center">
         <Confetti />
         <Mascot pose="swietuje" size={200} priority />
         <h2 className="text-3xl font-extrabold">Quest oddany!</h2>
-        <p className="rounded-full bg-accent px-5 py-2 text-lg font-extrabold text-accent-ink shadow-[0_3px_0_0_var(--accent-deep)]">
-          +{result.points} punktów
-        </p>
-        <Guide pose={result.pose} text={result.text} size={96} />
-        <Link href="/" className={primary}>
-          Wróć do listy
-        </Link>
+        <CheckPanel
+          points={result.points}
+          awaitingReview={quest.gradingMode.toUpperCase() === "RUBRYKA"}
+          guide={{ pose: result.pose, text: result.text }}
+          href="/"
+        />
       </div>
     );
   }
