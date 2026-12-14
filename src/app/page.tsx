@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { signIn, signOut } from "@/auth";
 import { Mascot, type Pose } from "@/components/mascot";
 import { ParticipantDashboard } from "@/components/participant-dashboard";
@@ -69,7 +70,8 @@ async function HomeContent() {
 
   if (actor.isParticipant) {
     const data = await getDashboard(repo, email);
-    return <ParticipantDashboard data={data} />;
+    const canReview = actor.isSuperadmin || actor.reviewerOf.length > 0;
+    return <ParticipantDashboard data={data} canReview={canReview} />;
   }
 
   if (actor.isSuperadmin || actor.reviewerOf.length > 0) {
@@ -81,9 +83,10 @@ async function HomeContent() {
       <Shell pose="wspiera">
         <h1 className="text-2xl font-bold">Cześć, {actor.member?.fullName || actor.email}!</h1>
         <p className="text-muted">Twoja rola: {roles.join(" · ")}</p>
-        <p className="rounded-2xl border border-line bg-surface p-4 text-sm text-muted">
-          Panel oceniania i heatmapa pojawią się w Fazie 3 i 4.
-        </p>
+        <Link href="/review" className={buttonClass}>
+          Przejdź do oceniania
+        </Link>
+        <p className="text-xs text-muted">Heatmapa Komisji pojawi się w Fazie 4.</p>
         <SignOut />
       </Shell>
     );

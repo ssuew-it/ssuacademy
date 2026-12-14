@@ -10,11 +10,29 @@ import {
   submitQuest,
   type SubmitInput,
 } from "@/lib/services/participant";
+import { saveRatings, type RatingsInput } from "@/lib/services/review";
 import type { Pose } from "@/lib/domain/gamification";
 
 export async function acceptConsentAction(): Promise<void> {
   await acceptConsent(getRepository(), await getSessionEmail());
   revalidatePath("/");
+}
+
+export type RatingsActionResult =
+  | { ok: true; next: string | null }
+  | { ok: false; error: string };
+
+// Jak wyżej: autoryzacja (reviewer swojej Komisji) siedzi w serwisie.
+export async function saveRatingsAction(input: RatingsInput): Promise<RatingsActionResult> {
+  try {
+    const res = await saveRatings(getRepository(), await getSessionEmail(), input);
+    return { ok: true, next: res.nextSubmissionId };
+  } catch (err) {
+    if (err instanceof UserError) return { ok: false, error: err.message };
+    if (err instanceof ForbiddenError) return { ok: false, error: "Brak dostępu do tej akcji." };
+    console.error("[saveRatingsAction]", err);
+    return { ok: false, error: "Coś poszło nie tak po naszej stronie. Spróbuj za chwilę." };
+  }
 }
 
 export type SubmitActionResult =

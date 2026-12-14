@@ -8,7 +8,13 @@ import type { Dashboard, QuestView } from "@/lib/services/participant";
 const buttonClass =
   "inline-flex min-h-12 w-full items-center justify-center rounded-full bg-accent px-6 text-base font-bold text-accent-ink shadow-[0_3px_0_0_#c9a010] transition active:translate-y-[2px] active:shadow-none";
 
-export function ParticipantDashboard({ data }: { data: Dashboard }) {
+export function ParticipantDashboard({
+  data,
+  canReview = false,
+}: {
+  data: Dashboard;
+  canReview?: boolean;
+}) {
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-5 px-4 pb-10 pt-6">
       <header>
@@ -19,6 +25,15 @@ export function ParticipantDashboard({ data }: { data: Dashboard }) {
       <Guide pose={data.guide.pose} text={data.guide.text} />
 
       {!data.consented ? <Consent data={data} /> : <Quests data={data} />}
+
+      {canReview && (
+        <Link
+          href="/review"
+          className="text-center text-sm font-semibold text-muted underline underline-offset-4"
+        >
+          Przejdź do oceniania
+        </Link>
+      )}
     </main>
   );
 }
@@ -123,7 +138,14 @@ function QuestRow({ q }: { q: QuestView }) {
       return (
         <div className={`${base} border-line bg-surface`}>
           {body}
-          {badge(q.gradingMode.toUpperCase() === "RUBRYKA" ? "Oddane, czeka na ocenę" : "Oddane", "done")}
+          {badge(
+            q.reviewed
+              ? "Oceniony"
+              : q.gradingMode.toUpperCase() === "RUBRYKA"
+                ? "Oddane, czeka na ocenę"
+                : "Oddane",
+            "done",
+          )}
         </div>
       );
     case "locked_cooldown":

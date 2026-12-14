@@ -2,6 +2,7 @@ import { MemoryRepository, type Repository } from "./repository.ts";
 import { createSheetsClient, requireSpreadsheetId } from "./sheets-client.ts";
 import { SheetsRepository } from "./sheets-repository.ts";
 import { PROMOCJA_COMPETENCIES, PROMOCJA_QUESTS } from "../seed/promocja.ts";
+import { PROMOCJA_RUBRICS } from "../seed/rubrics.ts";
 
 const globalForRepo = globalThis as unknown as { __ssuRepo?: Repository };
 
@@ -19,9 +20,17 @@ function devMemoryRepository(): MemoryRepository {
     .seed("members", [
       { email: "dev@samorzad.ue.wroc.pl", fullName: "Dev Uczestnik", committee: "PROMOCJA", roles: "UCZESTNIK", track: "ŚWIEŻAK", active: "TRUE" },
       { email: "ala.rozik@samorzad.ue.wroc.pl", fullName: "Alicja Rózik", committee: "PROMOCJA", roles: "REVIEWER", active: "TRUE" },
+      { email: "anna.demo@samorzad.ue.wroc.pl", fullName: "Anna Demo", committee: "PROMOCJA", roles: "UCZESTNIK", track: "ŚWIEŻAK", active: "TRUE" },
+      { email: "borys.demo@samorzad.ue.wroc.pl", fullName: "Borys Demo", committee: "PROMOCJA", roles: "UCZESTNIK", track: "DZIAŁACZ", active: "TRUE" },
+    ])
+    // Gotowe zgłoszenia demo, żeby reviewer miał co oceniać.
+    .seed("submissions", [
+      { id: "a1b2c3d4-0000-4000-8000-000000000001", email: "anna.demo@samorzad.ue.wroc.pl", questId: "P-A", semester: "2026/27L", confidenceBefore: "5", answer: JSON.stringify({ link: "https://www.canva.com/design/demo-anna", text: "Zapisy otwarte! Dołącz do nas w piątek o 18:00, link w bio." }), status: "AWAITING_REVIEW", submittedAt: "2026-12-14T10:00:00Z" },
+      { id: "e5f6a7b8-0000-4000-8000-000000000002", email: "borys.demo@samorzad.ue.wroc.pl", questId: "P-A", semester: "2026/27L", confidenceBefore: "2", answer: JSON.stringify({ link: "https://www.canva.com/design/demo-borys", text: "Przyjdź na wydarzenie, będzie fajnie i bardzo ciekawie." }), status: "AWAITING_REVIEW", submittedAt: "2026-12-14T11:00:00Z" },
     ])
     .seed("competencies", PROMOCJA_COMPETENCIES)
-    .seed("quests", PROMOCJA_QUESTS);
+    .seed("quests", PROMOCJA_QUESTS)
+    .seed("rubrics", PROMOCJA_RUBRICS);
 }
 
 export function getRepository(): Repository {

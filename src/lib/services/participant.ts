@@ -36,6 +36,8 @@ export interface QuestView {
   minutes: number;
   gradingMode: string;
   lock: QuestLock;
+  /** Czy reviewer już ocenił to zgłoszenie. Treść oceny uczestnik zobaczy w karcie rozwoju (Faza 4). */
+  reviewed: boolean;
 }
 
 export interface Dashboard {
@@ -72,12 +74,14 @@ function currentConfig(config: Row<"config">[]) {
 }
 
 async function context(repo: Repository, actor: Actor) {
-  const [questRows, submissionRows, eventRows, config] = await Promise.all([
+  const [questRows, submissionRows, eventRows, config, ratingRows] = await Promise.all([
     repo.readAll("quests"),
     repo.readAll("submissions"),
     repo.readAll("events"),
     repo.readAll("config"),
+    repo.readAll("ratings"),
   ]);
+  const ratedSubmissionIds = new Set(ratingRows.map((r) => r.submissionId));
   const { semester, clauseVersion } = currentConfig(config);
   const committee = actor.member?.committee.toUpperCase() ?? "";
 
@@ -103,7 +107,7 @@ async function context(repo: Repository, actor: Actor) {
       safeMeta(e.meta).clause === clauseVersion,
   );
 
-  return { quests, mySubmissions, myEvents, consented, semester, clauseVersion };
+  return { quests, mySubmissions, myEvents, consented, semester, clauseVersion, ratedSubmissionIds };
 }
 
 function safeMeta(raw: string): Record<string, unknown> {
@@ -115,8 +119,9 @@ function safeMeta(raw: string): Record<string, unknown> {
   }
 }
 
-function toView(q: Row<"quests">, lock: QuestLock): QuestView {
+function toView(q: Row<"quests">, lock: QuestLock, reviewed = false): QuestView {
   return {
+    reviewed,
     id: q.id,
     order: Number(q.order),
     title: q.title,
@@ -143,7 +148,10 @@ export async function getDashboard(
     submittedAt,
     now,
   });
-  const quests = ctx.quests.map((q) => toView(q, locks.get(q.id) ?? { state: "open" }));
+  const quests = ctx.quests.map((q) => {
+    const sub = ctx.mySubmissions.get(q.id);
+    return toView(q, locks.get(q.id) ?? { state: "open" }, !!sub && ctx.ratedSubmissionIds.has(sub.id));
+  });
 
   const activityDays = ctx.myEvents.map((e) => dayKey(e.at));
   const streak = computeStreak(activityDays, dayKey(now));
