@@ -1,0 +1,173 @@
+// Jedyne źródło prawdy o zakładkach arkusza.
+// Klucze (po lewej) to identyfikatory w kodzie, nagłówki (po prawej) to polskie
+// nagłówki kolumn w arkuszu, zgodnie z SPEC sekcja 8.
+// Plik bez importów, bo korzysta z niego też scripts/setup-sheet.ts.
+
+export const TABS = {
+  members: {
+    sheet: "Członkowie",
+    columns: {
+      email: "email",
+      fullName: "imię_nazwisko",
+      committee: "komisja",
+      roles: "rola",
+      track: "ścieżka",
+      joinedSemester: "semestr_dołączenia",
+      active: "aktywny",
+    },
+  },
+  config: {
+    sheet: "Konfiguracja",
+    columns: {
+      semester: "semestr",
+      deadline: "deadline",
+      superadmins: "superadmini",
+      rootFolderId: "root_folder_id",
+      clauseVersion: "wersja_klauzuli",
+    },
+  },
+  competencies: {
+    sheet: "Kompetencje",
+    columns: {
+      id: "id",
+      committee: "komisja",
+      cluster: "klaster",
+      name: "nazwa",
+      method: "metoda",
+      notes: "uwagi",
+    },
+  },
+  quests: {
+    sheet: "Questy",
+    columns: {
+      id: "id",
+      committee: "komisja",
+      order: "kolejność",
+      title: "tytuł",
+      prompt: "polecenie",
+      answerType: "typ_odpowiedzi",
+      minutes: "czas_min",
+      gradingMode: "tryb_oceny",
+      competencyIds: "kompetencje_ids",
+      active: "aktywny",
+    },
+  },
+  rubrics: {
+    sheet: "Rubryki",
+    columns: {
+      questId: "quest_id",
+      criterionId: "kryterium_id",
+      criterion: "kryterium",
+      level: "poziom",
+      levelDescription: "opis_poziomu",
+      weight: "waga",
+    },
+  },
+  keys: {
+    sheet: "Klucze",
+    columns: {
+      questId: "quest_id",
+      position: "pozycja",
+      correctAnswer: "poprawna_odpowiedź",
+      points: "punkty",
+    },
+  },
+  examples: {
+    sheet: "Przykłady",
+    columns: {
+      questId: "quest_id",
+      description: "opis",
+      ref: "link_lub_file_id",
+    },
+  },
+  knowledgeBank: {
+    sheet: "BankWiedzy",
+    columns: {
+      id: "id",
+      question: "pytanie",
+      options: "opcje",
+      correct: "poprawna",
+      source: "źródło",
+      tag: "tag",
+    },
+  },
+  submissions: {
+    sheet: "Zgłoszenia",
+    columns: {
+      id: "id",
+      email: "email",
+      questId: "quest_id",
+      semester: "semestr",
+      confidenceBefore: "pewność_przed",
+      answer: "odpowiedź",
+      selfRatingAfter: "samoocena_po",
+      status: "status",
+      submittedAt: "submitted_at",
+    },
+  },
+  ratings: {
+    sheet: "Oceny",
+    columns: {
+      submissionId: "zgłoszenie_id",
+      reviewerEmail: "reviewer_email",
+      criterionId: "kryterium_id",
+      level: "poziom",
+      comment: "komentarz",
+      ratedAt: "ocena_at",
+      autoScore: "wynik_auto",
+    },
+  },
+  declarations: {
+    sheet: "Deklaracje",
+    columns: {
+      email: "email",
+      competencyId: "kompetencja_id",
+      experience: "doświadczenie",
+      wantsToGrow: "chce_rozwijać",
+      semester: "semestr",
+    },
+  },
+  competencyResults: {
+    sheet: "WynikiKompetencji",
+    columns: {
+      email: "email",
+      competencyId: "kompetencja_id",
+      level: "poziom",
+      source: "źródło",
+      avgConfidence: "pewność_śr",
+      gap: "luka",
+      semester: "semestr",
+    },
+  },
+  // Dziennik zdarzeń grywalizacji. Tylko dopisywany (append), a punkty, seria
+  // i postęp są wartościami pochodnymi. Dzięki temu nie ma wyścigów na licznikach.
+  events: {
+    sheet: "Zdarzenia",
+    columns: {
+      id: "id",
+      email: "email",
+      type: "typ",
+      points: "punkty",
+      at: "kiedy",
+      meta: "meta",
+    },
+  },
+  log: {
+    sheet: "Log",
+    columns: {
+      timestamp: "timestamp",
+      email: "email",
+      action: "akcja",
+      object: "obiekt",
+    },
+  },
+} as const;
+
+export type TabKey = keyof typeof TABS;
+export type Row<T extends TabKey> = {
+  [K in keyof (typeof TABS)[T]["columns"]]: string;
+};
+
+export function headersOf(tab: TabKey): string[] {
+  return Object.values(TABS[tab].columns);
+}
