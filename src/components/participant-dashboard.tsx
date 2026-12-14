@@ -84,7 +84,7 @@ function Quests({ data }: { data: Dashboard }) {
       <section aria-label="Ścieżka questów">
         <ol className="flex flex-col">
           {data.quests.map((q, i) => (
-            <QuestRow key={q.id} q={q} last={i === data.quests.length - 1} />
+            <QuestRow key={q.id} q={q} index={i} last={i === data.quests.length - 1} />
           ))}
         </ol>
         {data.quests.length === 0 && (
@@ -122,11 +122,17 @@ function Lock() {
   );
 }
 
-// Ścieżka: węzeł (stan) połączony linią z następnym. Stan zawsze też opisany tekstem.
-function QuestRow({ q, last }: { q: QuestView; last: boolean }) {
+// Ścieżka jako fala: węzły naprzemiennie z lewej, ze środka i z prawej, połączone linią.
+// Stan zawsze też opisany tekstem pod węzłem.
+const WAVE = [50, 72, 50, 28];
+const ROW_H = 112;
+
+function QuestRow({ q, index, last }: { q: QuestView; index: number; last: boolean }) {
   const state = q.lock.state;
   const done = state === "done";
   const open = state === "open";
+  const x = WAVE[index % WAVE.length];
+  const nextX = WAVE[(index + 1) % WAVE.length];
   const label = open
     ? "Do zrobienia"
     : done
@@ -139,54 +145,57 @@ function QuestRow({ q, last }: { q: QuestView; last: boolean }) {
         ? "Odblokuje się jutro"
         : "Zablokowany";
 
-  const node = (
+  const inner = (
     <span
-      aria-hidden
-      className={`relative z-10 grid h-11 w-11 shrink-0 place-items-center rounded-full text-base font-extrabold ${
-        done
-          ? "bg-success text-white"
-          : open
-            ? "pulse-ring bg-accent text-accent-ink"
-            : "bg-line text-muted"
-      }`}
+      className="absolute top-0 flex w-40 -translate-x-1/2 flex-col items-center text-center"
+      style={{ left: `${x}%` }}
     >
-      {done ? <Check /> : open ? q.order : <Lock />}
-    </span>
-  );
-
-  const text = (
-    <span className="min-w-0 flex-1 py-3">
-      <span className={`block truncate font-bold ${open || done ? "" : "text-muted"}`}>{q.title}</span>
-      <span className="block text-sm text-muted">
+      <span
+        aria-hidden
+        className={`relative z-10 grid h-14 w-14 shrink-0 place-items-center rounded-full text-lg font-extrabold shadow-[0_4px_0_0_rgb(0_0_0/0.18)] ${
+          done
+            ? "bg-success text-white"
+            : open
+              ? "pulse-ring bg-accent text-accent-ink"
+              : "bg-line text-muted"
+        }`}
+      >
+        {done ? <Check /> : open ? q.order : <Lock />}
+      </span>
+      <span className={`mt-1.5 block w-full truncate text-sm font-bold ${open || done ? "" : "text-muted"}`}>
+        {q.title}
+      </span>
+      <span className="block text-xs text-muted">
         {label} · ok. {q.minutes} min
       </span>
     </span>
   );
 
-  const rail = !last && (
-    <span
-      aria-hidden
-      className={`absolute left-[21px] top-11 -bottom-0 w-1 rounded-full ${done ? "bg-success" : "bg-line"}`}
-    />
-  );
-
-  const inner = (
-    <>
-      {rail}
-      {node}
-      {text}
-    </>
-  );
-  const cls = "relative flex items-center gap-3 pb-1";
-
   return (
-    <li>
+    <li className="relative" style={{ height: ROW_H }}>
+      {!last && (
+        <svg aria-hidden className="absolute inset-x-0 top-7 w-full" height={ROW_H} preserveAspectRatio="none">
+          <line
+            x1={`${x}%`}
+            y1="0"
+            x2={`${nextX}%`}
+            y2={ROW_H}
+            strokeWidth="6"
+            strokeLinecap="round"
+            className={done ? "stroke-success" : "stroke-line"}
+          />
+        </svg>
+      )}
       {open ? (
-        <Link href={`/quest/${encodeURIComponent(q.id)}`} className={`${cls} rounded-xl hover:bg-brand-soft`}>
+        <Link
+          href={`/quest/${encodeURIComponent(q.id)}`}
+          aria-label={`Zacznij quest ${q.order}: ${q.title}`}
+          className="absolute inset-0 rounded-xl"
+        >
           {inner}
         </Link>
       ) : (
-        <div className={cls}>{inner}</div>
+        inner
       )}
     </li>
   );
