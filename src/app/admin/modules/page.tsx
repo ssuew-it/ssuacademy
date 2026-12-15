@@ -8,17 +8,18 @@ import { getRepository } from "@/lib/repo";
 import { getSessionEmail } from "@/lib/session";
 import { getCatalogReport } from "@/lib/services/learn";
 
-export default function AdminModulesPage() {
+export default function AdminModulesPage({ searchParams }: { searchParams: Promise<{ setup?: string }> }) {
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-5 px-4 pb-10 pt-6">
       <Suspense fallback={<LoadingState text="Sprawdzam moduły…" />}>
-        <Content />
+        <Content searchParams={searchParams} />
       </Suspense>
     </main>
   );
 }
 
-async function Content() {
+async function Content({ searchParams }: { searchParams: Promise<{ setup?: string }> }) {
+  const { setup } = await searchParams;
   const email = await getSessionEmail();
   if (!email) redirect("/");
 
@@ -54,15 +55,27 @@ async function Content() {
         </p>
       </header>
 
+      {setup && <SetupNotice code={setup} />}
+
+      {report.missingTabs.length === 0 && report.catalog.modules.length === 0 && (
+        <section aria-label="Pusty arkusz" className="card flex flex-col gap-2 p-4">
+          <h2 className="text-lg font-extrabold">Zakładki są gotowe, brakuje treści</h2>
+          <p className="text-sm text-muted">
+            Dodaj pierwszy wiersz w zakładce <b>Moduły</b>, potem lekcje w <b>Lekcje</b> i kroki w <b>Kroki</b>
+            (opis kolumn w RUNBOOK, sekcja 6a). Zmiany widać tu po kilkunastu sekundach.
+          </p>
+        </section>
+      )}
+
       {(report.missingTabs.length > 0 || report.catalog.modules.length === 0) && (
         <section aria-label="Przygotowanie arkusza" className="card flex flex-col gap-3 p-4">
           <h2 className="text-lg font-extrabold">
-            {report.missingTabs.length > 0 ? "Brakuje zakładek w arkuszu" : "Arkusz jest pusty"}
+            {report.missingTabs.length > 0 ? "Brakuje zakładek w arkuszu" : "Naprawa nagłówków zakładek"}
           </h2>
           <p className="text-sm text-muted">
             {report.missingTabs.length > 0
               ? "Nie widzę zakładek: Moduły, Lekcje, Kroki. Przycisk utworzy je razem z nagłówkami."
-              : "Jeśli zakładek jeszcze nie ma lub nie mają nagłówków, przycisk je przygotuje."}{" "}
+              : "Użyj tylko, gdy zakładki istnieją, ale nie widać w nich nagłówków. Przycisk wpisze brakujące nagłówki."}{" "}
             Nic nie nadpisuje i można go klikać wielokrotnie.
           </p>
           <form action={setupModuleTabsAction}>
@@ -112,5 +125,36 @@ async function Content() {
         ))}
       </section>
     </>
+  );
+}
+
+const TAB_NAME: Record<string, string> = { modules: "Moduły", lessons: "Lekcje", steps: "Kroki" };
+const RESULT_NAME: Record<string, string> = { created: "utworzona", headers: "dopisano nagłówki", exists: "już była gotowa" };
+
+function SetupNotice({ code }: { code: string }) {
+  if (code === "quota")
+    return (
+      <p role="alert" className="rounded-2xl border-2 border-accent-deep bg-[#fff6d6] px-4 py-3 text-sm font-semibold">
+        Google chwilowo ogranicza odczyty arkusza. Odczekaj minutę i spróbuj jeszcze raz (jednego kliknięcia).
+      </p>
+    );
+  if (code === "error" || code === "forbidden")
+    return (
+      <p role="alert" className="rounded-2xl border-2 border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-900">
+        {code === "forbidden" ? "Brak uprawnień do tej akcji." : "Nie udało się przygotować zakładek. Szczegóły są w logach Vercela."}
+      </p>
+    );
+  const items = code.split(",").map((p) => p.split(":"));
+  return (
+    <div role="status" className="rounded-2xl border-2 border-success bg-success-soft px-4 py-3 text-sm font-semibold">
+      <p className="font-extrabold">Gotowe. Stan zakładek:</p>
+      <ul className="mt-1">
+        {items.map(([k, v]) => (
+          <li key={k}>
+            {TAB_NAME[k] ?? k}: {RESULT_NAME[v] ?? v}
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
