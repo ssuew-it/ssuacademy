@@ -34,7 +34,7 @@ export function ParticipantShell({
       <header className="sticky top-0 z-20 -mx-4 -mt-6 flex items-center gap-3 border-b-2 border-line bg-surface/95 px-4 py-2.5">
         <span
           className="flex shrink-0 items-center gap-1 font-extrabold tabular-nums"
-          aria-label={`Seria: ${streak} dni`}
+          aria-label={`Seria: ${streak} ${streak === 1 ? "dzień" : "dni"}`}
         >
           <Flame className={`h-6 w-6 ${stats.streak.alive ? "streak-pulse text-streak" : "text-muted"}`} />
           {streak}
