@@ -37,7 +37,7 @@ Nigdy nie commituj `.env.local` ani kluczy.
 1. **GCP**: projekt `ssuacademy`, włączone API Google Sheets. Konto serwisowe dostaje dostęp *Edytujący* do arkusza (udostępnij arkusz na jego adres e-mail). Poza kontem serwisowym i `kontakt@` nikt nie ma dostępu do arkusza.
 2. **Workload Identity Federation** (IAM → Workload Identity Federation): utwórz pulę i dostawcę typu OIDC z URL wystawcy `https://oidc.vercel.com/ssuew-it` i dozwoloną publicznością `https://vercel.com/ssuew-it`. Mapowanie atrybutów: `google.subject = assertion.sub`. Na koncie serwisowym nadaj rolę *Workload Identity User* podmiotowi `principal://iam.googleapis.com/projects/<NR>/locations/global/workloadIdentityPools/<POOL>/subject/owner:ssuew-it:project:ssuew-academy:environment:production`.
 3. **OAuth**: APIs & Services → Credentials → klient typu Web. Dozwolone URI przekierowania: `https://<domena>/api/auth/callback/google` (i `http://localhost:3000/api/auth/callback/google` lokalnie).
-4. **Arkusz**: `npm run setup:sheet -- --superadmin adres@samorzad.ue.wroc.pl`, potem `npm run seed:sheet` (kompetencje, questy, rubryki Promocji).
+4. **Arkusz**: `npm run setup:sheet -- --superadmin adres@samorzad.ue.wroc.pl`, potem `npm run seed:sheet` (kompetencje, questy, rubryki Promocji). `setup:sheet` jest idempotentny: po aktualizacji aplikacji dodaje brakujące zakładki, np. `Odznaki` (etap 4a). Uruchom go przed wdrożeniem wersji z odznakami, inaczej strona główna i karta nie wczytają zakładki `Odznaki`.
 5. **Vercel**: zaimportuj repo, ustaw zmienne z sekcji 2, wdróż z `main`.
 6. **Członkowie**: uzupełnij zakładkę `Członkowie` (e-mail, imię, Komisja, rola, ścieżka, `aktywny=TRUE`).
 

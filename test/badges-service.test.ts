@@ -116,3 +116,21 @@ describe("półka odznak", () => {
     await expect(getBadges(repo(), REV, NOW)).rejects.toThrow(ForbiddenError);
   });
 });
+
+describe("brak zakładki Odznaki w arkuszu (wdrożenie przed setup:sheet)", () => {
+  class NoBadgesTab extends MemoryRepository {
+    async readAll<T extends Parameters<MemoryRepository["readAll"]>[0]>(tab: T) {
+      if (tab === "badges") throw new Error("Unable to parse range: 'Odznaki'!A2:C");
+      return super.readAll(tab);
+    }
+  }
+  it("półka nadal się wczytuje, a odznaki liczą ze zdarzeń", async () => {
+    const r = new NoBadgesTab()
+      .seed("config", [{ superadmins: "admin@samorzad.ue.wroc.pl", semester: "2026/27L", clauseVersion: "v1" }])
+      .seed("members", [{ email: ALA, fullName: "Ala", committee: "PROMOCJA", roles: "UCZESTNIK", active: "TRUE" }])
+      .seed("quests", PROMOCJA_QUESTS)
+      .seed("events", submitEvents(["2026-12-14"]));
+    const shelf = await getBadges(r, ALA, NOW);
+    expect(byId(shelf, "first-step")).toMatchObject({ earned: true, unseen: true });
+  });
+});

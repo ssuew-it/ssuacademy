@@ -43,7 +43,13 @@ async function compute(repo: Repository, email: string | null | undefined, now: 
     ratedCount: [...ctx.mySubmissions.values()].filter((s) => ctx.ratedSubmissionIds.has(s.id)).length,
     committeeComplete: ctx.quests.length > 0 && ctx.quests.every((q) => ctx.mySubmissions.has(q.id)),
   };
-  const shownRows = (await repo.readAll("badges")).filter((r) => r.email.toLowerCase() === actor.email);
+  // Zakładka Odznaki może jeszcze nie istnieć (wdrożenie przed `npm run setup:sheet`).
+  // Wtedy odznaki liczymy ze zdarzeń, a strona główna i karta nie padają.
+  const badgeRows = await repo.readAll("badges").catch((err) => {
+    console.warn("[badges] brak zakładki Odznaki, uruchom npm run setup:sheet", err);
+    return [];
+  });
+  const shownRows = badgeRows.filter((r) => r.email.toLowerCase() === actor.email);
   const shown = new Set(shownRows.map((r) => r.badgeId));
   const known = new Set(BADGES.map((b) => b.id));
   const earned = new Set([...earnedBadgeIds(badgeCtx), ...[...shown].filter((id) => known.has(id))]);
