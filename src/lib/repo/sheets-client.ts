@@ -1,6 +1,7 @@
 import { getVercelOidcToken } from "@vercel/oidc";
 import { ExternalAccountClient } from "google-auth-library";
 import { google, type sheets_v4 } from "googleapis";
+import { withRetry } from "./retry.ts";
 
 const SCOPES = ["https://www.googleapis.com/auth/spreadsheets"];
 
@@ -47,22 +48,20 @@ export function createSheetsClient(): sheets_v4.Sheets {
       scopes: SCOPES,
     });
     if (!client) throw new Error("Nieprawidłowa konfiguracja Workload Identity Federation");
-    // Wymiana tokenu w STS Google bywa sporadycznie odrzucana (invalid_grant) tuż po
-    // wdrożeniu. Jedna powtórka z świeżym tokenem Vercela to usuwa, a przy trwałym błędzie
-    // do logu trafia opis z STS (bez tokenów).
+    // Wymiana tokenu w STS Google bywa sporadycznie odrzucana (invalid_grant), głównie tuż
+    // po wdrożeniu. Przyczyna nie jest ustalona: pojedyncza powtórka po 0,5 s nie pomagała,
+    // więc powtarzamy dłużej (łącznie ok. 5 s). Log pokazuje, czy i po ilu powtórkach się udało,
+    // a przy trwałym błędzie opis z STS (bez tokenów).
     const original = client.getAccessToken.bind(client);
     client.getAccessToken = async () => {
       try {
-        return await original();
-      } catch {
-        await new Promise((r) => setTimeout(r, 500));
-        try {
-          return await original();
-        } catch (e) {
-          const d = (e as { response?: { data?: { error?: string; error_description?: string } } }).response?.data;
-          console.error("[wif] wymiana tokenu nie powiodła się", d?.error, d?.error_description);
-          throw e;
-        }
+        const { value, retries } = await withRetry(() => original(), [500, 1500, 3000]);
+        if (retries > 0) console.warn(`[wif] wymiana tokenu udała się po ${retries} powtórkach`);
+        return value;
+      } catch (e) {
+        const d = (e as { response?: { data?: { error?: string; error_description?: string } } }).response?.data;
+        console.error("[wif] wymiana tokenu nie powiodła się", d?.error, d?.error_description);
+        throw e;
       }
     };
     return google.sheets({ version: "v4", auth: client });

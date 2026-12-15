@@ -43,9 +43,11 @@ async function Content() {
   let stats: Awaited<ReturnType<typeof getShellStats>>;
   let shelf: Shelf;
   try {
-    card = await getDevelopmentCard(getRepository(), email);
-    stats = await getShellStats(getRepository(), email);
-    shelf = await getBadges(getRepository(), email);
+    [card, stats, shelf] = await Promise.all([
+      getDevelopmentCard(getRepository(), email),
+      getShellStats(getRepository(), email),
+      getBadges(getRepository(), email),
+    ]);
   } catch (err) {
     if (err instanceof ForbiddenError) redirect("/");
     throw err;

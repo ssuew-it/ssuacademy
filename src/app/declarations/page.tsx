@@ -28,8 +28,12 @@ async function Content() {
   let items: DeclarationItem[];
   let stats: Awaited<ReturnType<typeof getShellStats>>;
   try {
-    items = (await getDeclarations(getRepository(), email)).items;
-    stats = await getShellStats(getRepository(), email);
+    const [declarations, shellStats] = await Promise.all([
+      getDeclarations(getRepository(), email),
+      getShellStats(getRepository(), email),
+    ]);
+    items = declarations.items;
+    stats = shellStats;
   } catch (err) {
     if (err instanceof ForbiddenError) redirect("/");
     throw err;
