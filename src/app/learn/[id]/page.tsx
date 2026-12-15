@@ -14,7 +14,10 @@ import { getModule, type LessonRow } from "@/lib/services/learn";
 export default function ModulePage({ params }: { params: Promise<{ id: string }> }) {
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-5 px-4 pb-28 pt-6">
-      <ParticipantChrome />
+      {/* usePathname() w dolnej nawigacji na trasie z parametrem wymaga <Suspense>. */}
+      <Suspense fallback={null}>
+        <ParticipantChrome />
+      </Suspense>
       <Suspense fallback={<LoadingState text="Nastukan otwiera moduł…" />}>
         <Content params={params} />
       </Suspense>
