@@ -98,3 +98,16 @@ describe("przygotowanie zakładek modułów", () => {
     expect(second.done.modules).toBe("exists");
   });
 });
+
+describe("szkice w podglądzie", () => {
+  it("superadmin podgląda nieaktywną lekcję, uczestnik jej nie widzi", async () => {
+    const r = new MemoryRepository()
+      .seed("config", [{ superadmins: ADMIN }])
+      .seed("modules", [{ id: "M", title: "Szkic", order: "1", active: "FALSE" }])
+      .seed("lessons", [{ id: "L", moduleId: "M", order: "1", title: "Lekcja", minutes: "1", active: "FALSE" }])
+      .seed("steps", [{ lessonId: "L", order: "1", type: "KARTA", body: "Treść" }]);
+    await expect(getLesson(r, ADMIN, "L", { preview: true }, NOW)).resolves.toMatchObject({ preview: true });
+    await expect(getLesson(r, GOSC, "L", {}, NOW)).rejects.toThrow(/Nie znaleziono/);
+    expect((await getLearnHome(r, GOSC, NOW)).modules).toEqual([]);
+  });
+});

@@ -102,18 +102,20 @@ async function Content({ searchParams }: { searchParams: Promise<{ setup?: strin
       </section>
 
       <section aria-label="Widoczne moduły" className="flex flex-col gap-3">
-        <h2 className="text-lg font-extrabold">Widoczne dla uczestników</h2>
+        <h2 className="text-lg font-extrabold">Moduły i lekcje</h2>
+        <p className="text-sm text-muted">Szkice (aktywny = FALSE) widzisz tylko tutaj. Uczestnicy ich nie widzą, a podgląd działa. Gdy treść jest gotowa, ustaw w arkuszu aktywny na TRUE.</p>
         {report.catalog.modules.length === 0 && <p className="card p-4 text-sm text-muted">Brak poprawnych modułów.</p>}
         {report.catalog.modules.map((m) => (
           <div key={m.id} className="card flex flex-col gap-2 p-4">
             <p className="font-extrabold">
               {m.title} <span className="text-xs font-semibold text-muted">({m.id})</span>
+              <Draft on={!m.active} />
             </p>
             <ul className="flex flex-col gap-1.5">
               {m.lessons.map((l) => (
                 <li key={l.id} className="flex items-center justify-between gap-3 text-sm">
                   <span>
-                    {l.title} <span className="text-xs text-muted">· {l.steps.length} kroków, {l.questions} pytań</span>
+                    {l.title} <Draft on={!l.active} /> <span className="text-xs text-muted">· {l.steps.length} kroków, {l.questions} pytań</span>
                   </span>
                   <Link href={`/lesson/${encodeURIComponent(l.id)}?preview=1`} className="shrink-0 font-semibold underline underline-offset-4">
                     Podgląd
@@ -157,4 +159,8 @@ function SetupNotice({ code }: { code: string }) {
       </ul>
     </div>
   );
+}
+
+function Draft({ on }: { on: boolean }) {
+  return on ? <span className="rounded-full bg-brand-soft px-2 py-0.5 text-xs font-extrabold text-brand">szkic</span> : null;
 }

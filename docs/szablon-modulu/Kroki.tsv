@@ -1,0 +1,4 @@
+SZABLON-1	1	KARTA	[PLACEHOLDER — nagłówek karty]	[PLACEHOLDER — karta wiedzy: najważniejsza zasada w 2-3 zdaniach]			
+SZABLON-1	2	WYBÓR		[PLACEHOLDER — pytanie jednokrotnego wyboru]	[PLACEHOLDER opcja A]|[PLACEHOLDER opcja B]|[PLACEHOLDER opcja C]	2	[PLACEHOLDER — dlaczego poprawna jest opcja B]
+SZABLON-1	3	PRAWDA_FAŁSZ		[PLACEHOLDER — twierdzenie do oceny]		PRAWDA	[PLACEHOLDER — wyjaśnienie]
+SZABLON-2	1	SCENARIUSZ	Co zrobisz, gdy…?	[PLACEHOLDER — krótka sytuacja z życia Samorządu]	[PLACEHOLDER działanie 1]::[PLACEHOLDER komentarz 1]|[PLACEHOLDER działanie 2]::[PLACEHOLDER komentarz 2]	2	[PLACEHOLDER — podsumowanie]
