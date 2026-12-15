@@ -1,11 +1,13 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { BadgeShelf } from "@/components/badge-shelf";
 import { Guide } from "@/components/guide";
 import { ParticipantChrome, ParticipantShell } from "@/components/participant-shell";
 import { ForbiddenError } from "@/lib/auth/authorize";
 import { getRepository } from "@/lib/repo";
 import { getSessionEmail } from "@/lib/session";
+import { getBadges, type BadgeShelf as Shelf } from "@/lib/services/badges";
 import { getShellStats } from "@/lib/services/participant";
 import {
   getDevelopmentCard,
@@ -39,9 +41,11 @@ async function Content() {
 
   let card: DevelopmentCard;
   let stats: Awaited<ReturnType<typeof getShellStats>>;
+  let shelf: Shelf;
   try {
     card = await getDevelopmentCard(getRepository(), email);
     stats = await getShellStats(getRepository(), email);
+    shelf = await getBadges(getRepository(), email);
   } catch (err) {
     if (err instanceof ForbiddenError) redirect("/");
     throw err;
@@ -78,6 +82,8 @@ async function Content() {
               : "Świetnie Ci poszło. Nie widzę pilnych obszarów do poprawy."
         }
       />
+
+      <BadgeShelf shelf={shelf} />
 
       {card.pendingQuests > 0 && !empty && (
         <p className="card px-4 py-3 text-sm text-muted">
