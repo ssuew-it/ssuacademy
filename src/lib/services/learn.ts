@@ -25,15 +25,24 @@ import { UserError } from "./participant.ts";
 
 // Serwis modułów e-learningowych. Treść z arkusza, postęp ze zdarzeń LESSON_DONE.
 
-/** Zakładek modułów może jeszcze nie być (wdrożenie przed `npm run setup:sheet`). */
-export async function loadCatalog(repo: Repository): Promise<Catalog> {
+/**
+ * Czyta trzy zakładki modułów raz i składa katalog. Zakładek może jeszcze nie być
+ * (wdrożenie przed ich utworzeniem): wtedy trafiają do `missingTabs`, a katalog jest pusty.
+ */
+export async function loadCatalogWithMissing(repo: Repository): Promise<{ catalog: Catalog; missingTabs: string[] }> {
+  const missingTabs: string[] = [];
   const read = <T extends "modules" | "lessons" | "steps">(tab: T) =>
     repo.readAll(tab).catch((err) => {
-      console.warn(`[learn] brak zakładki ${tab}, uruchom npm run setup:sheet`, err);
+      console.warn(`[learn] brak zakładki ${tab} albo błąd odczytu`, err);
+      missingTabs.push(tab);
       return [];
     });
   const [modules, lessons, steps] = await Promise.all([read("modules"), read("lessons"), read("steps")]);
-  return buildCatalog(modules, lessons, steps);
+  return { catalog: buildCatalog(modules, lessons, steps), missingTabs };
+}
+
+export async function loadCatalog(repo: Repository): Promise<Catalog> {
+  return (await loadCatalogWithMissing(repo)).catalog;
 }
 
 function safeMeta(raw: string): Record<string, unknown> {
@@ -290,24 +299,11 @@ export async function getCatalogReport(
   email: string | null | undefined,
 ): Promise<{ catalog: Catalog; issues: Issue[]; missingTabs: string[] }> {
   await authorize(repo, email, { role: "superadmin" }, "admin:modules");
-  const [catalog, missingTabs] = await Promise.all([loadCatalog(repo), findMissingModuleTabs(repo)]);
+  const { catalog, missingTabs } = await loadCatalogWithMissing(repo);
   return { catalog, issues: catalog.issues, missingTabs };
 }
 
 const MODULE_TABS = ["modules", "lessons", "steps"] as const;
-
-/** Zakładki modułów, których nie da się odczytać (np. jeszcze ich nie utworzono). */
-export async function findMissingModuleTabs(repo: Repository): Promise<string[]> {
-  const missing: string[] = [];
-  for (const tab of MODULE_TABS) {
-    try {
-      await repo.readAll(tab);
-    } catch {
-      missing.push(tab);
-    }
-  }
-  return missing;
-}
 
 /** Tworzy brakujące zakładki modułów (tylko superadmin). Bezpieczne do powtarzania. */
 export async function setupModuleTabs(
@@ -315,8 +311,7 @@ export async function setupModuleTabs(
   email: string | null | undefined,
 ): Promise<{ done: Record<string, string> }> {
   const actor = await authorize(repo, email, { role: "superadmin" }, "admin:setup-tabs");
-  const done: Record<string, string> = {};
-  for (const tab of MODULE_TABS) done[tab] = await repo.ensureTab(tab);
+  const done = (await repo.ensureTabs([...MODULE_TABS])) as Record<string, string>;
   await writeLog(repo, actor.email, "SETUP_MODULE_TABS", JSON.stringify(done));
   return { done };
 }
