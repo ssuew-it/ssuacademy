@@ -1,6 +1,6 @@
 import type { sheets_v4 } from "googleapis";
 import type { Repository } from "./repository.ts";
-import { TABS, type Row, type TabKey } from "./schema.ts";
+import { TABS, headersOf, type Row, type TabKey } from "./schema.ts";
 
 const CACHE_TTL_MS = 15_000;
 
@@ -51,6 +51,35 @@ export class SheetsRepository implements Repository {
 
     this.cache.set(tab, { at: Date.now(), rows });
     return clone<T>(rows);
+  }
+
+  // Idempotentne: tworzy brakującą zakładkę i wpisuje nagłówki tylko do pustego pierwszego wiersza.
+  async ensureTab(tab: TabKey): Promise<"created" | "headers" | "exists"> {
+    const def = TABS[tab];
+    const meta = await this.sheets.spreadsheets.get({ spreadsheetId: this.spreadsheetId });
+    const exists = meta.data.sheets?.some((s) => s.properties?.title === def.sheet) ?? false;
+    if (!exists) {
+      await this.sheets.spreadsheets.batchUpdate({
+        spreadsheetId: this.spreadsheetId,
+        requestBody: {
+          requests: [{ addSheet: { properties: { title: def.sheet, gridProperties: { frozenRowCount: 1 } } } }],
+        },
+      });
+    }
+    const range = `'${def.sheet}'!1:1`;
+    const current = await this.sheets.spreadsheets.values.get({ spreadsheetId: this.spreadsheetId, range });
+    let result: "created" | "headers" | "exists" = exists ? "exists" : "created";
+    if (!current.data.values?.[0]?.length) {
+      await this.sheets.spreadsheets.values.update({
+        spreadsheetId: this.spreadsheetId,
+        range,
+        valueInputOption: "RAW",
+        requestBody: { values: [headersOf(tab)] },
+      });
+      if (exists) result = "headers";
+    }
+    this.cache.delete(tab);
+    return result;
   }
 
   async append<T extends TabKey>(tab: T, row: Partial<Row<T>>): Promise<void> {

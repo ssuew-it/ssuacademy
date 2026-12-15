@@ -12,7 +12,7 @@ import {
   type SubmitInput,
 } from "@/lib/services/participant";
 import { markBadgesSeen } from "@/lib/services/badges";
-import { completeLesson, type CompleteInput, type CompleteResult } from "@/lib/services/learn";
+import { completeLesson, setupModuleTabs, type CompleteInput, type CompleteResult } from "@/lib/services/learn";
 import { saveDeclarations, type DeclarationsInput } from "@/lib/services/development";
 import { saveRatings, type RatingsInput } from "@/lib/services/review";
 import type { Pose } from "@/lib/domain/gamification";
@@ -106,4 +106,14 @@ export async function completeLessonAction(input: CompleteInput): Promise<Comple
     console.error("[completeLessonAction]", err);
     return { ok: false, error: "Coś poszło nie tak po naszej stronie. Spróbuj za chwilę." };
   }
+}
+
+// Przycisk superadmina na /admin/modules: tworzy brakujące zakładki modułów w arkuszu.
+export async function setupModuleTabsAction(): Promise<void> {
+  try {
+    await setupModuleTabs(getRepository(), await getSessionEmail());
+  } catch (err) {
+    if (!(err instanceof ForbiddenError)) console.error("[setupModuleTabsAction]", err);
+  }
+  revalidatePath("/admin/modules");
 }

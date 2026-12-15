@@ -86,3 +86,15 @@ describe("podgląd lekcji", () => {
     await expect(getLesson(repo(), GOSC, "L2", {}, NOW)).rejects.toThrow(/odblokuje/);
   });
 });
+
+describe("przygotowanie zakładek modułów", () => {
+  it("tylko superadmin, powtarzalne", async () => {
+    const { setupModuleTabs } = await import("../src/lib/services/learn.ts");
+    const r = new MemoryRepository().seed("config", [{ superadmins: ADMIN }]);
+    await expect(setupModuleTabs(r, GOSC)).rejects.toThrow(ForbiddenError);
+    const first = await setupModuleTabs(r, ADMIN);
+    expect(first.done).toEqual({ modules: "created", lessons: "created", steps: "created" });
+    const second = await setupModuleTabs(r, ADMIN);
+    expect(second.done.modules).toBe("exists");
+  });
+});

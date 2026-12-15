@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { setupModuleTabsAction } from "@/app/actions";
 import { LoadingState } from "@/components/loading-state";
 import { ForbiddenError } from "@/lib/auth/authorize";
 import { getRepository } from "@/lib/repo";
@@ -52,6 +53,23 @@ async function Content() {
           )}
         </p>
       </header>
+
+      {(report.missingTabs.length > 0 || report.catalog.modules.length === 0) && (
+        <section aria-label="Przygotowanie arkusza" className="card flex flex-col gap-3 p-4">
+          <h2 className="text-lg font-extrabold">
+            {report.missingTabs.length > 0 ? "Brakuje zakładek w arkuszu" : "Arkusz jest pusty"}
+          </h2>
+          <p className="text-sm text-muted">
+            {report.missingTabs.length > 0
+              ? "Nie widzę zakładek: Moduły, Lekcje, Kroki. Przycisk utworzy je razem z nagłówkami."
+              : "Jeśli zakładek jeszcze nie ma lub nie mają nagłówków, przycisk je przygotuje."}{" "}
+            Nic nie nadpisuje i można go klikać wielokrotnie.
+          </p>
+          <form action={setupModuleTabsAction}>
+            <button className="btn">Przygotuj zakładki w arkuszu</button>
+          </form>
+        </section>
+      )}
 
       <section aria-label="Błędy i ostrzeżenia" className="flex flex-col gap-2">
         <h2 className="text-lg font-extrabold">

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { authorize, type Actor } from "../auth/authorize.ts";
+import { authorize, writeLog, type Actor } from "../auth/authorize.ts";
 import {
   EVENT_POINTS,
   computeStreak,
@@ -288,8 +288,35 @@ export async function completeLesson(
 export async function getCatalogReport(
   repo: Repository,
   email: string | null | undefined,
-): Promise<{ catalog: Catalog; issues: Issue[] }> {
+): Promise<{ catalog: Catalog; issues: Issue[]; missingTabs: string[] }> {
   await authorize(repo, email, { role: "superadmin" }, "admin:modules");
-  const catalog = await loadCatalog(repo);
-  return { catalog, issues: catalog.issues };
+  const [catalog, missingTabs] = await Promise.all([loadCatalog(repo), findMissingModuleTabs(repo)]);
+  return { catalog, issues: catalog.issues, missingTabs };
+}
+
+const MODULE_TABS = ["modules", "lessons", "steps"] as const;
+
+/** Zakładki modułów, których nie da się odczytać (np. jeszcze ich nie utworzono). */
+export async function findMissingModuleTabs(repo: Repository): Promise<string[]> {
+  const missing: string[] = [];
+  for (const tab of MODULE_TABS) {
+    try {
+      await repo.readAll(tab);
+    } catch {
+      missing.push(tab);
+    }
+  }
+  return missing;
+}
+
+/** Tworzy brakujące zakładki modułów (tylko superadmin). Bezpieczne do powtarzania. */
+export async function setupModuleTabs(
+  repo: Repository,
+  email: string | null | undefined,
+): Promise<{ done: Record<string, string> }> {
+  const actor = await authorize(repo, email, { role: "superadmin" }, "admin:setup-tabs");
+  const done: Record<string, string> = {};
+  for (const tab of MODULE_TABS) done[tab] = await repo.ensureTab(tab);
+  await writeLog(repo, actor.email, "SETUP_MODULE_TABS", JSON.stringify(done));
+  return { done };
 }
