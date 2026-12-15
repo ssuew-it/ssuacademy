@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { signIn, signOut } from "@/auth";
 import { BadgePopup } from "@/components/badge-popup";
+import { LoadingState } from "@/components/loading-state";
 import { LoginHero } from "@/components/login-hero";
 import { Mascot, type Pose } from "@/components/mascot";
 import { ParticipantDashboard } from "@/components/participant-dashboard";
@@ -16,11 +17,7 @@ import { getDashboard } from "@/lib/services/participant";
 export default function Home() {
   return (
     <Suspense
-      fallback={
-        <Shell pose="mysli" animated>
-          <p className="text-muted">Nastukan się rozgląda…</p>
-        </Shell>
-      }
+      fallback={<LoadingState text="Nastukan się rozgląda…" withSky />}
     >
       <HomeContent />
     </Suspense>

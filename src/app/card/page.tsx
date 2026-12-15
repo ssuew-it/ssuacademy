@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { LoadingState } from "@/components/loading-state";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { BadgeShelf } from "@/components/badge-shelf";
@@ -28,7 +29,7 @@ export default function CardPage() {
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-5 px-4 pb-28 pt-6">
       <ParticipantChrome />
-      <Suspense fallback={<p className="text-muted">Nastukan składa Twoją kartę…</p>}>
+      <Suspense fallback={<LoadingState text="Nastukan składa Twoją kartę…" />}>
         <Content />
       </Suspense>
     </main>
