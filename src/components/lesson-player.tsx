@@ -4,7 +4,9 @@ import Link from "next/link";
 import { useRef, useState, useTransition } from "react";
 import { completeLessonAction, type CompleteLessonActionResult } from "@/app/actions";
 import { CheckPanel } from "@/components/check-panel";
+import { Guide } from "@/components/guide";
 import { Mascot } from "@/components/mascot";
+import { introFor, reactionFor, type Reaction } from "@/lib/domain/lesson-reactions";
 import type { Lesson, Step } from "@/lib/domain/modules";
 
 type Done = Extract<CompleteLessonActionResult, { ok: true }>;
@@ -16,6 +18,7 @@ interface Feedback {
   good: boolean | null; // null: scenariusz bez klucza
   text: string;
   explanation: string;
+  reaction: Reaction;
 }
 
 /** Jeden krok na ekranie: treść, odpowiedź, informacja zwrotna, dalej. */
@@ -34,6 +37,8 @@ export function LessonPlayer({
   const [picked, setPicked] = useState<number | null>(null);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
   const [mistakes, setMistakes] = useState(0);
+  /** Dobre odpowiedzi z rzędu (scenariusz bez klucza nie przerywa serii). */
+  const [run, setRun] = useState(0);
   const [done, setDone] = useState<Done | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -46,8 +51,10 @@ export function LessonPlayer({
   function check() {
     if (picked === null) return;
     const fb = evaluate(step, picked);
+    const nextRun = fb.good === true ? run + 1 : fb.good === false ? 0 : run;
     if (fb.good === false) setMistakes((m) => m + 1);
-    setFeedback(fb);
+    setRun(nextRun);
+    setFeedback({ ...fb, reaction: reactionFor({ good: fb.good, run: nextRun, n: index }) });
     // Fokus na "Dalej", żeby czytnik ekranu i klawiatura nie gubiły miejsca.
     requestAnimationFrame(() => nextRef.current?.focus());
   }
@@ -87,7 +94,7 @@ export function LessonPlayer({
   }
 
   return (
-    <div className="flex flex-1 flex-col gap-5 pb-56">
+    <div className="flex flex-1 flex-col gap-5 pb-72">
       <div className="flex items-center gap-3">
         <Link href={backHref} aria-label="Wyjdź z lekcji" className="grid h-10 w-10 place-items-center rounded-full text-xl text-muted hover:bg-brand-soft">
           <span aria-hidden>✕</span>
@@ -114,6 +121,7 @@ export function LessonPlayer({
       )}
 
       <div key={index} className="pop-in flex flex-col gap-4">
+        <Guide {...introFor({ kind: step.kind, index, total })} size={72} animated hopKey={index} />
         {step.title && <h1 className="text-2xl font-extrabold tracking-tight">{step.title}</h1>}
         <section className="card flex flex-col gap-3 p-5 text-base leading-relaxed">
           {step.body.split("\n\n").map((p, i) => (
@@ -150,7 +158,7 @@ export function LessonPlayer({
   );
 }
 
-function evaluate(step: Step, picked: number): Feedback {
+function evaluate(step: Step, picked: number): Omit<Feedback, "reaction"> {
   if (step.kind === "choice") {
     const good = picked === step.correct;
     return {
@@ -230,6 +238,10 @@ function FeedbackPanel({
   return (
     <div className={`slide-up fixed inset-x-0 bottom-0 z-40 border-t-2 pb-[max(1rem,env(safe-area-inset-bottom))] ${tone}`}>
       <div className="mx-auto flex max-w-md flex-col gap-3 px-4 pt-4">
+        <div className="flex items-center gap-3">
+          <Mascot pose={fb.reaction.pose} size={64} priority animated />
+          <p className="text-sm font-bold leading-snug">{fb.reaction.text}</p>
+        </div>
         <div role="status" className="flex flex-col gap-1">
           <p className="text-lg font-extrabold">{fb.text}</p>
           {fb.explanation && <p className="text-sm font-semibold text-muted">{fb.explanation}</p>}
