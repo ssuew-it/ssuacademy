@@ -33,3 +33,17 @@ function doPost(e) {
   });
   return ContentService.createTextOutput("OK");
 }
+
+/**
+ * Test ręczny (nie jest częścią przekaźnika): w edytorze skryptu wybierz funkcję
+ * `testSend` i kliknij Uruchom. Za pierwszym razem Google poprosi o zgodę na wysyłanie
+ * maili. Wysyła jedną wiadomość na adres konta, na którym działa skrypt (kontakt@).
+ * Sprawdza zgodę i GmailApp, ale NIE sekret ani adres /exec (to sprawdza curl z README/RUNBOOK).
+ */
+function testSend() {
+  var to = Session.getEffectiveUser().getEmail();
+  GmailApp.sendEmail(to, "SSU Academy: test przekaźnika", "Jeśli to czytasz, GmailApp działa.", {
+    name: "SSU Academy (Nastukan)",
+  });
+  Logger.log("Wysłano test na " + to);
+}

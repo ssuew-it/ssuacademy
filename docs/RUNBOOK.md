@@ -64,6 +64,11 @@ Maile wysyła przekaźnik na koncie `kontakt@`: wdrożenie krok po kroku jest w 
 Bez `MAIL_RELAY_URL` i `MAIL_RELAY_SECRET` cron nic nie wysyła (odpowiada `dryRun: true`).
 Ręczne wywołanie: `curl -H "Authorization: Bearer $CRON_SECRET" https://<domena>/api/cron/reminders`.
 
+Test przekaźnika w dwóch krokach:
+1. W edytorze Apps Script uruchom `testSend` (zgoda na wysyłanie maili, mail na kontakt@).
+2. Test sekretu i adresu `/exec` jednym mailem na wskazany adres w domenie Samorządu (odpowiedź `OK` = działa, `ERR unauthorized` = zły sekret):
+   `curl -L -X POST -H "Content-Type: text/plain" -d '{"secret":"<MAIL_RELAY_SECRET>","to":"adres@samorzad.ue.wroc.pl","subject":"Test","body":"Test przekaźnika"}' "<MAIL_RELAY_URL>"`
+
 ## 6. Retencja danych
 
 Zasada ze SPEC: wyniki do końca kadencji, potem usunięcie lub anonimizacja.
