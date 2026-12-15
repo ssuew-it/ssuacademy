@@ -6,7 +6,7 @@
   --background: #f5f7fb;
   --foreground: #12263b;
   --surface: #ffffff;
-  --muted: #55657a;
+  --muted: #3f4f66;
   --line: #dde3ec;
   --brand: #1b3550;
   --brand-soft: #e6edf6;
@@ -234,8 +234,8 @@ body {
 }
 /* Tło uczestnika. Zmienne --sky-* ustawia komponent Sky z MOOD_COLORS (src/lib/mood.ts). */
 .sky {
-  --sky-from: #e4efff;
-  --sky-to: #d3e4fb;
+  --sky-from: #8fd3ff;
+  --sky-to: #d2ecff;
   position: fixed;
   inset: 0;
   z-index: -1;
@@ -243,34 +243,47 @@ body {
   pointer-events: none;
   background: linear-gradient(180deg, var(--sky-from), var(--sky-to));
 }
+/* Chmury nieba uczestnika (to samo co .login-cloud, ale półprzezroczyste: krycie = SKY_SHAPE_OPACITY). */
 .sky-shape {
   position: absolute;
+  height: 2.6rem;
+  width: 7.5rem;
   border-radius: 9999px;
-  opacity: 0.35; /* zgodne z SKY_SHAPE_OPACITY w src/lib/mood.ts */
-  animation: drift 16s ease-in-out infinite;
+  background: rgb(255 255 255 / 0.75);
+  animation: cloud-drift 22s ease-in-out infinite;
+}
+.sky-shape::before,
+.sky-shape::after {
+  content: "";
+  position: absolute;
+  border-radius: 9999px;
+  background: inherit;
+}
+.sky-shape::before {
+  width: 3.4rem;
+  height: 3.4rem;
+  left: 1rem;
+  top: -1.5rem;
+}
+.sky-shape::after {
+  width: 2.6rem;
+  height: 2.6rem;
+  right: 1.2rem;
+  top: -1rem;
 }
 .sky-a {
-  width: 11rem;
-  height: 11rem;
-  top: 18%;
-  left: -3rem;
-  background: #d0e2fa;
+  top: 16%;
+  left: -2.5rem;
 }
 .sky-b {
-  width: 7rem;
-  height: 7rem;
-  top: 55%;
-  right: -2rem;
-  background: #fff3cf;
-  animation-delay: -6s;
+  top: 52%;
+  right: -3rem;
+  animation-delay: -8s;
 }
 .sky-c {
-  width: 9rem;
-  height: 9rem;
-  top: 78%;
-  left: 30%;
-  background: #d9ecf8;
-  animation-delay: -11s;
+  top: 80%;
+  left: 18%;
+  animation-delay: -14s;
 }
 /* Niebo ekranu logowania: nasycony błękit, chmury i błyski. Czysty CSS, bez JS. */
 .login-sky {
