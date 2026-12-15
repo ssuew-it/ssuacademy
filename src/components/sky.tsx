@@ -20,6 +20,9 @@ export function Sky() {
       <span className="sky-shape sky-a" />
       <span className="sky-shape sky-b" />
       <span className="sky-shape sky-c" />
+      <span className="login-spark" style={{ top: "12%", right: "18%" }} />
+      <span className="login-spark" style={{ top: "44%", left: "8%", animationDelay: "-1.2s" }} />
+      <span className="login-spark" style={{ top: "72%", right: "12%", animationDelay: "-0.6s" }} />
     </div>
   );
 }

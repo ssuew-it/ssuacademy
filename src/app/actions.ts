@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { signOut } from "@/auth";
 import { ForbiddenError } from "@/lib/auth/authorize";
 import { getRepository } from "@/lib/repo";
 import { getSessionEmail } from "@/lib/session";
@@ -84,4 +85,9 @@ export async function markBadgesSeenAction(ids: string[]): Promise<{ ok: boolean
     console.error("[markBadgesSeenAction]", err);
     return { ok: false };
   }
+}
+
+// Wylogowanie z menu konta (logo w pasku górnym). Po wylogowaniu wracamy na ekran powitalny.
+export async function signOutAction(): Promise<void> {
+  await signOut({ redirectTo: "/" });
 }

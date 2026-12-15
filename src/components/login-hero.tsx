@@ -40,10 +40,21 @@ export function LoginHero({ children }: { children: React.ReactNode }) {
           <h1 className="m-0">
             <Wordmark className="text-[2.6rem]" />
           </h1>
-          <p className="max-w-xs text-base font-semibold leading-snug text-foreground">
-            Cześć, jestem Nastukan! Poprowadzę Cię przez krótkie zadania. To{" "}
-            <strong className="font-extrabold">nie jest egzamin</strong> i nie wpływa na Twoje członkostwo.
-          </p>
+          <div className="max-w-xs text-base font-semibold leading-snug text-foreground">
+            <p className="m-0 text-[1.2rem] font-extrabold leading-tight">
+              Cześć, jestem Nastukan!
+              <br />
+              Jestem Twoim przewodnikiem przez{" "}
+              <span className="bg-linear-to-r from-brand to-[#c2410c] bg-clip-text font-black text-transparent">
+                SSUEW&nbsp;ACADEMY
+              </span>
+              .
+            </p>
+            <p className="mt-2.5 mb-0">
+              To platforma e-learningowa Samorządu Studentów UEW, która łączy zabawę z wiedzą. To{" "}
+              <strong className="font-extrabold">nie jest egzamin</strong> i nie wpływa na Twoje członkostwo.
+            </p>
+          </div>
         </div>
 
         <div className="flex w-full flex-col items-stretch gap-3">{children}</div>

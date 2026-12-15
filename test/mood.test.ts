@@ -27,7 +27,7 @@ describe("kontrast", () => {
   it.each(moods)("tekst na tle nastroju %s ma min. 4,5:1 na obu krańcach gradientu", (mood) => {
     for (const bg of [MOOD_COLORS[mood].from, MOOD_COLORS[mood].to]) {
       expect(contrastRatio("#12263b", bg)).toBeGreaterThanOrEqual(4.5);
-      expect(contrastRatio("#55657a", bg)).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio("#3f4f66", bg)).toBeGreaterThanOrEqual(4.5);
     }
   });
 });
@@ -39,8 +39,20 @@ describe("kontrast tekstu na kształtach nieba", () => {
       for (const shape of SKY_SHAPE_COLORS) {
         const under = blend(shape, bg, SKY_SHAPE_OPACITY);
         expect(contrastRatio("#12263b", under)).toBeGreaterThanOrEqual(4.5);
-        expect(contrastRatio("#55657a", under)).toBeGreaterThanOrEqual(4.5);
+        expect(contrastRatio("#3f4f66", under)).toBeGreaterThanOrEqual(4.5);
       }
     }
+  });
+});
+
+describe("niebo jest nasycone, ale czytelne", () => {
+  const chroma = (hex: string) => {
+    const n = parseInt(hex.slice(1), 16);
+    const ch = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+    return (Math.max(...ch) - Math.min(...ch)) / 255;
+  };
+  const moods = Object.keys(MOOD_COLORS) as Mood[];
+  it.each(moods)("górny kolor nastroju %s ma wyraźną barwę (chroma >= 0,25)", (mood) => {
+    expect(chroma(MOOD_COLORS[mood].from)).toBeGreaterThanOrEqual(0.25);
   });
 });

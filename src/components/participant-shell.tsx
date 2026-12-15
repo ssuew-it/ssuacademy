@@ -1,3 +1,4 @@
+import { AccountMenu } from "@/components/account-menu";
 import { BottomNav } from "@/components/bottom-nav";
 import { CountUp } from "@/components/count-up";
 import { Sky } from "@/components/sky";
@@ -31,7 +32,8 @@ export function ParticipantShell({
   return (
     <>
       {chrome && <Sky />}
-      <header className="sticky top-0 z-20 -mx-4 -mt-6 flex items-center gap-3 border-b-2 border-line bg-surface/95 px-4 py-2.5">
+      <header className="sticky top-0 z-20 -mx-4 -mt-6 flex items-center gap-2.5 border-b-2 border-line bg-surface/95 px-4 py-1.5">
+        <AccountMenu />
         <span
           className="flex shrink-0 items-center gap-1 font-extrabold tabular-nums"
           aria-label={`Seria: ${streak} ${streak === 1 ? "dzień" : "dni"}`}

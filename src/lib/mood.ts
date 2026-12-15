@@ -8,9 +8,9 @@ export function moodForHour(hour: number): Mood {
 }
 
 export const MOOD_COLORS: Record<Mood, { from: string; to: string }> = {
-  poranek: { from: "#fff3e0", to: "#fde4d0" },
-  poludnie: { from: "#e4efff", to: "#d3e4fb" },
-  wieczor: { from: "#eef0fd", to: "#e1e5f8" },
+  poranek: { from: "#ffd0a0", to: "#ffe8cc" },
+  poludnie: { from: "#8fd3ff", to: "#d2ecff" },
+  wieczor: { from: "#c3bfff", to: "#e4e1ff" },
 };
 
 function channel(v: number): number {
@@ -28,9 +28,10 @@ export function contrastRatio(fg: string, bg: string): number {
   return (a + 0.05) / (b + 0.05);
 }
 
-// Kolory i krycie kształtów nieba (src/app/globals.css: .sky-shape). Krycie musi zgadzać się z CSS.
-export const SKY_SHAPE_COLORS = ["#d0e2fa", "#fff3cf", "#d9ecf8"] as const;
-export const SKY_SHAPE_OPACITY = 0.35;
+// Kolor i krycie chmur nieba (src/app/globals.css: .sky-shape). Krycie musi zgadzać się z CSS.
+// Chmury są jaśniejsze od tła, więc tekst na nich ma zawsze większy kontrast niż na samym niebie.
+export const SKY_SHAPE_COLORS = ["#ffffff"] as const;
+export const SKY_SHAPE_OPACITY = 0.75;
 
 export function blend(fg: string, bg: string, alpha: number): string {
   const f = parseInt(fg.slice(1), 16);
