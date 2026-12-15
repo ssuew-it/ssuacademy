@@ -1,16 +1,18 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
   isIdle,
   isReturnAfterBreak,
   readLastVisit,
   writeLastVisit,
 } from "@/lib/mascot-behavior";
+import { loopSrc, staticSrc } from "@/lib/mascot-assets";
 
-// Pozy Nastukana. Pliki w public/mascot generuje `npm run mascot` ze źródeł
-// w design/mascot-src. Nazwy pozy = nazwa pliku.
+// Pozy Nastukana. Statyczne pliki w public/mascot generuje `npm run mascot` ze źródeł
+// w design/mascot-v3/poses, a pętle klatkowe leżą w public/mascot/loops (zob. mascot-assets.ts).
+// Nazwy pozy = nazwa pliku.
 export const POSES = {
   wita: "Nastukan macha skrzydłem na powitanie",
   mysli: "Nastukan się zastanawia",
@@ -36,16 +38,68 @@ type Props = {
   welcomeBack?: boolean;
 };
 
-function Layer({ pose, size, priority, className }: { pose: Pose; size: number; priority?: boolean; className?: string }) {
+const REDUCED = "(prefers-reduced-motion: reduce)";
+
+/** Czy użytkownik prosi o mniej ruchu. Na serwerze `true`, więc pętle nie są pobierane przed hydracją. */
+function usePrefersReducedMotion(): boolean {
+  return useSyncExternalStore(
+    (onChange) => {
+      const mq = window.matchMedia(REDUCED);
+      mq.addEventListener("change", onChange);
+      return () => mq.removeEventListener("change", onChange);
+    },
+    () => window.matchMedia(REDUCED).matches,
+    () => true,
+  );
+}
+
+/**
+ * Jedna poza. Statyczny obraz jest zawsze w DOM (opis dla czytników, tło do czasu załadowania
+ * i wersja dla `prefers-reduced-motion`). Pętla klatkowa (animowany WebP z przezroczystością)
+ * pojawia się nad nim, gdy się załaduje, i wtedy statyczny obraz znika.
+ */
+function Layer({
+  pose,
+  size,
+  priority,
+  className,
+  loop = false,
+}: {
+  pose: Pose;
+  size: number;
+  priority?: boolean;
+  className?: string;
+  loop?: boolean;
+}) {
+  const reduced = usePrefersReducedMotion();
+  // Gotowość pętli jest przypisana do konkretnej pozy, żeby po zmianie pozy nie zostało puste miejsce.
+  const [readyPose, setReadyPose] = useState<Pose | null>(null);
+  const ready = readyPose === pose;
+  const showLoop = loop && !reduced;
+  const loopVisible = showLoop && ready;
   return (
-    <Image
-      src={`/mascot/${pose}.webp`}
-      alt={POSES[pose]}
-      fill
-      sizes={`${size}px`}
-      priority={priority}
-      className={`object-contain ${className ?? ""}`}
-    />
+    <>
+      <Image
+        src={staticSrc(pose)}
+        alt={POSES[pose]}
+        fill
+        sizes={`${size}px`}
+        priority={priority}
+        className={`object-contain ${loopVisible ? "opacity-0" : ""} ${className ?? ""}`}
+      />
+      {showLoop && (
+        // eslint-disable-next-line @next/next/no-img-element -- animowany WebP: optymalizator Next.js mógłby zgubić animację
+        <img
+          key={pose}
+          src={loopSrc(pose)}
+          alt=""
+          aria-hidden
+          decoding="async"
+          onLoad={() => setReadyPose(pose)}
+          className={`absolute inset-0 h-full w-full object-contain ${loopVisible ? "" : "opacity-0"} ${className ?? ""}`}
+        />
+      )}
+    </>
   );
 }
 
@@ -138,9 +192,9 @@ export function Mascot({
       style={box}
     >
       <span key={anim.n} className={`absolute inset-0 block ${anim.n > 0 ? (anim.kind === "tap" ? "mascot-tap" : "mascot-hop") : ""}`}>
-        <span className="mascot-bob absolute inset-0 block">
+        <span className="absolute inset-0 block">
           {layers.prev && <Layer pose={layers.prev} size={size} className="mascot-prev" />}
-          <Layer pose={layers.cur} size={size} priority={priority} className={layers.prev ? "mascot-fade-in" : ""} />
+          <Layer pose={layers.cur} size={size} priority={priority} loop className={layers.prev ? "mascot-fade-in" : ""} />
         </span>
       </span>
     </button>
