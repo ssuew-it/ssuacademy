@@ -3,12 +3,16 @@ import type { Repository } from "./repository.ts";
 import { TABS, headersOf, type Row, type TabKey } from "./schema.ts";
 
 const CACHE_TTL_MS = 15_000;
+// Nieudany odczyt (brak zakładki, przekroczony limit API) też pamiętamy chwilę, żeby kolejne
+// żądania nie ponawiały lawiny odczytów, która tylko pogłębia przekroczenie limitu.
+const FAIL_TTL_MS = 20_000;
 
 // Repozytorium na Google Sheets. Odczyt całej zakładki jednym wywołaniem plus
 // krótki cache w pamięci, bo limit API to ok. 60 odczytów/min/użytkownika.
 // Zapis to wyłącznie append (atomowy po stronie Google), brak aktualizacji w miejscu.
 export class SheetsRepository implements Repository {
   private cache = new Map<TabKey, { at: number; rows: Record<string, string>[] }>();
+  private failed = new Map<TabKey, { at: number; err: unknown }>();
 
   private readonly sheets: sheets_v4.Sheets;
   private readonly spreadsheetId: string;
@@ -23,13 +27,22 @@ export class SheetsRepository implements Repository {
   async readAll<T extends TabKey>(tab: T): Promise<Row<T>[]> {
     const hit = this.cache.get(tab);
     if (hit && Date.now() - hit.at < CACHE_TTL_MS) return clone<T>(hit.rows);
+    const bad = this.failed.get(tab);
+    if (bad && Date.now() - bad.at < FAIL_TTL_MS) throw bad.err;
 
     const def = TABS[tab];
-    const res = await this.sheets.spreadsheets.values.get({
-      spreadsheetId: this.spreadsheetId,
-      range: `'${def.sheet}'`,
-      valueRenderOption: "FORMATTED_VALUE",
-    });
+    let res;
+    try {
+      res = await this.sheets.spreadsheets.values.get({
+        spreadsheetId: this.spreadsheetId,
+        range: `'${def.sheet}'`,
+        valueRenderOption: "FORMATTED_VALUE",
+      });
+    } catch (err) {
+      this.failed.set(tab, { at: Date.now(), err });
+      throw err;
+    }
+    this.failed.delete(tab);
     const [header = [], ...body] = (res.data.values ?? []) as string[][];
 
     // Mapowanie polski nagłówek -> klucz w kodzie. Kolejność kolumn w arkuszu
@@ -53,33 +66,59 @@ export class SheetsRepository implements Repository {
     return clone<T>(rows);
   }
 
-  // Idempotentne: tworzy brakującą zakładkę i wpisuje nagłówki tylko do pustego pierwszego wiersza.
-  async ensureTab(tab: TabKey): Promise<"created" | "headers" | "exists"> {
-    const def = TABS[tab];
-    const meta = await this.sheets.spreadsheets.get({ spreadsheetId: this.spreadsheetId });
-    const exists = meta.data.sheets?.some((s) => s.properties?.title === def.sheet) ?? false;
-    if (!exists) {
+  // Idempotentne i oszczędne: jedno get metadanych, jeden batchUpdate dla brakujących zakładek,
+  // jeden batchGet nagłówków istniejących. Nagłówki wpisuje tylko do pustego pierwszego wiersza.
+  async ensureTabs(tabs: TabKey[]): Promise<Partial<Record<TabKey, "created" | "headers" | "exists">>> {
+    const meta = await this.sheets.spreadsheets.get({
+      spreadsheetId: this.spreadsheetId,
+      fields: "sheets.properties.title",
+    });
+    const titles = new Set(meta.data.sheets?.map((s) => s.properties?.title));
+    const missing = tabs.filter((t) => !titles.has(TABS[t].sheet));
+    const out: Partial<Record<TabKey, "created" | "headers" | "exists">> = {};
+
+    if (missing.length) {
       await this.sheets.spreadsheets.batchUpdate({
         spreadsheetId: this.spreadsheetId,
         requestBody: {
-          requests: [{ addSheet: { properties: { title: def.sheet, gridProperties: { frozenRowCount: 1 } } } }],
+          requests: missing.map((t) => ({
+            addSheet: { properties: { title: TABS[t].sheet, gridProperties: { frozenRowCount: 1 } } },
+          })),
+        },
+      });
+      for (const t of missing) out[t] = "created";
+    }
+
+    const existing = tabs.filter((t) => titles.has(TABS[t].sheet));
+    const needHeaders: TabKey[] = [...missing];
+    if (existing.length) {
+      const res = await this.sheets.spreadsheets.values.batchGet({
+        spreadsheetId: this.spreadsheetId,
+        ranges: existing.map((t) => `'${TABS[t].sheet}'!1:1`),
+      });
+      existing.forEach((t, i) => {
+        if (res.data.valueRanges?.[i]?.values?.[0]?.length) out[t] = "exists";
+        else {
+          out[t] = "headers";
+          needHeaders.push(t);
+        }
+      });
+    }
+
+    if (needHeaders.length) {
+      await this.sheets.spreadsheets.values.batchUpdate({
+        spreadsheetId: this.spreadsheetId,
+        requestBody: {
+          valueInputOption: "RAW",
+          data: needHeaders.map((t) => ({ range: `'${TABS[t].sheet}'!1:1`, values: [headersOf(t)] })),
         },
       });
     }
-    const range = `'${def.sheet}'!1:1`;
-    const current = await this.sheets.spreadsheets.values.get({ spreadsheetId: this.spreadsheetId, range });
-    let result: "created" | "headers" | "exists" = exists ? "exists" : "created";
-    if (!current.data.values?.[0]?.length) {
-      await this.sheets.spreadsheets.values.update({
-        spreadsheetId: this.spreadsheetId,
-        range,
-        valueInputOption: "RAW",
-        requestBody: { values: [headersOf(tab)] },
-      });
-      if (exists) result = "headers";
+    for (const t of tabs) {
+      this.cache.delete(t);
+      this.failed.delete(t);
     }
-    this.cache.delete(tab);
-    return result;
+    return out;
   }
 
   async append<T extends TabKey>(tab: T, row: Partial<Row<T>>): Promise<void> {

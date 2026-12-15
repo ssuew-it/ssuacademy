@@ -6,8 +6,8 @@ import { TABS } from "./schema.ts";
 export interface Repository {
   readAll<T extends TabKey>(tab: T): Promise<Row<T>[]>;
   append<T extends TabKey>(tab: T, row: Partial<Row<T>>): Promise<void>;
-  /** Tworzy zakładkę i nagłówki, jeśli brakuje. Nigdy nie nadpisuje danych. Zwraca, co zrobiono. */
-  ensureTab(tab: TabKey): Promise<"created" | "headers" | "exists">;
+  /** Tworzy brakujące zakładki i nagłówki. Nigdy nie nadpisuje danych. Zwraca, co zrobiono z każdą. */
+  ensureTabs(tabs: TabKey[]): Promise<Partial<Record<TabKey, "created" | "headers" | "exists">>>;
 }
 
 export function emptyRow<T extends TabKey>(tab: T): Row<T> {
@@ -19,10 +19,13 @@ export function emptyRow<T extends TabKey>(tab: T): Row<T> {
 export class MemoryRepository implements Repository {
   private data = new Map<TabKey, Record<string, string>[]>();
 
-  async ensureTab(tab: TabKey): Promise<"created" | "headers" | "exists"> {
-    if (this.data.has(tab)) return "exists";
-    this.data.set(tab, []);
-    return "created";
+  async ensureTabs(tabs: TabKey[]): Promise<Partial<Record<TabKey, "created" | "headers" | "exists">>> {
+    const out: Partial<Record<TabKey, "created" | "headers" | "exists">> = {};
+    for (const tab of tabs) {
+      out[tab] = this.data.has(tab) ? "exists" : "created";
+      if (!this.data.has(tab)) this.data.set(tab, []);
+    }
+    return out;
   }
 
   seed<T extends TabKey>(tab: T, rows: Partial<Row<T>>[]): this {
