@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { signOut } from "@/auth";
 import { ForbiddenError } from "@/lib/auth/authorize";
 import { getRepository } from "@/lib/repo";
@@ -109,11 +110,20 @@ export async function completeLessonAction(input: CompleteInput): Promise<Comple
 }
 
 // Przycisk superadmina na /admin/modules: tworzy brakujące zakładki modułów w arkuszu.
+// Wynik wraca w adresie, żeby strona mogła go pokazać (inaczej klik wyglądałby jak "nic się nie dzieje").
 export async function setupModuleTabsAction(): Promise<void> {
+  let target = "/admin/modules?setup=error";
   try {
-    await setupModuleTabs(getRepository(), await getSessionEmail());
+    const { done } = await setupModuleTabs(getRepository(), await getSessionEmail());
+    target = `/admin/modules?setup=${encodeURIComponent(Object.entries(done).map(([k, v]) => `${k}:${v}`).join(","))}`;
   } catch (err) {
-    if (!(err instanceof ForbiddenError)) console.error("[setupModuleTabsAction]", err);
+    if (err instanceof ForbiddenError) target = "/admin/modules?setup=forbidden";
+    else {
+      console.error("[setupModuleTabsAction]", err);
+      const quota = err instanceof Error && /quota|429/i.test(err.message);
+      target = `/admin/modules?setup=${quota ? "quota" : "error"}`;
+    }
   }
   revalidatePath("/admin/modules");
+  redirect(target);
 }
