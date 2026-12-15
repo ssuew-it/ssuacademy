@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { LoadingState } from "@/components/loading-state";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Mascot } from "@/components/mascot";
@@ -20,7 +21,7 @@ export default function ReviewPage({
 }) {
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-5 px-4 pb-10 pt-6">
-      <Suspense fallback={<p className="text-muted">Nastukan układa kolejkę…</p>}>
+      <Suspense fallback={<LoadingState text="Nastukan układa kolejkę…" animated={false} />}>
         <ReviewContent searchParams={searchParams} />
       </Suspense>
     </main>

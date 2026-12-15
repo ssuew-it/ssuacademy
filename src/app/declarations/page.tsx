@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { LoadingState } from "@/components/loading-state";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { DeclarationsForm } from "@/components/declarations-form";
@@ -14,7 +15,7 @@ export default function DeclarationsPage() {
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-5 px-4 pb-28 pt-6">
       <ParticipantChrome />
-      <Suspense fallback={<p className="text-muted">Nastukan szykuje listę…</p>}>
+      <Suspense fallback={<LoadingState text="Nastukan szykuje listę…" />}>
         <Content />
       </Suspense>
     </main>

@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { LoadingState } from "@/components/loading-state";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { QuestFlow } from "@/components/quest-flow";
@@ -11,7 +12,7 @@ import { UserError, getQuest, type QuestView } from "@/lib/services/participant"
 export default function QuestPage({ params }: { params: Promise<{ id: string }> }) {
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col px-4 pb-10 pt-6">
-      <Suspense fallback={<p className="text-muted">Nastukan szuka questa…</p>}>
+      <Suspense fallback={<LoadingState text="Nastukan szuka questa…" />}>
         <QuestContent params={params} />
       </Suspense>
     </main>

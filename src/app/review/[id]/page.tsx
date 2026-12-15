@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { LoadingState } from "@/components/loading-state";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Mascot } from "@/components/mascot";
@@ -12,7 +13,7 @@ import { getSubmissionForReview, type ReviewSubmission } from "@/lib/services/re
 export default function ReviewSubmissionPage({ params }: { params: Promise<{ id: string }> }) {
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col px-4 pb-10 pt-6">
-      <Suspense fallback={<p className="text-muted">Nastukan szuka zgłoszenia…</p>}>
+      <Suspense fallback={<LoadingState text="Nastukan szuka zgłoszenia…" animated={false} />}>
         <Content params={params} />
       </Suspense>
     </main>

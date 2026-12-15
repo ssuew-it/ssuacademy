@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { LoadingState } from "@/components/loading-state";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { COMMITTEES, ForbiddenError } from "@/lib/auth/authorize";
@@ -9,7 +10,7 @@ import { getHeatmap, type Heatmap } from "@/lib/services/development";
 export default function HeatmapPage({ searchParams }: { searchParams: Promise<{ k?: string }> }) {
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-5 px-4 pb-10 pt-6">
-      <Suspense fallback={<p className="text-muted">Nastukan rysuje mapę…</p>}>
+      <Suspense fallback={<LoadingState text="Nastukan rysuje mapę…" animated={false} />}>
         <Content searchParams={searchParams} />
       </Suspense>
     </main>
