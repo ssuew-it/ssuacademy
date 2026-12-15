@@ -62,12 +62,18 @@ Cron Vercel (`vercel.json`) wywołuje codziennie o 7:00 UTC `/api/cron/reminders
 
 Maile wysyła przekaźnik na koncie `kontakt@`: wdrożenie krok po kroku jest w nagłówku `docs/mail-relay.gs`.
 Bez `MAIL_RELAY_URL` i `MAIL_RELAY_SECRET` cron nic nie wysyła (odpowiada `dryRun: true`).
-Ręczne wywołanie: `curl -H "Authorization: Bearer $CRON_SECRET" https://<domena>/api/cron/reminders`.
+Ręczne wywołanie (bash): `curl -H "Authorization: Bearer $CRON_SECRET" https://<domena>/api/cron/reminders`.
+W PowerShellu `curl` to alias `Invoke-WebRequest`, więc: `Invoke-RestMethod -Uri "https://<domena>/api/cron/reminders" -Headers @{ Authorization = "Bearer <CRON_SECRET>" }` (pole `dryRun` ma być `False`).
 
 Test przekaźnika w dwóch krokach:
 1. W edytorze Apps Script uruchom `testSend` (zgoda na wysyłanie maili, mail na kontakt@).
-2. Test sekretu i adresu `/exec` jednym mailem na wskazany adres w domenie Samorządu (odpowiedź `OK` = działa, `ERR unauthorized` = zły sekret):
-   `curl -L -X POST -H "Content-Type: text/plain" -d '{"secret":"<MAIL_RELAY_SECRET>","to":"adres@samorzad.ue.wroc.pl","subject":"Test","body":"Test przekaźnika"}' "<MAIL_RELAY_URL>"`
+2. Test sekretu i adresu `/exec` jednym mailem na wskazany adres w domenie Samorządu (odpowiedź `OK` = działa, `ERR unauthorized` = zły sekret, `ERR domain` = adres spoza domeny).
+   PowerShell:
+   ```powershell
+   $body = @{ secret = "<MAIL_RELAY_SECRET>"; to = "adres@samorzad.ue.wroc.pl"; subject = "Test"; body = "Test przekaźnika" } | ConvertTo-Json
+   Invoke-RestMethod -Method Post -Uri "<MAIL_RELAY_URL>" -ContentType "text/plain" -Body $body
+   ```
+   bash: `curl -L -X POST -H "Content-Type: text/plain" -d '{"secret":"<MAIL_RELAY_SECRET>","to":"adres@samorzad.ue.wroc.pl","subject":"Test","body":"Test"}' "<MAIL_RELAY_URL>"`
 
 ## 6. Retencja danych
 
