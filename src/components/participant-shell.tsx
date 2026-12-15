@@ -2,7 +2,7 @@ import { AccountMenu } from "@/components/account-menu";
 import { BottomNav } from "@/components/bottom-nav";
 import { CountUp } from "@/components/count-up";
 import { Sky } from "@/components/sky";
-import { Flame, Snowflake, Star } from "@/components/progress";
+import { Flame, Heart, Snowflake, Star } from "@/components/progress";
 import type { ShellStats } from "@/lib/services/participant";
 
 // Szkielet uczestnika: górny pasek (seria, punkty, postęp) i dolna nawigacja.
@@ -50,6 +50,15 @@ export function ParticipantShell({
           <Snowflake className="h-5 w-5" />
           {stats.streak.freezes}
         </span>
+        {stats.hearts && (
+          <span
+            className={`flex shrink-0 items-center gap-1 font-extrabold tabular-nums ${stats.hearts.hearts > 0 ? "text-red-600" : "text-muted"}`}
+            aria-label={`Serduszka: ${stats.hearts.hearts} z ${stats.hearts.max}`}
+          >
+            <Heart className="h-5 w-5" />
+            {stats.hearts.hearts}
+          </span>
+        )}
         <div
           role="progressbar"
           aria-label={progressLabel}

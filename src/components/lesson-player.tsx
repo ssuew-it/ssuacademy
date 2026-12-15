@@ -6,6 +6,7 @@ import { completeLessonAction, type CompleteLessonActionResult } from "@/app/act
 import { CheckPanel } from "@/components/check-panel";
 import { Guide } from "@/components/guide";
 import { Mascot } from "@/components/mascot";
+import { Heart } from "@/components/progress";
 import { introFor, reactionFor, type Reaction } from "@/lib/domain/lesson-reactions";
 import type { Lesson, Step } from "@/lib/domain/modules";
 
@@ -67,7 +68,7 @@ export function LessonPlayer({
       return;
     }
     if (preview) {
-      setDone({ ok: true, pointsEarned: 0, repeat: true, moduleDone: false, nextLessonId: null, moduleId, guide: { pose: "swietuje", text: "Podgląd zakończony. Nic nie zapisano." } });
+      setDone({ ok: true, pointsEarned: 0, repeat: true, moduleDone: false, nextLessonId: null, moduleId, guide: { pose: "swietuje", text: "Podgląd zakończony. Nic nie zapisano." }, hearts: { hearts: 0, max: 0, nextAt: null }, rest: null });
       return;
     }
     setError(null);
@@ -86,6 +87,13 @@ export function LessonPlayer({
           <Mascot pose={done.guide.pose} size={200} priority animated />
           <h2 className="text-3xl font-extrabold">{done.moduleDone ? "Moduł ukończony!" : "Lekcja zaliczona!"}</h2>
           <p className="text-muted">{lesson.title}</p>
+          {!preview && done.hearts.max > 0 && !done.repeat && (
+            <p className="flex items-center gap-1.5 font-bold text-red-600">
+              <Heart className="h-5 w-5" />
+              <span className="text-foreground">Serduszka: {done.hearts.hearts} z {done.hearts.max}</span>
+            </p>
+          )}
+          {!preview && done.rest && <p className="max-w-xs text-sm font-semibold text-muted">{done.rest}</p>}
         </div>
         {/* Poza .pop-in: transformowany rodzic zmieniłby układ position: fixed. */}
         <CheckPanel points={done.pointsEarned} awaitingReview={false} guide={done.guide} href={href} />

@@ -100,7 +100,7 @@ Treść modułów wpisuje superadmin w arkuszu. Po `npm run setup:sheet` istniej
 | PRAWDA_FAŁSZ | `treść` | PRAWDA lub FAŁSZ |
 | SCENARIUSZ | `treść`, `opcje` w formie `działanie::komentarz` | numer najlepszej opcji albo puste (każda opcja akceptowalna) |
 
-Sprawdzenie: `/admin/modules` (tylko superadmin) pokazuje błędy, ostrzeżenia i podgląd lekcji bez zapisu postępu. Lekcja z błędem jest ukryta przed uczestnikami. Zmiany widać po ok. 15 s (cache odczytów). Lekcje w module odblokowują się po kolei. Ukończenie pierwszy raz daje 15 punktów (zdarzenie `LESSON_DONE`), powtórki bez punktów. Zakładki modułów mogą być puste: aplikacja działa bez nich.
+Sprawdzenie: `/admin/modules` (tylko superadmin) pokazuje błędy, ostrzeżenia i podgląd lekcji bez zapisu postępu. Lekcja z błędem jest ukryta przed uczestnikami. Zmiany widać po ok. 15 s (cache odczytów). Lekcje w module odblokowują się po kolei. Ukończenie pierwszy raz daje 15 punktów (zdarzenie `LESSON_DONE`), powtórki bez punktów. Serduszka to energia na nowe lekcje: zapas 3, jedno wraca co 8 godzin, pierwsze ukończenie lekcji zużywa jedno, błędy w pytaniach nic nie kosztują, powtórki są za darmo (stałe `MAX_HEARTS` i `HEART_REGEN_MS` w `src/lib/domain/hearts.ts`). Stan wynika ze zdarzeń `LESSON_DONE`, więc nie ma nowych zakładek. Matryca nie używa serduszek. Zakładki modułów mogą być puste: aplikacja działa bez nich.
 
 ## 7. Co robić, gdy coś nie działa
 

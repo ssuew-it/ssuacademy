@@ -185,6 +185,8 @@ export interface ShellStats {
   streak: StreakResult;
   progress: number;
   consented: boolean;
+  /** Tylko na ekranach modułów: serduszka są energią na nowe lekcje. */
+  hearts?: { hearts: number; max: number };
 }
 
 export function shellStatsOf(d: Dashboard): ShellStats {
