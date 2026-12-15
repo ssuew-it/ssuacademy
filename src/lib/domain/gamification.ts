@@ -1,4 +1,5 @@
-import { dayDiff, dayKey } from "./time.ts";
+import type { StreakResult } from "./streak.ts";
+import { dayKey } from "./time.ts";
 
 // Reguły grywalizacji. Wszystko jest funkcją zdarzeń (tabela Zdarzenia, tylko
 // dopisywana), więc nie ma liczników do aktualizacji i nie ma wyścigów.
@@ -6,7 +7,7 @@ import { dayDiff, dayKey } from "./time.ts";
 // Zasady projektowe (ustalone z właścicielem):
 //  - punkty za KROKI, nie za jakość wyniku (to nie egzamin),
 //  - brak rankingów, punkty widzi tylko uczestnik,
-//  - seria bez kary: jedno "zamrożenie" darmowo, a przerwa nie zeruje postępu,
+//  - seria bez kary: zamrożenia się zdobywa (co 7 dni serii), a przerwa nie zeruje postępu ani odznak,
 //  - jeden quest dziennie (cooldown) rozkłada pracę na ~tydzień.
 
 export const EVENT_POINTS = {
@@ -29,59 +30,8 @@ export function totalPoints(events: GameEvent[]): number {
   return events.reduce((sum, e) => sum + (Number.isFinite(e.points) ? e.points : 0), 0);
 }
 
-export interface StreakResult {
-  /** Długość aktualnej serii dni (z uwzględnieniem zamrożenia). */
-  current: number;
-  /** Czy seria jest "żywa": dziś lub wczoraj była aktywność (albo zamrożenie ją ratuje). */
-  alive: boolean;
-  /** Czy dziś już była aktywność. */
-  activeToday: boolean;
-  /** Czy zamrożenie zostało zużyte do utrzymania serii. */
-  freezeUsed: boolean;
-}
-
-/**
- * Seria dni z aktywnością. Jeden brakujący dzień w środku serii jest wybaczany
- * (zamrożenie), ale tylko raz. Dłuższa przerwa kończy serię, bez żadnej kary
- * dla postępu ani punktów.
- */
-export function computeStreak(activityDays: string[], today: string): StreakResult {
-  const days = [...new Set(activityDays)].sort().reverse(); // od najnowszego
-  if (days.length === 0) {
-    return { current: 0, alive: false, activeToday: false, freezeUsed: false };
-  }
-
-  const activeToday = days[0] === today;
-  const gapFromToday = dayDiff(days[0], today);
-  let freezeAvailable = true;
-  let freezeUsed = false;
-
-  // Seria jest żywa, jeśli ostatnia aktywność to dziś, wczoraj albo przedwczoraj
-  // (przedwczoraj = zamrożenie pokrywa wczoraj).
-  if (gapFromToday > 2) {
-    return { current: 0, alive: false, activeToday: false, freezeUsed: false };
-  }
-  if (gapFromToday === 2) {
-    freezeAvailable = false;
-    freezeUsed = true;
-  }
-
-  let current = 1;
-  for (let i = 1; i < days.length; i++) {
-    const gap = dayDiff(days[i], days[i - 1]);
-    if (gap === 1) {
-      current++;
-    } else if (gap === 2 && freezeAvailable) {
-      freezeAvailable = false;
-      freezeUsed = true;
-      current++; // dzień zamrożony liczy się do serii, ale nie dodaje aktywności
-      current++;
-    } else {
-      break;
-    }
-  }
-  return { current, alive: true, activeToday, freezeUsed };
-}
+export { replayStreak as computeStreak } from "./streak.ts";
+export type { StreakResult } from "./streak.ts";
 
 /** Postęp 0..1 z efektem wstępnego wypełnienia: zgoda liczy się jako 1 krok. */
 export function progressRatio(params: {
@@ -167,6 +117,9 @@ export function guideLine(ctx: {
       pose: "mysli",
       text: "Zaczynamy od pierwszego questa. Spokojnie, nie ma tu złych odpowiedzi, jest tylko ciekawość.",
     };
+  }
+  if (streak.alive && streak.freezeUsed) {
+    return { pose: "wspiera", text: "Zamroziłem Ci serię, jesteś na bieżąco." };
   }
   if (streak.alive && streak.current >= 3) {
     return {
