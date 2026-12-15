@@ -12,6 +12,7 @@ import {
   type SubmitInput,
 } from "@/lib/services/participant";
 import { markBadgesSeen } from "@/lib/services/badges";
+import { completeLesson, type CompleteInput, type CompleteResult } from "@/lib/services/learn";
 import { saveDeclarations, type DeclarationsInput } from "@/lib/services/development";
 import { saveRatings, type RatingsInput } from "@/lib/services/review";
 import type { Pose } from "@/lib/domain/gamification";
@@ -90,4 +91,19 @@ export async function markBadgesSeenAction(ids: string[]): Promise<{ ok: boolean
 // Wylogowanie z menu konta (logo w pasku górnym). Po wylogowaniu wracamy na ekran powitalny.
 export async function signOutAction(): Promise<void> {
   await signOut({ redirectTo: "/" });
+}
+
+export type CompleteLessonActionResult = ({ ok: true } & CompleteResult) | { ok: false; error: string };
+
+// Ukończenie lekcji: serwis sprawdza blokadę kolejności, a powtórki nie dają punktów.
+export async function completeLessonAction(input: CompleteInput): Promise<CompleteLessonActionResult> {
+  try {
+    const res = await completeLesson(getRepository(), await getSessionEmail(), input);
+    return { ok: true, ...res };
+  } catch (err) {
+    if (err instanceof UserError) return { ok: false, error: err.message };
+    if (err instanceof ForbiddenError) return { ok: false, error: "Brak dostępu do tej akcji." };
+    console.error("[completeLessonAction]", err);
+    return { ok: false, error: "Coś poszło nie tak po naszej stronie. Spróbuj za chwilę." };
+  }
 }

@@ -14,6 +14,10 @@ export interface BadgeContext {
   ratedCount: number;
   /** Wszystkie questy Komisji oddane (min. 1 quest). */
   committeeComplete: boolean;
+  /** Ukończone lekcje modułów (pierwsze ukończenia). */
+  lessonsDone: number;
+  /** Co najmniej jeden moduł ma wszystkie lekcje ukończone. */
+  moduleComplete: boolean;
 }
 
 export interface BadgeDef {
@@ -53,6 +57,22 @@ export const BADGES: BadgeDef[] = [
     icon: "return",
     scope: "platforma",
     earned: (c) => c.streak.comebacks >= 1,
+  },
+  {
+    id: "first-lesson",
+    name: "Pierwsza lekcja",
+    hint: "Ukończ pierwszą lekcję w module",
+    icon: "star",
+    scope: "platforma",
+    earned: (c) => c.lessonsDone >= 1,
+  },
+  {
+    id: "module-complete",
+    name: "Moduł ukończony",
+    hint: "Ukończ wszystkie lekcje jednego modułu",
+    icon: "trophy",
+    scope: "platforma",
+    earned: (c) => c.moduleComplete,
   },
   {
     id: "first-rating",

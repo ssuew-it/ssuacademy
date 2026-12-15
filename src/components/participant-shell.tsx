@@ -20,9 +20,11 @@ export function ParticipantChrome() {
 export function ParticipantShell({
   stats,
   chrome = true,
+  progressLabel = "Postęp w questach",
   children,
 }: {
   stats: ShellStats;
+  progressLabel?: string;
   /** false, gdy strona renderuje <ParticipantChrome /> sama, poza Suspense. */
   chrome?: boolean;
   children: React.ReactNode;
@@ -50,7 +52,7 @@ export function ParticipantShell({
         </span>
         <div
           role="progressbar"
-          aria-label="Postęp w questach"
+          aria-label={progressLabel}
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={pct}

@@ -12,6 +12,7 @@ export const COMMITTEES = [
 export type Committee = (typeof COMMITTEES)[number];
 
 export type Requirement =
+  | { role: "learner" } // każde konto z domeny Samorządu (domenę pilnuje logowanie)
   | { role: "participant" }
   | { role: "reviewer"; committee: Committee }
   | { role: "superadmin" };
@@ -92,6 +93,8 @@ export function resolveActor(
 // `participant` dotyczy własnych danych, więc wymaga członkostwa.
 export function decide(actor: Actor, req: Requirement): Decision {
   switch (req.role) {
+    case "learner":
+      return { ok: true };
     case "superadmin":
       return actor.isSuperadmin ? { ok: true } : { ok: false, reason: "not_superadmin" };
     case "reviewer":

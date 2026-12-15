@@ -37,4 +37,4 @@ npm test && npm run typecheck
 
 Fazy 1–5 zrobione: schemat arkusza i `authorize()`, questy z grywalizacją, ocenianie, karta rozwoju,
 deklaracje i heatmapa, przypomnienia i retencja. Brakuje treści merytorycznych (patrz `[PLACEHOLDER]`
-w `src/lib/seed`) oraz quizu wiedzy ogólnej. Wdrożenie, zmienne środowiskowe i utrzymanie: `docs/RUNBOOK.md`.
+w `src/lib/seed`) oraz quizu wiedzy ogólnej. Etap 5a: silnik modułów nauki (lekcje z arkusza, `/learn`, `/admin/modules`). Wdrożenie, zmienne środowiskowe i utrzymanie: `docs/RUNBOOK.md`.
