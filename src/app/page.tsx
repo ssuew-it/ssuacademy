@@ -16,7 +16,7 @@ export default function Home() {
   return (
     <Suspense
       fallback={
-        <Shell pose="mysli">
+        <Shell pose="mysli" animated>
           <p className="text-muted">Nastukan się rozgląda…</p>
         </Shell>
       }
@@ -26,10 +26,19 @@ export default function Home() {
   );
 }
 
-function Shell({ children, pose = "wita" }: { children: React.ReactNode; pose?: Pose }) {
+function Shell({
+  children,
+  pose = "wita",
+  animated = false,
+}: {
+  children: React.ReactNode;
+  pose?: Pose;
+  /** Maskotka z pętlą klatkową. Tylko tam, gdzie ma być żywo (logowanie), nie na ekranach oceniania. */
+  animated?: boolean;
+}) {
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center gap-6 px-4 py-10 text-center">
-      <Mascot pose={pose} size={200} priority />
+      <Mascot pose={pose} size={200} priority animated={animated} />
       {children}
     </main>
   );
@@ -42,7 +51,7 @@ async function HomeContent() {
 
   if (!email) {
     return (
-      <Shell>
+      <Shell animated>
         <div>
           <h1 className="text-3xl font-bold tracking-tight">SSU Academy</h1>
           <p className="mt-1 text-sm font-medium uppercase tracking-widest text-muted">
