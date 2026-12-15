@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { signIn, signOut } from "@/auth";
 import { BadgePopup } from "@/components/badge-popup";
+import { LoginHero } from "@/components/login-hero";
 import { Mascot, type Pose } from "@/components/mascot";
 import { ParticipantDashboard } from "@/components/participant-dashboard";
 import { authorize, loadActor } from "@/lib/auth/authorize";
@@ -51,18 +52,7 @@ async function HomeContent() {
 
   if (!email) {
     return (
-      <Shell animated>
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">SSU Academy</h1>
-          <p className="mt-1 text-sm font-medium uppercase tracking-widest text-muted">
-            Matryca Kompetencji
-          </p>
-        </div>
-        <p className="text-muted">
-          Cześć, jestem Nastukan. Poprowadzę Cię przez kilka krótkich zadań. To{" "}
-          <strong className="text-foreground">nie jest egzamin</strong> i nie wpływa na Twoje
-          członkostwo.
-        </p>
+      <LoginHero>
         <form
           action={async () => {
             "use server";
@@ -71,7 +61,7 @@ async function HomeContent() {
         >
           <button className={buttonClass}>Zaloguj się kontem Samorządu</button>
         </form>
-      </Shell>
+      </LoginHero>
     );
   }
 
