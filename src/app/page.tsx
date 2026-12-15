@@ -1,11 +1,13 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { signIn, signOut } from "@/auth";
+import { BadgePopup } from "@/components/badge-popup";
 import { Mascot, type Pose } from "@/components/mascot";
 import { ParticipantDashboard } from "@/components/participant-dashboard";
 import { authorize, loadActor } from "@/lib/auth/authorize";
 import { getRepository } from "@/lib/repo";
 import { getSessionEmail } from "@/lib/session";
+import { getBadges } from "@/lib/services/badges";
 import { getDashboard } from "@/lib/services/participant";
 
 // Strona zależy od sesji, więc cała treść dynamiczna siedzi w <Suspense>
@@ -70,7 +72,16 @@ async function HomeContent() {
   if (actor.isParticipant) {
     const data = await getDashboard(repo, email);
     const canReview = actor.isSuperadmin || actor.reviewerOf.length > 0;
-    return <ParticipantDashboard data={data} canReview={canReview} />;
+    // Pop-in odznak tylko po zgodzie (przed nią ekran startowy ma być spokojny).
+    const unseen = data.consented
+      ? (await getBadges(repo, email)).badges.filter((b) => b.unseen)
+      : [];
+    return (
+      <>
+        <ParticipantDashboard data={data} canReview={canReview} />
+        <BadgePopup unseen={unseen.map(({ id, name, hint, icon }) => ({ id, name, hint, icon }))} />
+      </>
+    );
   }
 
   if (actor.isSuperadmin || actor.reviewerOf.length > 0) {
