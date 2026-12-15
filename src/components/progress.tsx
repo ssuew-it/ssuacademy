@@ -30,3 +30,11 @@ export function Snowflake({ className = "h-6 w-6" }: { className?: string }) {
     </svg>
   );
 }
+
+export function Heart({ className = "h-6 w-6" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden fill="currentColor">
+      <path d="M12 21.2 10.6 20C5.4 15.3 2 12.2 2 8.4A4.9 4.9 0 0 1 6.9 3.5c1.8 0 3.5.9 4.5 2.3h1.2a5.5 5.5 0 0 1 4.5-2.3A4.9 4.9 0 0 1 22 8.4c0 3.8-3.4 6.9-8.6 11.6L12 21.2Z" />
+    </svg>
+  );
+}

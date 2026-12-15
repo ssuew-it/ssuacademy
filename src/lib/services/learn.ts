@@ -8,6 +8,7 @@ import {
   type Pose,
   type StreakResult,
 } from "../domain/gamification.ts";
+import { heartsAt, whenText, type HeartsState } from "../domain/hearts.ts";
 import {
   buildCatalog,
   firstTryCount,
@@ -47,6 +48,8 @@ function safeMeta(raw: string): Record<string, unknown> {
 export interface LearnerState {
   catalog: Catalog;
   doneLessonIds: Set<string>;
+  /** Czasy pierwszych ukończeń lekcji (zdarzenia LESSON_DONE): z nich liczymy serduszka. */
+  doneTimes: string[];
   myEvents: GameEvent[];
 }
 
@@ -54,13 +57,17 @@ export async function loadLearnerState(repo: Repository, actor: Actor): Promise<
   const [catalog, eventRows] = await Promise.all([loadCatalog(repo), repo.readAll("events")]);
   const mine = eventRows.filter((e) => e.email.toLowerCase() === actor.email);
   const doneLessonIds = new Set<string>();
+  const doneTimes: string[] = [];
   for (const e of mine) {
     if (e.type !== "LESSON_DONE") continue;
     const id = safeMeta(e.meta).lessonId;
-    if (typeof id === "string") doneLessonIds.add(id);
+    if (typeof id !== "string") continue;
+    // Pierwsze ukończenie wygrywa: tylko ono zużywa serduszko.
+    if (!doneLessonIds.has(id)) doneTimes.push(e.at);
+    doneLessonIds.add(id);
   }
   const myEvents: GameEvent[] = mine.map((e) => ({ type: e.type, points: Number(e.points), at: e.at }));
-  return { catalog, doneLessonIds, myEvents };
+  return { catalog, doneLessonIds, doneTimes, myEvents };
 }
 
 export interface LearnStats {
@@ -69,6 +76,8 @@ export interface LearnStats {
   /** Ukończone lekcje wszystkich modułów, 0..1. */
   progress: number;
   consented: boolean;
+  /** Serduszka: energia na nowe lekcje (powtórki są za darmo). */
+  hearts: HeartsState;
 }
 
 function statsOf(state: LearnerState, now: Date): LearnStats {
@@ -79,7 +88,14 @@ function statsOf(state: LearnerState, now: Date): LearnStats {
     streak: computeStreak(state.myEvents.map((e) => dayKey(e.at)), dayKey(now)),
     progress: all.length === 0 ? 0 : done / all.length,
     consented: true,
+    hearts: heartsAt(state.doneTimes, now),
   };
+}
+
+/** Komunikat, gdy serduszka się skończyły, albo null. */
+function restText(hearts: HeartsState, now: Date): string | null {
+  if (hearts.hearts > 0 || !hearts.nextAt) return null;
+  return `Nastukan odpoczywa. Serduszko wróci ${whenText(hearts.nextAt, now)}. Do tego czasu możesz powtarzać ukończone lekcje.`;
 }
 
 export interface ModuleCard {
@@ -134,14 +150,16 @@ export async function getModule(
   email: string | null | undefined,
   moduleId: string,
   now = new Date(),
-): Promise<{ stats: LearnStats; module: ModuleCard; lessons: LessonRow[] }> {
+): Promise<{ stats: LearnStats; module: ModuleCard; lessons: LessonRow[]; resting: string | null }> {
   const actor = await authorize(repo, email, { role: "learner" }, `module:${moduleId}`);
   const state = await loadLearnerState(repo, actor);
   const mod = state.catalog.modules.find((m) => m.id === moduleId);
   if (!mod) throw new UserError("Nie znaleziono takiego modułu.");
   const locks = lessonLocks(mod.lessons.map((l) => l.id), state.doneLessonIds);
+  const stats = statsOf(state, now);
   return {
-    stats: statsOf(state, now),
+    stats,
+    resting: restText(stats.hearts, now),
     module: cardOf(mod, state.doneLessonIds),
     lessons: mod.lessons.map((l) => ({
       id: l.id,
@@ -179,6 +197,11 @@ export async function getLesson(
   if (!opts.preview) {
     const lock = lessonLocks(mod.lessons.map((l) => l.id), state.doneLessonIds).get(lessonId);
     if (lock === "locked") throw new UserError("Ta lekcja odblokuje się po poprzedniej.");
+    // Nowa lekcja kosztuje serduszko, powtórka nie.
+    const stats = statsOf(state, now);
+    if (!state.doneLessonIds.has(lessonId) && stats.hearts.hearts === 0) {
+      throw new UserError(restText(stats.hearts, now) ?? "Nastukan odpoczywa. Wróć za chwilę.");
+    }
   }
   return {
     stats: statsOf(state, now),
@@ -203,6 +226,9 @@ export interface CompleteResult {
   nextLessonId: string | null;
   moduleId: string;
   guide: { pose: Pose; text: string };
+  hearts: HeartsState;
+  /** Gdy serduszka się skończyły: kiedy wrócą. */
+  rest: string | null;
 }
 
 export async function completeLesson(
@@ -255,7 +281,8 @@ export async function completeLesson(
   else if (perfect) guide = { pose: "olsnienie", text: "Bez jednej pomyłki! Pierwszy raz, a jakby ktoś ćwiczył." };
   else guide = { pose: "wspiera", text: "Lekcja zaliczona. Pomyłki to część nauki, kolejna lekcja czeka." };
 
-  return { pointsEarned, repeat, moduleDone, nextLessonId, moduleId: mod.id, guide };
+  const hearts = heartsAt(repeat ? state.doneTimes : [...state.doneTimes, now.toISOString()], now);
+  return { pointsEarned, repeat, moduleDone, nextLessonId, moduleId: mod.id, guide, hearts, rest: restText(hearts, now) };
 }
 
 export async function getCatalogReport(
