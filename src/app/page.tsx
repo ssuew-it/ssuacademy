@@ -92,6 +92,9 @@ async function HomeContent() {
         <Link href="/review" className={buttonClass}>
           Przejdź do oceniania
         </Link>
+        <Link href="/learn" className="btn-quiet">
+          Moduły nauki
+        </Link>
         <p className="text-xs text-muted">Heatmapa Komisji pojawi się w Fazie 4.</p>
         <SignOut />
       </Shell>
@@ -106,8 +109,11 @@ async function HomeContent() {
       <p className="text-muted">
         Konto <span className="font-medium text-foreground">{actor.email}</span> nie jest
         przypisane do żadnej Komisji. Napisz do Wiceprzewodniczącego ds. Strategii i Działań
-        Operacyjnych, a dodamy Cię do listy.
+        Operacyjnych, a dodamy Cię do listy. Moduły nauki są dostępne od razu.
       </p>
+      <Link href="/learn" className={buttonClass}>
+        Przejdź do modułów
+      </Link>
       <SignOut />
     </Shell>
   );

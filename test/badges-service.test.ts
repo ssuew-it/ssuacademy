@@ -112,8 +112,13 @@ describe("półka odznak", () => {
     expect((await getBadges(r, ALA, NOW)).freezes).toBe(1);
   });
 
-  it("reviewer bez roli uczestnika dostaje ForbiddenError", async () => {
-    await expect(getBadges(repo(), REV, NOW)).rejects.toThrow(ForbiddenError);
+  it("konto bez roli uczestnika ma pustą półkę (moduły są dla każdego z domeny)", async () => {
+    const shelf = await getBadges(repo(), REV, NOW);
+    expect(shelf.earnedCount).toBe(0);
+  });
+
+  it("brak adresu e-mail to ForbiddenError", async () => {
+    await expect(getBadges(repo(), null, NOW)).rejects.toThrow(ForbiddenError);
   });
 });
 

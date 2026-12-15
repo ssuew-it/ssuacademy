@@ -8,6 +8,7 @@ import {
 import { computeStreak } from "../domain/gamification.ts";
 import { dayKey } from "../domain/time.ts";
 import type { Repository } from "../repo/repository.ts";
+import { loadLearnerState } from "./learn.ts";
 import { loadParticipantContext } from "./participant.ts";
 
 export interface BadgeView {
@@ -31,8 +32,9 @@ export interface BadgeShelf {
 // Odznaki są wyliczane ze zdarzeń. Zapis w tabeli Odznaki oznacza tylko "pokazano",
 // ale pokazana odznaka jest zdobyta na stałe (nie znika po zmianie semestru).
 async function compute(repo: Repository, email: string | null | undefined, now: Date) {
-  const actor = await authorize(repo, email, { role: "participant" }, "badges");
+  const actor = await authorize(repo, email, { role: "learner" }, "badges");
   const ctx = await loadParticipantContext(repo, actor);
+  const learn = await loadLearnerState(repo, actor);
   const streak = computeStreak(
     ctx.myEvents.map((e) => dayKey(e.at)),
     dayKey(now),
@@ -42,6 +44,8 @@ async function compute(repo: Repository, email: string | null | undefined, now: 
     streak,
     ratedCount: [...ctx.mySubmissions.values()].filter((s) => ctx.ratedSubmissionIds.has(s.id)).length,
     committeeComplete: ctx.quests.length > 0 && ctx.quests.every((q) => ctx.mySubmissions.has(q.id)),
+    lessonsDone: learn.doneLessonIds.size,
+    moduleComplete: learn.catalog.modules.some((m) => m.lessons.every((l) => learn.doneLessonIds.has(l.id))),
   };
   // Zakładka Odznaki może jeszcze nie istnieć (wdrożenie przed `npm run setup:sheet`).
   // Wtedy odznaki liczymy ze zdarzeń, a strona główna i karta nie padają.

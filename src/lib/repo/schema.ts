@@ -94,6 +94,42 @@ export const TABS = {
       tag: "tag",
     },
   },
+  // Moduły e-learningowe tworzone przez superadmina (silnik modułów, etap 5a).
+  modules: {
+    sheet: "Moduły",
+    columns: {
+      id: "id",
+      title: "tytuł",
+      description: "opis",
+      order: "kolejność",
+      active: "aktywny",
+    },
+  },
+  lessons: {
+    sheet: "Lekcje",
+    columns: {
+      id: "id",
+      moduleId: "moduł_id",
+      order: "kolejność",
+      title: "tytuł",
+      minutes: "czas_min",
+      active: "aktywny",
+    },
+  },
+  // Typ: KARTA, WYBÓR, PRAWDA_FAŁSZ, SCENARIUSZ. Opcje rozdzielone znakiem |.
+  steps: {
+    sheet: "Kroki",
+    columns: {
+      lessonId: "lekcja_id",
+      order: "kolejność",
+      type: "typ",
+      title: "tytuł",
+      body: "treść",
+      options: "opcje",
+      correct: "poprawna",
+      explanation: "wyjaśnienie",
+    },
+  },
   submissions: {
     sheet: "Zgłoszenia",
     columns: {

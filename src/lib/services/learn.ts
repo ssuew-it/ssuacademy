@@ -1,0 +1,268 @@
+import { z } from "zod";
+import { authorize, type Actor } from "../auth/authorize.ts";
+import {
+  EVENT_POINTS,
+  computeStreak,
+  totalPoints,
+  type GameEvent,
+  type Pose,
+  type StreakResult,
+} from "../domain/gamification.ts";
+import {
+  buildCatalog,
+  firstTryCount,
+  lessonLocks,
+  type Catalog,
+  type Issue,
+  type Lesson,
+  type LessonLock,
+  type ModuleDef,
+} from "../domain/modules.ts";
+import { dayKey } from "../domain/time.ts";
+import type { Repository } from "../repo/repository.ts";
+import { UserError } from "./participant.ts";
+
+// Serwis modułów e-learningowych. Treść z arkusza, postęp ze zdarzeń LESSON_DONE.
+
+/** Zakładek modułów może jeszcze nie być (wdrożenie przed `npm run setup:sheet`). */
+export async function loadCatalog(repo: Repository): Promise<Catalog> {
+  const read = <T extends "modules" | "lessons" | "steps">(tab: T) =>
+    repo.readAll(tab).catch((err) => {
+      console.warn(`[learn] brak zakładki ${tab}, uruchom npm run setup:sheet`, err);
+      return [];
+    });
+  const [modules, lessons, steps] = await Promise.all([read("modules"), read("lessons"), read("steps")]);
+  return buildCatalog(modules, lessons, steps);
+}
+
+function safeMeta(raw: string): Record<string, unknown> {
+  try {
+    const v = JSON.parse(raw || "{}");
+    return typeof v === "object" && v ? (v as Record<string, unknown>) : {};
+  } catch {
+    return {};
+  }
+}
+
+export interface LearnerState {
+  catalog: Catalog;
+  doneLessonIds: Set<string>;
+  myEvents: GameEvent[];
+}
+
+export async function loadLearnerState(repo: Repository, actor: Actor): Promise<LearnerState> {
+  const [catalog, eventRows] = await Promise.all([loadCatalog(repo), repo.readAll("events")]);
+  const mine = eventRows.filter((e) => e.email.toLowerCase() === actor.email);
+  const doneLessonIds = new Set<string>();
+  for (const e of mine) {
+    if (e.type !== "LESSON_DONE") continue;
+    const id = safeMeta(e.meta).lessonId;
+    if (typeof id === "string") doneLessonIds.add(id);
+  }
+  const myEvents: GameEvent[] = mine.map((e) => ({ type: e.type, points: Number(e.points), at: e.at }));
+  return { catalog, doneLessonIds, myEvents };
+}
+
+export interface LearnStats {
+  points: number;
+  streak: StreakResult;
+  /** Ukończone lekcje wszystkich modułów, 0..1. */
+  progress: number;
+  consented: boolean;
+}
+
+function statsOf(state: LearnerState, now: Date): LearnStats {
+  const all = state.catalog.modules.flatMap((m) => m.lessons);
+  const done = all.filter((l) => state.doneLessonIds.has(l.id)).length;
+  return {
+    points: totalPoints(state.myEvents),
+    streak: computeStreak(state.myEvents.map((e) => dayKey(e.at)), dayKey(now)),
+    progress: all.length === 0 ? 0 : done / all.length,
+    consented: true,
+  };
+}
+
+export interface ModuleCard {
+  id: string;
+  title: string;
+  description: string;
+  done: number;
+  total: number;
+  minutes: number;
+  /** Tytuł lekcji, od której warto zacząć lub kontynuować. */
+  nextTitle: string | null;
+}
+
+function cardOf(m: ModuleDef, done: Set<string>): ModuleCard {
+  const finished = m.lessons.filter((l) => done.has(l.id)).length;
+  return {
+    id: m.id,
+    title: m.title,
+    description: m.description,
+    done: finished,
+    total: m.lessons.length,
+    minutes: m.lessons.reduce((s, l) => s + l.minutes, 0),
+    nextTitle: m.lessons.find((l) => !done.has(l.id))?.title ?? null,
+  };
+}
+
+export async function getLearnHome(
+  repo: Repository,
+  email: string | null | undefined,
+  now = new Date(),
+): Promise<{ stats: LearnStats; modules: ModuleCard[]; isMember: boolean; isSuperadmin: boolean }> {
+  const actor = await authorize(repo, email, { role: "learner" }, "learn");
+  const state = await loadLearnerState(repo, actor);
+  return {
+    stats: statsOf(state, now),
+    modules: state.catalog.modules.map((m) => cardOf(m, state.doneLessonIds)),
+    isMember: actor.isParticipant,
+    isSuperadmin: actor.isSuperadmin,
+  };
+}
+
+export interface LessonRow {
+  id: string;
+  title: string;
+  minutes: number;
+  questions: number;
+  lock: LessonLock;
+}
+
+export async function getModule(
+  repo: Repository,
+  email: string | null | undefined,
+  moduleId: string,
+  now = new Date(),
+): Promise<{ stats: LearnStats; module: ModuleCard; lessons: LessonRow[] }> {
+  const actor = await authorize(repo, email, { role: "learner" }, `module:${moduleId}`);
+  const state = await loadLearnerState(repo, actor);
+  const mod = state.catalog.modules.find((m) => m.id === moduleId);
+  if (!mod) throw new UserError("Nie znaleziono takiego modułu.");
+  const locks = lessonLocks(mod.lessons.map((l) => l.id), state.doneLessonIds);
+  return {
+    stats: statsOf(state, now),
+    module: cardOf(mod, state.doneLessonIds),
+    lessons: mod.lessons.map((l) => ({
+      id: l.id,
+      title: l.title,
+      minutes: l.minutes,
+      questions: l.questions,
+      lock: locks.get(l.id) ?? "locked",
+    })),
+  };
+}
+
+export interface LessonView {
+  stats: LearnStats;
+  moduleId: string;
+  moduleTitle: string;
+  lesson: Lesson;
+  /** Lekcja już kiedyś ukończona: powtórka bez punktów. */
+  repeat: boolean;
+  /** Podgląd superadmina: nic nie zapisujemy. */
+  preview: boolean;
+}
+
+export async function getLesson(
+  repo: Repository,
+  email: string | null | undefined,
+  lessonId: string,
+  opts: { preview?: boolean } = {},
+  now = new Date(),
+): Promise<LessonView> {
+  const actor = await authorize(repo, email, opts.preview ? { role: "superadmin" } : { role: "learner" }, `lesson:${lessonId}`);
+  const state = await loadLearnerState(repo, actor);
+  const mod = state.catalog.modules.find((m) => m.lessons.some((l) => l.id === lessonId));
+  const lesson = mod?.lessons.find((l) => l.id === lessonId);
+  if (!mod || !lesson) throw new UserError("Nie znaleziono takiej lekcji.");
+  if (!opts.preview) {
+    const lock = lessonLocks(mod.lessons.map((l) => l.id), state.doneLessonIds).get(lessonId);
+    if (lock === "locked") throw new UserError("Ta lekcja odblokuje się po poprzedniej.");
+  }
+  return {
+    stats: statsOf(state, now),
+    moduleId: mod.id,
+    moduleTitle: mod.title,
+    lesson,
+    repeat: state.doneLessonIds.has(lessonId),
+    preview: !!opts.preview,
+  };
+}
+
+const completeSchema = z.object({
+  lessonId: z.string().min(1).max(100),
+  mistakes: z.number().int().min(0).max(200),
+});
+export type CompleteInput = z.input<typeof completeSchema>;
+
+export interface CompleteResult {
+  pointsEarned: number;
+  repeat: boolean;
+  moduleDone: boolean;
+  nextLessonId: string | null;
+  moduleId: string;
+  guide: { pose: Pose; text: string };
+}
+
+export async function completeLesson(
+  repo: Repository,
+  email: string | null | undefined,
+  input: CompleteInput,
+  now = new Date(),
+): Promise<CompleteResult> {
+  const actor = await authorize(repo, email, { role: "learner" }, `complete:${input.lessonId}`);
+  const parsed = completeSchema.safeParse(input);
+  if (!parsed.success) throw new UserError("Nie udało się zapisać lekcji. Spróbuj jeszcze raz.");
+  const { lessonId, mistakes } = parsed.data;
+
+  const state = await loadLearnerState(repo, actor);
+  const mod = state.catalog.modules.find((m) => m.lessons.some((l) => l.id === lessonId));
+  const lesson = mod?.lessons.find((l) => l.id === lessonId);
+  if (!mod || !lesson) throw new UserError("Nie znaleziono takiej lekcji.");
+
+  const ids = mod.lessons.map((l) => l.id);
+  const lock = lessonLocks(ids, state.doneLessonIds).get(lessonId);
+  if (lock === "locked") throw new UserError("Ta lekcja odblokuje się po poprzedniej.");
+
+  const repeat = state.doneLessonIds.has(lessonId);
+  let pointsEarned = 0;
+  if (!repeat) {
+    pointsEarned = EVENT_POINTS.LESSON_DONE;
+    await repo.append("events", {
+      id: crypto.randomUUID(),
+      email: actor.email,
+      type: "LESSON_DONE",
+      points: String(pointsEarned),
+      at: now.toISOString(),
+      meta: JSON.stringify({
+        lessonId,
+        moduleId: mod.id,
+        questions: lesson.questions,
+        firstTry: firstTryCount(lesson.questions, mistakes),
+      }),
+    });
+  }
+
+  const doneAfter = new Set(state.doneLessonIds).add(lessonId);
+  const moduleDone = ids.every((id) => doneAfter.has(id));
+  const nextLessonId = ids.find((id) => !doneAfter.has(id)) ?? null;
+  const perfect = lesson.questions > 0 && mistakes === 0;
+
+  let guide: { pose: Pose; text: string };
+  if (repeat) guide = { pose: "wspiera", text: "Powtórka robi mistrza. Punkty były już za pierwszym razem, ale wiedza zostaje." };
+  else if (moduleDone) guide = { pose: "swietuje", text: "Cały moduł zaliczony! Ale z Ciebie kujon, i to w dobrym sensie." };
+  else if (perfect) guide = { pose: "olsnienie", text: "Bez jednej pomyłki! Pierwszy raz, a jakby ktoś ćwiczył." };
+  else guide = { pose: "wspiera", text: "Lekcja zaliczona. Pomyłki to część nauki, kolejna lekcja czeka." };
+
+  return { pointsEarned, repeat, moduleDone, nextLessonId, moduleId: mod.id, guide };
+}
+
+export async function getCatalogReport(
+  repo: Repository,
+  email: string | null | undefined,
+): Promise<{ catalog: Catalog; issues: Issue[] }> {
+  await authorize(repo, email, { role: "superadmin" }, "admin:modules");
+  const catalog = await loadCatalog(repo);
+  return { catalog, issues: catalog.issues };
+}

@@ -3,6 +3,7 @@ import { createSheetsClient, requireSpreadsheetId } from "./sheets-client.ts";
 import { SheetsRepository } from "./sheets-repository.ts";
 import { PROMOCJA_COMPETENCIES, PROMOCJA_QUESTS } from "../seed/promocja.ts";
 import { PROMOCJA_RUBRICS } from "../seed/rubrics.ts";
+import { DEMO_LESSONS, DEMO_MODULES, DEMO_STEPS } from "../seed/modules.ts";
 
 const globalForRepo = globalThis as unknown as { __ssuRepo?: Repository };
 
@@ -30,7 +31,10 @@ function devMemoryRepository(): MemoryRepository {
     ])
     .seed("competencies", PROMOCJA_COMPETENCIES)
     .seed("quests", PROMOCJA_QUESTS)
-    .seed("rubrics", PROMOCJA_RUBRICS);
+    .seed("rubrics", PROMOCJA_RUBRICS)
+    .seed("modules", DEMO_MODULES)
+    .seed("lessons", DEMO_LESSONS)
+    .seed("steps", DEMO_STEPS);
 }
 
 export function getRepository(): Repository {

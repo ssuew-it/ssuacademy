@@ -1,0 +1,243 @@
+"use client";
+
+import Link from "next/link";
+import { useRef, useState, useTransition } from "react";
+import { completeLessonAction, type CompleteLessonActionResult } from "@/app/actions";
+import { CheckPanel } from "@/components/check-panel";
+import { Mascot } from "@/components/mascot";
+import type { Lesson, Step } from "@/lib/domain/modules";
+
+type Done = Extract<CompleteLessonActionResult, { ok: true }>;
+
+const optionBase =
+  "flex min-h-14 w-full cursor-pointer items-center gap-3 rounded-2xl border-2 px-4 py-3 text-left font-bold has-[:focus-visible]:outline has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--focus)]";
+
+interface Feedback {
+  good: boolean | null; // null: scenariusz bez klucza
+  text: string;
+  explanation: string;
+}
+
+/** Jeden krok na ekranie: treść, odpowiedź, informacja zwrotna, dalej. */
+export function LessonPlayer({
+  lesson,
+  moduleId,
+  repeat,
+  preview,
+}: {
+  lesson: Lesson;
+  moduleId: string;
+  repeat: boolean;
+  preview: boolean;
+}) {
+  const [index, setIndex] = useState(0);
+  const [picked, setPicked] = useState<number | null>(null);
+  const [feedback, setFeedback] = useState<Feedback | null>(null);
+  const [mistakes, setMistakes] = useState(0);
+  const [done, setDone] = useState<Done | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+  const nextRef = useRef<HTMLButtonElement>(null);
+
+  const step = lesson.steps[index];
+  const total = lesson.steps.length;
+  const backHref = preview ? "/admin/modules" : `/learn/${encodeURIComponent(moduleId)}`;
+
+  function check() {
+    if (picked === null) return;
+    const fb = evaluate(step, picked);
+    if (fb.good === false) setMistakes((m) => m + 1);
+    setFeedback(fb);
+    // Fokus na "Dalej", żeby czytnik ekranu i klawiatura nie gubiły miejsca.
+    requestAnimationFrame(() => nextRef.current?.focus());
+  }
+
+  function advance() {
+    setFeedback(null);
+    setPicked(null);
+    if (index + 1 < total) {
+      setIndex(index + 1);
+      return;
+    }
+    if (preview) {
+      setDone({ ok: true, pointsEarned: 0, repeat: true, moduleDone: false, nextLessonId: null, moduleId, guide: { pose: "swietuje", text: "Podgląd zakończony. Nic nie zapisano." } });
+      return;
+    }
+    setError(null);
+    startTransition(async () => {
+      const res = await completeLessonAction({ lessonId: lesson.id, mistakes });
+      if (!res.ok) setError(res.error);
+      else setDone(res);
+    });
+  }
+
+  if (done) {
+    const href = done.nextLessonId && !preview ? `/lesson/${encodeURIComponent(done.nextLessonId)}` : backHref;
+    return (
+      <>
+        <div className="pop-in flex flex-col items-center gap-5 pb-80 text-center">
+          <Mascot pose={done.guide.pose} size={200} priority animated />
+          <h2 className="text-3xl font-extrabold">{done.moduleDone ? "Moduł ukończony!" : "Lekcja zaliczona!"}</h2>
+          <p className="text-muted">{lesson.title}</p>
+        </div>
+        {/* Poza .pop-in: transformowany rodzic zmieniłby układ position: fixed. */}
+        <CheckPanel points={done.pointsEarned} awaitingReview={false} guide={done.guide} href={href} />
+      </>
+    );
+  }
+
+  return (
+    <div className="flex flex-1 flex-col gap-5 pb-56">
+      <div className="flex items-center gap-3">
+        <Link href={backHref} aria-label="Wyjdź z lekcji" className="grid h-10 w-10 place-items-center rounded-full text-xl text-muted hover:bg-brand-soft">
+          <span aria-hidden>✕</span>
+        </Link>
+        <div
+          role="progressbar"
+          aria-label="Postęp w lekcji"
+          aria-valuemin={0}
+          aria-valuemax={total}
+          aria-valuenow={index}
+          className="h-3.5 flex-1 overflow-hidden rounded-full bg-line"
+        >
+          <div
+            className="h-full rounded-full bg-accent transition-[width] duration-500 motion-reduce:transition-none"
+            style={{ width: `${(index / total) * 100}%` }}
+          />
+        </div>
+      </div>
+
+      {(preview || repeat) && (
+        <p className="rounded-xl bg-brand-soft px-3 py-2 text-sm font-semibold text-brand">
+          {preview ? "Podgląd: nic nie zostanie zapisane." : "Powtórka: punkty były już za pierwszy raz."}
+        </p>
+      )}
+
+      <div key={index} className="pop-in flex flex-col gap-4">
+        {step.title && <h1 className="text-2xl font-extrabold tracking-tight">{step.title}</h1>}
+        <section className="card flex flex-col gap-3 p-5 text-base leading-relaxed">
+          {step.body.split("\n\n").map((p, i) => (
+            <p key={i}>{p}</p>
+          ))}
+        </section>
+        <Answers step={step} picked={picked} locked={feedback !== null} onPick={setPicked} />
+      </div>
+
+      {error && (
+        <p role="alert" className="rounded-2xl border-2 border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-900">
+          {error}
+        </p>
+      )}
+
+      {feedback ? (
+        <FeedbackPanel fb={feedback} pending={pending} onNext={advance} nextRef={nextRef} last={index + 1 === total} />
+      ) : (
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t-2 border-line bg-surface pb-[max(1rem,env(safe-area-inset-bottom))]">
+          <div className="mx-auto max-w-md px-4 pt-4">
+            {step.kind === "card" ? (
+              <button className="btn" onClick={advance} disabled={pending}>
+                {index + 1 === total ? "Zakończ" : "Dalej"}
+              </button>
+            ) : (
+              <button className="btn" onClick={check} disabled={picked === null}>
+                Sprawdź
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function evaluate(step: Step, picked: number): Feedback {
+  if (step.kind === "choice") {
+    const good = picked === step.correct;
+    return {
+      good,
+      text: good ? "Dokładnie tak!" : `Prawie. Poprawna odpowiedź: ${step.options[step.correct]}`,
+      explanation: step.explanation,
+    };
+  }
+  if (step.kind === "truefalse") {
+    const good = (picked === 0) === step.correct;
+    return {
+      good,
+      text: good ? "Dokładnie tak!" : `Prawie. Poprawna odpowiedź: ${step.correct ? "Prawda" : "Fałsz"}`,
+      explanation: step.explanation,
+    };
+  }
+  if (step.kind === "scenario") {
+    const opt = step.options[picked];
+    const good = step.correct === null ? null : picked === step.correct;
+    const best = step.correct !== null && picked !== step.correct ? ` Najlepsza opcja: ${step.options[step.correct].text}` : "";
+    return { good, text: `${opt.feedback}${best}`, explanation: step.explanation };
+  }
+  return { good: null, text: "", explanation: "" };
+}
+
+function Answers({
+  step,
+  picked,
+  locked,
+  onPick,
+}: {
+  step: Step;
+  picked: number | null;
+  locked: boolean;
+  onPick: (i: number) => void;
+}) {
+  let labels: string[];
+  if (step.kind === "choice") labels = step.options;
+  else if (step.kind === "truefalse") labels = ["Prawda", "Fałsz"];
+  else if (step.kind === "scenario") labels = step.options.map((o) => o.text);
+  else return null;
+
+  return (
+    <fieldset className="flex flex-col gap-2.5" disabled={locked}>
+      <legend className="sr-only">Wybierz odpowiedź</legend>
+      {labels.map((label, i) => (
+        <label
+          key={i}
+          className={`${optionBase} ${
+            picked === i
+              ? "border-brand bg-brand-soft text-brand shadow-[0_3px_0_0_var(--brand)]"
+              : "border-line bg-surface shadow-[0_3px_0_0_var(--line)]"
+          }`}
+        >
+          <input type="radio" name="answer" className="sr-only" checked={picked === i} onChange={() => onPick(i)} />
+          {label}
+        </label>
+      ))}
+    </fieldset>
+  );
+}
+
+function FeedbackPanel({
+  fb,
+  pending,
+  onNext,
+  nextRef,
+  last,
+}: {
+  fb: Feedback;
+  pending: boolean;
+  onNext: () => void;
+  nextRef: React.RefObject<HTMLButtonElement | null>;
+  last: boolean;
+}) {
+  const tone = fb.good === true ? "border-success bg-success-soft" : fb.good === false ? "border-accent-deep bg-[#fff6d6]" : "border-line bg-brand-soft";
+  return (
+    <div className={`slide-up fixed inset-x-0 bottom-0 z-40 border-t-2 pb-[max(1rem,env(safe-area-inset-bottom))] ${tone}`}>
+      <div className="mx-auto flex max-w-md flex-col gap-3 px-4 pt-4">
+        <div role="status" className="flex flex-col gap-1">
+          <p className="text-lg font-extrabold">{fb.text}</p>
+          {fb.explanation && <p className="text-sm font-semibold text-muted">{fb.explanation}</p>}
+        </div>
+        <button ref={nextRef} className="btn" onClick={onNext} disabled={pending}>
+          {pending ? "Zapisuję…" : last ? "Zakończ" : "Dalej"}
+        </button>
+      </div>
+    </div>
+  );
+}

@@ -12,6 +12,8 @@ const base: BadgeContext = {
   streak: { longest: 0, comebacks: 0 },
   ratedCount: 0,
   committeeComplete: false,
+  lessonsDone: 0,
+  moduleComplete: false,
 };
 
 describe("odznaki", () => {

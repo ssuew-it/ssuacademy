@@ -85,6 +85,23 @@ System nie kasuje danych sam (zakładki są tylko dopisywane). Po kadencji:
 2. Zrób kopię arkusza (Plik → Utwórz kopię) i zachowaj ją tylko, jeśli IOD na to pozwala.
 3. W oryginale usuń wiersze starych semestrów z zakładek `Zgłoszenia`, `Oceny`, `Deklaracje`, `WynikiKompetencji`, `Zdarzenia`, `Log`. Anonimizacja: wyczyść kolumny z e-mailem i nazwiskiem.
 
+## 6a. Moduły nauki (dodawanie lekcji)
+
+Treść modułów wpisuje superadmin w arkuszu. Po `npm run setup:sheet` istnieją zakładki `Moduły`, `Lekcje`, `Kroki`.
+
+1. `Moduły`: `id` (np. REGULAMIN), `tytuł`, `opis`, `kolejność`, `aktywny` (TRUE).
+2. `Lekcje`: `id` (unikalne w całym arkuszu, np. REGULAMIN-1), `moduł_id`, `kolejność`, `tytuł`, `czas_min`, `aktywny`.
+3. `Kroki`: `lekcja_id`, `kolejność`, `typ`, `tytuł`, `treść`, `opcje`, `poprawna`, `wyjaśnienie`. Akapity w `treść` rozdziela pusta linia.
+
+| typ | wymagane | `poprawna` |
+|---|---|---|
+| KARTA | `treść` | puste |
+| WYBÓR | `treść`, `opcje` (min. 2, rozdzielone `\|`) | numer opcji od 1 |
+| PRAWDA_FAŁSZ | `treść` | PRAWDA lub FAŁSZ |
+| SCENARIUSZ | `treść`, `opcje` w formie `działanie::komentarz` | numer najlepszej opcji albo puste (każda opcja akceptowalna) |
+
+Sprawdzenie: `/admin/modules` (tylko superadmin) pokazuje błędy, ostrzeżenia i podgląd lekcji bez zapisu postępu. Lekcja z błędem jest ukryta przed uczestnikami. Zmiany widać po ok. 15 s (cache odczytów). Lekcje w module odblokowują się po kolei. Ukończenie pierwszy raz daje 15 punktów (zdarzenie `LESSON_DONE`), powtórki bez punktów. Zakładki modułów mogą być puste: aplikacja działa bez nich.
+
 ## 7. Co robić, gdy coś nie działa
 
 | Objaw | Sprawdź |
