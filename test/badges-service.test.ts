@@ -97,7 +97,7 @@ describe("półka odznak", () => {
       semester: "2026/27L",
       submittedAt: "2026-12-14T10:00:00Z",
     });
-    const all = PROMOCJA_QUESTS.map((q) => sub(q.id));
+    const all = PROMOCJA_QUESTS.map((q) => sub(q.id!));
     expect(byId(await getBadges(repo().seed("submissions", all), ALA, NOW), "committee-complete").earned).toBe(true);
     expect(
       byId(await getBadges(repo().seed("submissions", all.slice(1)), ALA, NOW), "committee-complete").earned,
