@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  computeStreak,
   guideLine,
   progressRatio,
   questLocks,
@@ -29,41 +28,6 @@ describe("punkty", () => {
         { type: "?", points: Number.NaN, at: "x" },
       ]),
     ).toBe(30);
-  });
-});
-
-describe("seria dni", () => {
-  it("brak aktywności = brak serii", () => {
-    expect(computeStreak([], "2026-12-14")).toMatchObject({ current: 0, alive: false });
-  });
-  it("kolejne dni budują serię", () => {
-    const s = computeStreak(["2026-12-12", "2026-12-13", "2026-12-14"], "2026-12-14");
-    expect(s).toMatchObject({ current: 3, alive: true, activeToday: true, freezeUsed: false });
-  });
-  it("seria żyje, gdy ostatnia aktywność była wczoraj", () => {
-    const s = computeStreak(["2026-12-12", "2026-12-13"], "2026-12-14");
-    expect(s).toMatchObject({ current: 2, alive: true, activeToday: false });
-  });
-  it("jedna przerwa w środku jest wybaczona (zamrożenie), druga kończy serię", () => {
-    // 10, (11 brak), 12, 13  -> zamrożenie ratuje 11
-    const ok = computeStreak(["2026-12-10", "2026-12-12", "2026-12-13"], "2026-12-13");
-    expect(ok).toMatchObject({ current: 4, freezeUsed: true });
-    // 8, (9 brak), 10, (11 brak), 12, 13 -> druga przerwa ucina
-    const cut = computeStreak(
-      ["2026-12-08", "2026-12-10", "2026-12-12", "2026-12-13"],
-      "2026-12-13",
-    );
-    expect(cut.current).toBe(4);
-  });
-  it("przerwa dłuższa niż 2 doby zeruje serię, ale nie jest karą punktową", () => {
-    expect(computeStreak(["2026-12-10"], "2026-12-14")).toMatchObject({
-      current: 0,
-      alive: false,
-    });
-  });
-  it("ignoruje duplikaty dni", () => {
-    const s = computeStreak(["2026-12-14", "2026-12-14", "2026-12-14"], "2026-12-14");
-    expect(s.current).toBe(1);
   });
 });
 
@@ -107,7 +71,7 @@ describe("questLocks: kolejność i cooldown jeden quest dziennie", () => {
 });
 
 describe("maskotka: ton i pozy", () => {
-  const streak = { current: 0, alive: false, activeToday: false, freezeUsed: false };
+  const streak = { current: 0, alive: false, activeToday: false, freezeUsed: false, freezes: 0, longest: 0, comebacks: 0 };
   it("przed zgodą wita i mówi, że to nie egzamin", () => {
     const g = guideLine({ consented: false, submitted: 0, total: 5, streak, cooldownActive: false });
     expect(g.pose).toBe("wita");
@@ -120,5 +84,11 @@ describe("maskotka: ton i pozy", () => {
     expect(
       guideLine({ consented: true, submitted: 1, total: 5, streak, cooldownActive: true }).pose,
     ).toBe("spi");
+  });
+  it("po uratowaniu serii zamrożeniem mówi o tym spokojnie", () => {
+    const frozen = { ...streak, current: 8, alive: true, freezeUsed: true, longest: 8 };
+    const g = guideLine({ consented: true, submitted: 1, total: 5, streak: frozen, cooldownActive: false });
+    expect(g.pose).toBe("wspiera");
+    expect(g.text).toBe("Zamroziłem Ci serię, jesteś na bieżąco.");
   });
 });

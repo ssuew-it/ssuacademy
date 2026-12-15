@@ -73,7 +73,7 @@ function currentConfig(config: Row<"config">[]) {
   };
 }
 
-async function context(repo: Repository, actor: Actor) {
+export async function loadParticipantContext(repo: Repository, actor: Actor) {
   const [questRows, submissionRows, eventRows, config, ratingRows] = await Promise.all([
     repo.readAll("quests"),
     repo.readAll("submissions"),
@@ -140,7 +140,7 @@ export async function getDashboard(
   now = new Date(),
 ): Promise<Dashboard> {
   const actor = await authorize(repo, email, { role: "participant" }, "dashboard");
-  const ctx = await context(repo, actor);
+  const ctx = await loadParticipantContext(repo, actor);
 
   const submittedAt = new Map([...ctx.mySubmissions].map(([id, s]) => [id, s.submittedAt]));
   const locks = questLocks({
@@ -211,7 +211,7 @@ export async function acceptConsent(
   now = new Date(),
 ): Promise<void> {
   const actor = await authorize(repo, email, { role: "participant" }, "consent");
-  const ctx = await context(repo, actor);
+  const ctx = await loadParticipantContext(repo, actor);
   if (ctx.consented) return; // idempotentne, bez podwójnych punktów
   await repo.append("events", {
     id: crypto.randomUUID(),
@@ -264,7 +264,7 @@ export async function submitQuest(
   if (!parsed.success) throw new UserError("Ta odpowiedź jest niepełna. Sprawdź pola i spróbuj jeszcze raz.");
   const data = parsed.data;
 
-  const ctx = await context(repo, actor);
+  const ctx = await loadParticipantContext(repo, actor);
   if (!ctx.consented) throw new UserError("Najpierw potwierdź, że rozumiesz, o co chodzi (ekran startowy).");
 
   const quest = ctx.quests.find((q) => q.id === data.questId);

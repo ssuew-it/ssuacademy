@@ -155,6 +155,15 @@ export const TABS = {
       meta: "meta",
     },
   },
+  // Które odznaki już pokazano osobie (pop-in). Odznaki są wyliczane, tu tylko "pokazano".
+  badges: {
+    sheet: "Odznaki",
+    columns: {
+      email: "email",
+      badgeId: "odznaka_id",
+      shownAt: "pokazano_at",
+    },
+  },
   log: {
     sheet: "Log",
     columns: {

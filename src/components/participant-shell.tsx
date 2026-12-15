@@ -1,7 +1,7 @@
 import { BottomNav } from "@/components/bottom-nav";
 import { CountUp } from "@/components/count-up";
 import { Sky } from "@/components/sky";
-import { Flame, Star } from "@/components/progress";
+import { Flame, Snowflake, Star } from "@/components/progress";
 import type { ShellStats } from "@/lib/services/participant";
 
 // Szkielet uczestnika: górny pasek (seria, punkty, postęp) i dolna nawigacja.
@@ -38,6 +38,13 @@ export function ParticipantShell({
         >
           <Flame className={`h-6 w-6 ${stats.streak.alive ? "streak-pulse text-streak" : "text-muted"}`} />
           {streak}
+        </span>
+        <span
+          className={`flex shrink-0 items-center gap-1 font-extrabold tabular-nums ${stats.streak.freezes > 0 ? "text-brand" : "text-muted"}`}
+          aria-label={`Zamrożenia: ${stats.streak.freezes}`}
+        >
+          <Snowflake className="h-5 w-5" />
+          {stats.streak.freezes}
         </span>
         <div
           role="progressbar"

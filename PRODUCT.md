@@ -25,7 +25,7 @@ Rankingi, tabele wyników i porównania między Komisjami (celowo ich nie ma). K
 ## Design Principles
 
 1. Jeden następny krok na ekranie: uczestnik zawsze wie, co zrobić teraz.
-2. Postęp bez presji: seria i punkty nagradzają, ale nic nie porównuje ludzi.
+2. Postęp bez presji: seria, punkty i odznaki nagradzają, ale nic nie porównuje ludzi. Odznaki są trwałe i nigdy nie są odbierane, zamrożenie serii się zdobywa (co 7 dni serii, zapas max 2). W Matrycy Kompetencji nic nie zabiera "serduszek" ani punktów.
 3. Zabawa tam, gdzie uczysz się, powaga tam, gdzie oceniasz: reviewer i heatmapa są czytelne i spokojne.
 4. Wyniki są prywatne: widok pokazuje tylko to, co wolno widzieć danej roli.
 5. Czytelność ponad ozdobę: kontrast, duże cele dotyku, telefon jako pierwszy ekran.

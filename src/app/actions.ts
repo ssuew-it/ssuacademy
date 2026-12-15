@@ -10,6 +10,7 @@ import {
   submitQuest,
   type SubmitInput,
 } from "@/lib/services/participant";
+import { markBadgesSeen } from "@/lib/services/badges";
 import { saveDeclarations, type DeclarationsInput } from "@/lib/services/development";
 import { saveRatings, type RatingsInput } from "@/lib/services/review";
 import type { Pose } from "@/lib/domain/gamification";
@@ -70,5 +71,17 @@ export async function submitQuestAction(input: SubmitInput): Promise<SubmitActio
     if (err instanceof ForbiddenError) return { ok: false, error: "Brak dostępu do tej akcji." };
     console.error("[submitQuestAction]", err);
     return { ok: false, error: "Coś poszło nie tak po naszej stronie. Spróbuj za chwilę." };
+  }
+}
+
+// Zapis "odznaki pokazano". Bez revalidatePath: pop-in ma się domknąć bez przeładowania strony.
+// Serwis sam sprawdza, że id są zdobyte, więc podrobione id nic nie zapisze.
+export async function markBadgesSeenAction(ids: string[]): Promise<{ ok: boolean }> {
+  try {
+    await markBadgesSeen(getRepository(), await getSessionEmail(), Array.isArray(ids) ? ids.map(String) : []);
+    return { ok: true };
+  } catch (err) {
+    console.error("[markBadgesSeenAction]", err);
+    return { ok: false };
   }
 }
