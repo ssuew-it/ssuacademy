@@ -25,4 +25,4 @@ for (const d of declarations) bump(d.semester || "?", "deklaracje");
 console.log("Semestr -> wiersze z danymi osobowymi");
 for (const [sem, c] of [...bySem].sort()) console.log(`  ${sem}: zgłoszenia=${c.zgloszenia}, deklaracje=${c.deklaracje}`);
 console.log(`Zdarzenia (e-maile + punkty): ${events.length}, Log: ${log.length}`);
-console.log("Do usunięcia/anonimizacji po kadencji: Zgłoszenia, Oceny, Deklaracje, WynikiKompetencji, Zdarzenia, Log (kolumna email).");
+console.log("Do usunięcia/anonimizacji po kadencji: Zgłoszenia, Oceny, Deklaracje, WynikiKompetencji, Zdarzenia, Odznaki, Log (kolumna email).");
