@@ -10,9 +10,11 @@ const buttonClass = "btn";
 export function ParticipantDashboard({
   data,
   canReview = false,
+  isSuperadmin = false,
 }: {
   data: Dashboard;
   canReview?: boolean;
+  isSuperadmin?: boolean;
 }) {
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-5 px-4 pb-28 pt-6">
@@ -32,6 +34,14 @@ export function ParticipantDashboard({
           className="text-center text-sm font-semibold text-muted underline underline-offset-4"
         >
           Przejdź do oceniania
+        </Link>
+      )}
+      {isSuperadmin && (
+        <Link
+          href="/admin/progress"
+          className="text-center text-sm font-semibold text-muted underline underline-offset-4"
+        >
+          Postęp pilotażu
         </Link>
       )}
       </ParticipantShell>
@@ -70,6 +80,16 @@ function Quests({ data }: { data: Dashboard }) {
         Ukończone questy: {data.submitted} z {data.quests.length}
         {data.streak.alive ? "" : " · seria zaczyna się dziś"}
       </p>
+
+      {data.surveyOpen && (
+        <section className="card flex flex-col gap-3 p-5">
+          <h2 className="text-lg font-bold">Jak było?</h2>
+          <p className="text-sm text-muted">Trzy krótkie pytania o questy. Dostaniesz za nie 10 punktów.</p>
+          <Link href="/survey" className="btn">
+            Powiedz, co poprawić
+          </Link>
+        </section>
+      )}
 
       {next && (
         <Link

@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { Suspense } from "react";
 import { LoadingState } from "@/components/loading-state";
 import Link from "next/link";
@@ -5,6 +6,7 @@ import { redirect } from "next/navigation";
 import { QuestFlow } from "@/components/quest-flow";
 import { Mascot } from "@/components/mascot";
 import { ForbiddenError } from "@/lib/auth/authorize";
+import { draftKey } from "@/lib/draft";
 import { getRepository } from "@/lib/repo";
 import { getSessionEmail } from "@/lib/session";
 import { UserError, getQuest, type QuestView } from "@/lib/services/participant";
@@ -39,7 +41,9 @@ async function QuestContent({ params }: { params: Promise<{ id: string }> }) {
   if (quest.lock.state === "locked_cooldown")
     return <Blocked text="Na dziś wystarczy. Ten quest odblokuje się jutro." />;
   if (quest.lock.state !== "open") return <Blocked text="Ten quest odblokuje się po poprzednim." />;
-  return <QuestFlow quest={quest} />;
+  // Skrót zamiast e-maila: klucz szkicu zostaje w przeglądarce, także na wspólnym komputerze.
+  const owner = createHash("sha256").update(email.trim().toLowerCase()).digest("hex").slice(0, 16);
+  return <QuestFlow quest={quest} storageKey={draftKey(owner, quest.id)} />;
 }
 
 function Blocked({ text }: { text: string }) {

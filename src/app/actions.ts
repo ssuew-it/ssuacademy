@@ -15,6 +15,7 @@ import {
 import { markBadgesSeen } from "@/lib/services/badges";
 import { completeLesson, setupModuleTabs, type CompleteInput, type CompleteResult } from "@/lib/services/learn";
 import { saveDeclarations, type DeclarationsInput } from "@/lib/services/development";
+import { submitSurvey, type SurveyInput } from "@/lib/services/pilot";
 import { saveRatings, type RatingsInput } from "@/lib/services/review";
 import type { Pose } from "@/lib/domain/gamification";
 
@@ -52,6 +53,20 @@ export async function saveDeclarationsAction(input: DeclarationsInput): Promise<
     if (err instanceof UserError) return { ok: false, error: err.message };
     if (err instanceof ForbiddenError) return { ok: false, error: "Brak dostępu do tej akcji." };
     console.error("[saveDeclarationsAction]", err);
+    return { ok: false, error: "Coś poszło nie tak po naszej stronie. Spróbuj za chwilę." };
+  }
+}
+
+export type SurveyActionResult = { ok: true; pointsEarned: number } | { ok: false; error: string };
+
+export async function submitSurveyAction(input: SurveyInput): Promise<SurveyActionResult> {
+  try {
+    const res = await submitSurvey(getRepository(), await getSessionEmail(), input);
+    return { ok: true, pointsEarned: res.pointsEarned };
+  } catch (err) {
+    if (err instanceof UserError) return { ok: false, error: err.message };
+    if (err instanceof ForbiddenError) return { ok: false, error: "Brak dostępu do tej akcji." };
+    console.error("[submitSurveyAction]", err);
     return { ok: false, error: "Coś poszło nie tak po naszej stronie. Spróbuj za chwilę." };
   }
 }

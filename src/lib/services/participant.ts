@@ -53,6 +53,8 @@ export interface Dashboard {
   progress: number;
   guide: { pose: Pose; text: string };
   estimatedMinutes: number;
+  /** Wszystkie questy oddane, a ankieta jeszcze niewypełniona. */
+  surveyOpen: boolean;
 }
 
 const isTrue = (v: string) => ["true", "tak", "1"].includes(v.trim().toLowerCase());
@@ -107,7 +109,11 @@ export async function loadParticipantContext(repo: Repository, actor: Actor) {
       safeMeta(e.meta).clause === clauseVersion,
   );
 
-  return { quests, mySubmissions, myEvents, consented, semester, clauseVersion, ratedSubmissionIds };
+  const surveyDone = eventRows.some(
+    (e) => e.email.toLowerCase() === actor.email && e.type === "SURVEY" && safeMeta(e.meta).semester === semester,
+  );
+
+  return { quests, mySubmissions, myEvents, consented, surveyDone, semester, clauseVersion, ratedSubmissionIds };
 }
 
 function safeMeta(raw: string): Record<string, unknown> {
@@ -177,6 +183,7 @@ export async function getDashboard(
       cooldownActive,
     }),
     estimatedMinutes: quests.reduce((sum, q) => sum + q.minutes, 0),
+    surveyOpen: ctx.consented && quests.length > 0 && submitted === quests.length && !ctx.surveyDone,
   };
 }
 

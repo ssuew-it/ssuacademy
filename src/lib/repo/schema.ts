@@ -200,6 +200,18 @@ export const TABS = {
       shownAt: "pokazano_at",
     },
   },
+  // Ankieta po ostatnim queście. Celowo bez e-maila i godziny (tylko dzień).
+  feedback: {
+    sheet: "Ankieta",
+    columns: {
+      semester: "semestr",
+      committee: "komisja",
+      day: "dzień",
+      rating: "ocena",
+      timeFit: "czas",
+      comment: "co_zmienić",
+    },
+  },
   log: {
     sheet: "Log",
     columns: {

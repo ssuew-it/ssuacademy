@@ -71,3 +71,13 @@ describe("firstTryCount", () => {
     expect(firstTryCount(2, 9)).toBe(0);
   });
 });
+
+describe("szkice (includeInactive)", () => {
+  it("domyślnie nieaktywne są pomijane, a z includeInactive widoczne z flagą", () => {
+    const rows = [mod({ active: "FALSE" })];
+    expect(buildCatalog(rows, [les()], [step()]).modules).toEqual([]);
+    const c = buildCatalog(rows, [les({ active: "FALSE" })], [step()], { includeInactive: true });
+    expect(c.modules[0].active).toBe(false);
+    expect(c.modules[0].lessons[0].active).toBe(false);
+  });
+});

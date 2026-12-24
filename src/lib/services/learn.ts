@@ -29,7 +29,10 @@ import { UserError } from "./participant.ts";
  * Czyta trzy zakładki modułów raz i składa katalog. Zakładek może jeszcze nie być
  * (wdrożenie przed ich utworzeniem): wtedy trafiają do `missingTabs`, a katalog jest pusty.
  */
-export async function loadCatalogWithMissing(repo: Repository): Promise<{ catalog: Catalog; missingTabs: string[] }> {
+export async function loadCatalogWithMissing(
+  repo: Repository,
+  opts: { includeInactive?: boolean } = {},
+): Promise<{ catalog: Catalog; missingTabs: string[] }> {
   const missingTabs: string[] = [];
   const read = <T extends "modules" | "lessons" | "steps">(tab: T) =>
     repo.readAll(tab).catch((err) => {
@@ -38,11 +41,11 @@ export async function loadCatalogWithMissing(repo: Repository): Promise<{ catalo
       return [];
     });
   const [modules, lessons, steps] = await Promise.all([read("modules"), read("lessons"), read("steps")]);
-  return { catalog: buildCatalog(modules, lessons, steps), missingTabs };
+  return { catalog: buildCatalog(modules, lessons, steps, opts), missingTabs };
 }
 
-export async function loadCatalog(repo: Repository): Promise<Catalog> {
-  return (await loadCatalogWithMissing(repo)).catalog;
+export async function loadCatalog(repo: Repository, opts: { includeInactive?: boolean } = {}): Promise<Catalog> {
+  return (await loadCatalogWithMissing(repo, opts)).catalog;
 }
 
 function safeMeta(raw: string): Record<string, unknown> {
@@ -62,8 +65,12 @@ export interface LearnerState {
   myEvents: GameEvent[];
 }
 
-export async function loadLearnerState(repo: Repository, actor: Actor): Promise<LearnerState> {
-  const [catalog, eventRows] = await Promise.all([loadCatalog(repo), repo.readAll("events")]);
+export async function loadLearnerState(
+  repo: Repository,
+  actor: Actor,
+  opts: { includeInactive?: boolean } = {},
+): Promise<LearnerState> {
+  const [catalog, eventRows] = await Promise.all([loadCatalog(repo, opts), repo.readAll("events")]);
   const mine = eventRows.filter((e) => e.email.toLowerCase() === actor.email);
   const doneLessonIds = new Set<string>();
   const doneTimes: string[] = [];
@@ -199,7 +206,8 @@ export async function getLesson(
   now = new Date(),
 ): Promise<LessonView> {
   const actor = await authorize(repo, email, opts.preview ? { role: "superadmin" } : { role: "learner" }, `lesson:${lessonId}`);
-  const state = await loadLearnerState(repo, actor);
+  // Podgląd superadmina obejmuje też szkice (nieaktywne moduły i lekcje).
+  const state = await loadLearnerState(repo, actor, { includeInactive: !!opts.preview });
   const mod = state.catalog.modules.find((m) => m.lessons.some((l) => l.id === lessonId));
   const lesson = mod?.lessons.find((l) => l.id === lessonId);
   if (!mod || !lesson) throw new UserError("Nie znaleziono takiej lekcji.");
@@ -299,7 +307,7 @@ export async function getCatalogReport(
   email: string | null | undefined,
 ): Promise<{ catalog: Catalog; issues: Issue[]; missingTabs: string[] }> {
   await authorize(repo, email, { role: "superadmin" }, "admin:modules");
-  const { catalog, missingTabs } = await loadCatalogWithMissing(repo);
+  const { catalog, missingTabs } = await loadCatalogWithMissing(repo, { includeInactive: true });
   return { catalog, issues: catalog.issues, missingTabs };
 }
 

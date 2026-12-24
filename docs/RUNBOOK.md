@@ -10,7 +10,7 @@ Vercel (zespół `ssuew-it`, projekt `ssuew-academy`), Google Cloud (projekt `ss
 |---|---|---|
 | Kod | GitHub `ssuew-it/ssuacademy`, gałąź `main` | Każdy push na `main` wdraża się na Vercel |
 | Aplikacja | Vercel, projekt `ssuew-academy` (https://ssuew-academy.vercel.app) | Strony, Server Actions, cron przypomnień |
-| Dane | Arkusz Google (ID w `SPREADSHEET_ID`) | 14 zakładek, schemat w `src/lib/repo/schema.ts` |
+| Dane | Arkusz Google (ID w `SPREADSHEET_ID`) | 19 zakładek, schemat w `src/lib/repo/schema.ts` |
 | Dostęp do arkusza | Konto serwisowe `ssuacademy-sheets@ssuacademy.iam.gserviceaccount.com` | Na Vercel przez Workload Identity Federation (bez klucza) |
 | Logowanie | Klient OAuth w GCP (`AUTH_GOOGLE_ID/SECRET`) | Tylko `@samorzad.ue.wroc.pl` |
 | Maile | Apps Script `docs/mail-relay.gs` na koncie `kontakt@` | Przypomnienia wychodzą ze skrzynki instytucjonalnej |
@@ -83,7 +83,13 @@ Zasada ze SPEC: wyniki do końca kadencji, potem usunięcie lub anonimizacja.
 System nie kasuje danych sam (zakładki są tylko dopisywane). Po kadencji:
 1. `npm run retention` pokazuje, ile danych osobowych jest w którym semestrze.
 2. Zrób kopię arkusza (Plik → Utwórz kopię) i zachowaj ją tylko, jeśli IOD na to pozwala.
-3. W oryginale usuń wiersze starych semestrów z zakładek `Zgłoszenia`, `Oceny`, `Deklaracje`, `WynikiKompetencji`, `Zdarzenia`, `Log`. Anonimizacja: wyczyść kolumny z e-mailem i nazwiskiem.
+3. W oryginale usuń wiersze starych semestrów z zakładek `Zgłoszenia`, `Oceny`, `Deklaracje`, `WynikiKompetencji`, `Zdarzenia`, `Ankieta`, `Log`. Anonimizacja: wyczyść kolumny z e-mailem i nazwiskiem.
+
+## 5a. Pilotaż: postęp i ankieta
+
+- `/admin/progress` (tylko superadmin) pokazuje, ile osób w każdej Komisji oddało wszystkie aktywne questy, i wyniki ankiety. Nie pokazuje ocen.
+- Po ostatnim queście uczestnik widzi krótką ankietę. Odpowiedzi trafiają do zakładki `Ankieta`, którą aplikacja tworzy sama przy pierwszej odpowiedzi. Zakładka nie zawiera e-maili ani godzin. Komentarze mogą zawierać dane osobowe, więc przejrzyj je przy retencji (sekcja 6).
+- Niedokończone odpowiedzi na questy zapisują się tylko w przeglądarce uczestnika. Nie ma ich w arkuszu i nie widać ich na innym urządzeniu.
 
 ## 6a. Moduły nauki (dodawanie lekcji)
 
@@ -100,7 +106,7 @@ Treść modułów wpisuje superadmin w arkuszu. Po `npm run setup:sheet` istniej
 | PRAWDA_FAŁSZ | `treść` | PRAWDA lub FAŁSZ |
 | SCENARIUSZ | `treść`, `opcje` w formie `działanie::komentarz` | numer najlepszej opcji albo puste (każda opcja akceptowalna) |
 
-Sprawdzenie: `/admin/modules` (tylko superadmin) pokazuje błędy, ostrzeżenia i podgląd lekcji bez zapisu postępu. Lekcja z błędem jest ukryta przed uczestnikami. Zmiany widać po ok. 15 s (cache odczytów). Lekcje w module odblokowują się po kolei. Ukończenie pierwszy raz daje 15 punktów (zdarzenie `LESSON_DONE`), powtórki bez punktów. Serduszka to energia na nowe lekcje: zapas 3, jedno wraca co 8 godzin, pierwsze ukończenie lekcji zużywa jedno, błędy w pytaniach nic nie kosztują, powtórki są za darmo (stałe `MAX_HEARTS` i `HEART_REGEN_MS` w `src/lib/domain/hearts.ts`). Stan wynika ze zdarzeń `LESSON_DONE`, więc nie ma nowych zakładek. Matryca nie używa serduszek. Zakładki modułów mogą być puste: aplikacja działa bez nich.
+Szkic: moduł lub lekcja z `aktywny` = FALSE jest niewidoczny dla uczestników, ale superadmin widzi go i podgląda na `/admin/modules`. Gotowy szablon do wklejenia: `docs/szablon-modulu/`. Sprawdzenie: `/admin/modules` (tylko superadmin) pokazuje błędy, ostrzeżenia i podgląd lekcji bez zapisu postępu. Lekcja z błędem jest ukryta przed uczestnikami. Zmiany widać po ok. 15 s (cache odczytów). Lekcje w module odblokowują się po kolei. Ukończenie pierwszy raz daje 15 punktów (zdarzenie `LESSON_DONE`), powtórki bez punktów. Serduszka to energia na nowe lekcje: zapas 3, jedno wraca co 8 godzin, pierwsze ukończenie lekcji zużywa jedno, błędy w pytaniach nic nie kosztują, powtórki są za darmo (stałe `MAX_HEARTS` i `HEART_REGEN_MS` w `src/lib/domain/hearts.ts`). Stan wynika ze zdarzeń `LESSON_DONE`, więc nie ma nowych zakładek. Matryca nie używa serduszek. Zakładki modułów mogą być puste: aplikacja działa bez nich.
 
 ## 7. Co robić, gdy coś nie działa
 

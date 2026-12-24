@@ -24,6 +24,8 @@ export interface Lesson {
   title: string;
   minutes: number;
   steps: Step[];
+  /** false: szkic widoczny tylko w podglądzie superadmina. */
+  active: boolean;
   /** Liczba kroków z oceną (WYBÓR, PRAWDA_FAŁSZ, SCENARIUSZ z kluczem). */
   questions: number;
 }
@@ -33,6 +35,8 @@ export interface ModuleDef {
   title: string;
   description: string;
   order: number;
+  /** false: szkic widoczny tylko w podglądzie superadmina. */
+  active: boolean;
   lessons: Lesson[];
 }
 
@@ -142,7 +146,9 @@ export function buildCatalog(
   moduleRows: Row<"modules">[],
   lessonRows: Row<"lessons">[],
   stepRows: Row<"steps">[],
+  opts: { includeInactive?: boolean } = {},
 ): Catalog {
+  const all = !!opts.includeInactive;
   const issues: Issue[] = [];
   const err = (where: string, message: string) => issues.push({ level: "error", where, message });
   const warn = (where: string, message: string) => issues.push({ level: "warning", where, message });
@@ -162,8 +168,9 @@ export function buildCatalog(
       err(where, "brak tytułu");
       continue;
     }
-    if (!isTrue(m.active)) continue;
-    modules.set(m.id, { id: m.id, title: m.title.trim(), description: m.description.trim(), order: num(m.order, 999), lessons: [] });
+    const active = isTrue(m.active);
+    if (!active && !all) continue;
+    modules.set(m.id, { id: m.id, title: m.title.trim(), description: m.description.trim(), order: num(m.order, 999), active, lessons: [] });
   }
 
   const stepsByLesson = new Map<string, Row<"steps">[]>();
@@ -189,7 +196,8 @@ export function buildCatalog(
       continue;
     }
     seen.add(l.id);
-    if (!isTrue(l.active)) continue;
+    const lessonActive = isTrue(l.active);
+    if (!lessonActive && !all) continue;
     const mod = modules.get(l.moduleId);
     if (!mod) {
       err(where, `nieznany lub nieaktywny moduł "${l.moduleId}"`);
@@ -228,6 +236,7 @@ export function buildCatalog(
       title: l.title.trim(),
       minutes: num(l.minutes),
       steps,
+      active: lessonActive,
       questions: steps.filter(isQuestion).length,
     };
     if (!steps.some(isQuestion)) warn(where, "lekcja nie ma żadnego pytania");

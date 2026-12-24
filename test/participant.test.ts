@@ -37,10 +37,10 @@ const good = { questId: "P-A", confidence: 3, link: "https://canva.com/design/ab
 describe("dashboard uczestnika", () => {
   it("pokazuje tylko questy własnej Komisji i pierwszy jako otwarty", async () => {
     const d = await getDashboard(repo(), ALA, DAY1);
-    expect(d.quests.map((q) => q.id)).toEqual(["P-A", "P-B", "P-C", "P-D", "P-E"]);
+    expect(d.quests.map((q) => q.id)).toEqual(["P-A", "P-B", "P-D", "P-E"]);
     expect(d.quests[0].lock.state).toBe("open");
     expect(d.quests[1].lock.state).toBe("locked_order");
-    expect(d.estimatedMinutes).toBe(65);
+    expect(d.estimatedMinutes).toBe(40);
   });
   it("uczestnik HR nie widzi questów Promocji", async () => {
     const d = await getDashboard(repo(), HR_PERSON, DAY1);
@@ -106,7 +106,7 @@ describe("oddawanie questów", () => {
     const r = repo();
     await acceptConsent(r, ALA, DAY1);
     await expect(
-      submitQuest(r, ALA, { questId: "P-C", confidence: 2, text: "Za wcześnie na ten quest." }, DAY1),
+      submitQuest(r, ALA, { questId: "P-D", confidence: 2, text: "Za wcześnie na ten quest." }, DAY1),
     ).rejects.toThrow(/poprzednim/);
     await submitQuest(r, ALA, good, DAY1);
     await expect(submitQuest(r, ALA, good, DAY2)).rejects.toThrow(/już oddany/);

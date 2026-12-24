@@ -1,6 +1,7 @@
 // Dane startowe Komisji Promocji (PILOT) wg SPEC sekcja 11.1.
-// Treści oznaczone [PLACEHOLDER ...] muszą dostarczyć osoby merytoryczne,
-// agent niczego nie zgaduje (SPEC sekcja 0 pkt 2).
+// SZKIC treści do zatwierdzenia przez Alicję Rózik. Wydarzenia w poleceniach są
+// zmyślone na potrzeby ćwiczeń. [PLACEHOLDER ...] = fakt, który musi podać człowiek.
+// Akapity rozdziela pusta linia, bo tak dzieli je ekran questa.
 import type { Row } from "../repo/schema.ts";
 
 type Competency = Partial<Row<"competencies">>;
@@ -33,9 +34,9 @@ export const PROMOCJA_QUESTS: Quest[] = [
     order: "1",
     title: "Post",
     prompt:
-      "Zrób w Canvie grafikę na Instagram dla wydarzenia z briefu i dopisz copy (2–3 zdania) z wezwaniem do działania.\n\n[PLACEHOLDER — brief od Alicji Rózik: nazwa wydarzenia, data, miejsce, odbiorca, logo i kolory SSUEW]\n\nWklej link do grafiki (Canva, Dysk) i napisz copy.",
+      "Zrób w Canvie grafikę na Instagram (post 1080 × 1350 px) i napisz do niej tekst: 2–3 zdania z wezwaniem do działania i 3 hashtagi.\n\nBrief (wydarzenie zmyślone): „Planszówki po sesji”, wieczór gier dla studentów UEW. Czwartek, 18 lutego 2027, godz. 18:00, klub studencki na kampusie. Wstęp wolny, gry są na miejscu, można przyjść bez ekipy.\n\nOdbiorca: osoby z pierwszego roku, które nie znają jeszcze wielu ludzi na uczelni.\n\nCel posta: zapisy przez formularz, link jest w bio.\n\nLogo i kolory Samorządu: [PLACEHOLDER — link do materiałów identyfikacji SSUEW]\n\nWklej link do grafiki (Canva lub Dysk, z dostępem dla osób z linkiem), a tekst posta wpisz w polu odpowiedzi.",
     answerType: "LINK,TEKST",
-    minutes: "20",
+    minutes: "15",
     gradingMode: "RUBRYKA",
     competencyIds: "PR-04,PR-01,PR-03,PR-06",
     active: "TRUE",
@@ -46,7 +47,7 @@ export const PROMOCJA_QUESTS: Quest[] = [
     order: "2",
     title: "Redakcja",
     prompt:
-      "Napisz lead artykułu na stronę (3–4 zdania) i zaproponuj tytuł pod SEO z frazą kluczową.\n\n[PLACEHOLDER — temat artykułu od Alicji Rózik]",
+      "Napisz początek artykułu na stronę Samorządu: tytuł z frazą kluczową i lead (3–4 zdania).\n\nTemat (sytuacja zmyślona): Samorząd rusza z giełdą podręczników. Od 1 do 12 marca 2027 studenci UEW mogą oddać używane książki i kupić inne od osób ze starszych lat. Cenę ustala sprzedający, a Samorząd nie pobiera prowizji. Punkt działa w dni robocze w godz. 10:00–14:00.\n\nCzytelnik trafia na stronę z wyszukiwarki i chce szybko wiedzieć, czy to dla niego.\n\nW odpowiedzi podaj trzy rzeczy: frazę kluczową, którą wybierasz, tytuł (do ok. 60 znaków) i lead.",
     answerType: "TEKST",
     minutes: "10",
     gradingMode: "RUBRYKA",
@@ -54,27 +55,14 @@ export const PROMOCJA_QUESTS: Quest[] = [
     active: "TRUE",
   },
   {
-    id: "P-C",
-    committee: C,
-    order: "3",
-    title: "Materiał do druku",
-    prompt:
-      "Zaproponuj układ ulotki lub plakatu A3: opisz go słowami albo wklej link do szkicu. Uwzględnij wymagania druku.\n\n[PLACEHOLDER — wymagania druku od Alicji Rózik]",
-    answerType: "TEKST,LINK",
-    minutes: "15",
-    gradingMode: "RUBRYKA",
-    competencyIds: "PR-05,PR-06",
-    active: "TRUE",
-  },
-  {
     id: "P-D",
     committee: C,
-    order: "4",
+    order: "3",
     title: "Plan publikacji",
     prompt:
-      "Wydarzenie jest za 2 tygodnie. Zaplanuj tygodniowy plan publikacji na 3 kanały i uzasadnij wybór kanałów.\n\n[PLACEHOLDER — opis wydarzenia od Alicji Rózik]",
+      "Zaplanuj tydzień publikacji na 3 kanałach i uzasadnij, dlaczego wybierasz właśnie te.\n\nBrief (wydarzenie zmyślone): za 2 tygodnie odbędzie się „Wieczór z absolwentami UEW”, spotkanie o pierwszej pracy po studiach. 120 miejsc, obowiązują zapisy. Odbiorcy: studenci ostatnich lat licencjatu i magisterki. Na razie zapisało się 15 osób.\n\nMasz do dyspozycji jedną osobę od grafiki i ok. 5 godzin pracy zespołu w tym tygodniu. Budżetu na reklamę nie ma.\n\nZapisz 4–5 publikacji w punktach: dzień, kanał, co publikujesz, po co. Na końcu dodaj 2–3 zdania uzasadnienia i jedną liczbę, po której poznasz, że plan działa.",
     answerType: "TEKST",
-    minutes: "15",
+    minutes: "10",
     gradingMode: "RUBRYKA",
     competencyIds: "PR-12,PR-11",
     active: "TRUE",
@@ -82,15 +70,29 @@ export const PROMOCJA_QUESTS: Quest[] = [
   {
     id: "P-E",
     committee: C,
-    order: "5",
+    order: "4",
     title: "Ocena treści",
     prompt:
-      "Masz dwa posty o różnej jakości. Wybierz lepszy i uzasadnij swój wybór.\n\n[PLACEHOLDER — dwa posty do oceny od Alicji Rózik]",
+      "Oba posty zapowiadają to samo zmyślone wydarzenie. Wybierz lepszy i uzasadnij wybór w 2–4 zdaniach.\n\nPOST A: „Samorząd Studentów serdecznie zaprasza wszystkich zainteresowanych studentów na warsztaty z tworzenia CV, które odbędą się już niebawem. Podczas warsztatów poruszone zostaną liczne ciekawe zagadnienia. Liczba miejsc jest ograniczona. Zachęcamy do udziału! #samorząd #studenci #warsztaty #cv #praca #kariera #uczelnia #wrocław”\n\nPOST B: „Twoje CV ma jedną stronę. Rekruter też ma mało czasu. We wtorek, 16 marca, o 17:00 w sali 12 przejrzymy je razem i poprawimy na miejscu. Weź laptopa i swoje CV, nawet jeśli jest puste. 25 miejsc, zapisy w linku w bio. #UEW #CV”\n\nWskaż konkretne fragmenty, które działają albo przeszkadzają, i zaproponuj jedną poprawkę do posta, który wybierasz.",
     answerType: "WYBÓR,TEKST",
     options: "Post A|Post B",
     minutes: "5",
     gradingMode: "RUBRYKA",
     competencyIds: "PR-11,PR-01",
     active: "TRUE",
+  },
+  // Wyłączone na pilotaż, żeby całość zmieściła się w 40 minutach.
+  {
+    id: "P-C",
+    committee: C,
+    order: "5",
+    title: "Materiał do druku",
+    prompt:
+      "Zaprojektuj układ plakatu A3 na korytarz uczelni. Możesz opisać go słowami albo wkleić link do szkicu.\n\nBrief (wydarzenie zmyślone): „Dzień Kół Naukowych”, środa, 10 marca 2027, godz. 10:00–15:00, hol główny. Studenci poznają koła naukowe i mogą się od razu zapisać. Na plakacie ma być kod QR do listy kół.\n\nNapisz, co jest na górze, w środku i na dole, co widać z kilku metrów, a co dopiero z bliska, i gdzie stoi logo Samorządu.\n\nDopisz, jak przygotujesz plik do drukarni: format, spady, marginesy, kolory, rozdzielczość i typ pliku. Jeśli czegoś nie wiesz, napisz, kogo lub o co zapytasz.",
+    answerType: "TEKST,LINK",
+    minutes: "15",
+    gradingMode: "RUBRYKA",
+    competencyIds: "PR-05,PR-06",
+    active: "FALSE",
   },
 ];

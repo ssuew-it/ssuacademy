@@ -1,0 +1,5 @@
+# Grafiki i filmy maskotki nie wnosza wiedzy o kodzie
+design/
+public/
+src/app/*.png
+package-lock.json

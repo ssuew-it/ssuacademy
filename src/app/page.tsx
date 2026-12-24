@@ -74,7 +74,7 @@ async function HomeContent() {
       : [];
     return (
       <>
-        <ParticipantDashboard data={data} canReview={canReview} />
+        <ParticipantDashboard data={data} canReview={canReview} isSuperadmin={actor.isSuperadmin} />
         <BadgePopup unseen={unseen.map(({ id, name, hint, icon }) => ({ id, name, hint, icon }))} />
       </>
     );
@@ -95,7 +95,14 @@ async function HomeContent() {
         <Link href="/learn" className="btn-quiet">
           Moduły nauki
         </Link>
-        <p className="text-xs text-muted">Heatmapa Komisji pojawi się w Fazie 4.</p>
+        <Link href="/heatmap" className="btn-quiet">
+          Heatmapa Komisji
+        </Link>
+        {actor.isSuperadmin && (
+          <Link href="/admin/progress" className="btn-quiet">
+            Postęp pilotażu
+          </Link>
+        )}
         <SignOut />
       </Shell>
     );
