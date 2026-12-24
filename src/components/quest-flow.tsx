@@ -171,6 +171,15 @@ function QuestForm({ quest, storageKey, inBrowser }: { quest: QuestView; storage
                 {withLinks(p)}
               </p>
             ))}
+            {quest.scenario && (
+              <div className="flex flex-col gap-2 border-t border-line pt-3">
+                <h2 className="text-sm font-semibold text-muted">Materiał do zadania</h2>
+                <p className="whitespace-pre-line break-words">{withLinks(quest.scenario)}</p>
+                <p className="text-xs text-muted">
+                  Projekt jest prawdziwy, a szczegóły wymyśliliśmy na potrzeby zadania.
+                </p>
+              </div>
+            )}
           </section>
 
           {quest.parts.includes("WYBÓR") && (

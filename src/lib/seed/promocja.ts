@@ -1,6 +1,7 @@
 // Dane startowe Komisji Promocji (PILOT) wg SPEC sekcja 11.1.
-// SZKIC treści do zatwierdzenia przez Alicję Rózik. Wydarzenia w poleceniach są
-// zmyślone na potrzeby ćwiczeń. Zasady logo pochodzą z księgi znaku SSUEW.
+// SZKIC treści do zatwierdzenia przez Komisję. Konkretna sytuacja pochodzi ze scenariusza,
+// który aplikacja losuje z zakładki „Scenariusze”. Prawdziwej puli i rubryk nie trzymamy w repo,
+// bo jest publiczne. Poniżej są tylko scenariusze demo.
 // Akapity rozdziela pusta linia, bo tak dzieli je ekran questa.
 import type { Row } from "../repo/schema.ts";
 
@@ -34,7 +35,7 @@ export const PROMOCJA_QUESTS: Quest[] = [
     order: "1",
     title: "Post",
     prompt:
-      "Zrób w Canvie grafikę na Instagram (post 1080 × 1350 px) i napisz do niej tekst: 2–3 zdania z wezwaniem do działania i 3 hashtagi.\n\nBrief (wydarzenie zmyślone): „Planszówki po sesji”, wieczór gier dla studentów UEW. Czwartek, 18 lutego 2027, godz. 18:00, klub studencki na kampusie. Wstęp wolny, gry są na miejscu, można przyjść bez ekipy.\n\nOdbiorca: osoby z pierwszego roku, które nie znają jeszcze wielu ludzi na uczelni.\n\nCel posta: zapisy przez formularz, link jest w bio.\n\nLogo ma trzy dozwolone wersje: niebieską (#1477B5), białą i czarną. Skaluj je tylko proporcjonalnie i zostaw wokół wolne miejsce. Księga znaku: https://samorzad.ue.wroc.pl/dokumenty/system-identyfikacji-wizualnej.pdf\n\nWklej link do grafiki (Canva lub Dysk, z dostępem dla osób z linkiem), a tekst posta wpisz w polu odpowiedzi.",
+      "Dostajesz wiadomość od koordynatora projektu (znajdziesz ją pod poleceniem). Zrób z niej grafikę w Canvie (1080 × 1350 px) i tekst posta: 2–3 zdania z wezwaniem do działania. Dodaj hashtagi, jeśli pasują do kanału.\n\nPrzygotuj materiał tak, jakby miał dziś iść do publikacji, razem z identyfikacją wizualną. Księga znaku Samorządu: https://samorzad.ue.wroc.pl/dokumenty/system-identyfikacji-wizualnej.pdf\n\nNa końcu dopisz, o co dopytasz koordynatora przed publikacją.\n\nWklej link do grafiki (Canva lub Dysk, z dostępem dla osób z linkiem), a tekst posta i pytania wpisz w polu odpowiedzi.",
     answerType: "LINK,TEKST",
     minutes: "15",
     gradingMode: "RUBRYKA",
@@ -47,7 +48,7 @@ export const PROMOCJA_QUESTS: Quest[] = [
     order: "2",
     title: "Redakcja",
     prompt:
-      "Napisz początek artykułu na stronę Samorządu: tytuł z frazą kluczową i lead (3–4 zdania).\n\nTemat (sytuacja zmyślona): Samorząd rusza z giełdą podręczników. Od 1 do 12 marca 2027 studenci UEW mogą oddać używane książki i kupić inne od osób ze starszych lat. Cenę ustala sprzedający, a Samorząd nie pobiera prowizji. Punkt działa w dni robocze w godz. 10:00–14:00.\n\nCzytelnik trafia na stronę z wyszukiwarki i chce szybko wiedzieć, czy to dla niego.\n\nW odpowiedzi podaj trzy rzeczy: frazę kluczową, którą wybierasz, tytuł (do ok. 60 znaków) i lead.",
+      "Napisz początek artykułu na stronę Samorządu na podstawie wiadomości pod poleceniem.\n\nCzytelnik trafia na stronę z wyszukiwarki i chce szybko wiedzieć, czy to dla niego.\n\nPodaj trzy rzeczy: frazę, którą student wpisze w wyszukiwarkę, tytuł (do ok. 60 znaków) i lead (3–4 zdania).",
     answerType: "TEKST",
     minutes: "10",
     gradingMode: "RUBRYKA",
@@ -60,7 +61,7 @@ export const PROMOCJA_QUESTS: Quest[] = [
     order: "3",
     title: "Plan publikacji",
     prompt:
-      "Zaplanuj tydzień publikacji na 3 kanałach i uzasadnij, dlaczego wybierasz właśnie te.\n\nBrief (wydarzenie zmyślone): za 2 tygodnie odbędzie się „Wieczór z absolwentami UEW”, spotkanie o pierwszej pracy po studiach. 120 miejsc, obowiązują zapisy. Odbiorcy: studenci ostatnich lat licencjatu i magisterki. Na razie zapisało się 15 osób.\n\nMasz do dyspozycji jedną osobę od grafiki i ok. 5 godzin pracy zespołu w tym tygodniu. Budżetu na reklamę nie ma.\n\nZapisz 4–5 publikacji w punktach: dzień, kanał, co publikujesz, po co. Na końcu dodaj 2–3 zdania uzasadnienia i jedną liczbę, po której poznasz, że plan działa.",
+      "Zaplanuj najbliższy tydzień komunikacji projektu, który opisujemy pod poleceniem. Masz jedną osobę od grafiki, ok. 5 godzin pracy zespołu i zero budżetu.\n\nZapisz 4–5 publikacji w punktach: dzień, kanał, co i po co. Weź pod uwagę to, co się właśnie zmieniło.\n\nNa końcu podaj jedną liczbę, po której poznasz, że plan działa.",
     answerType: "TEKST",
     minutes: "10",
     gradingMode: "RUBRYKA",
@@ -73,7 +74,7 @@ export const PROMOCJA_QUESTS: Quest[] = [
     order: "4",
     title: "Ocena treści",
     prompt:
-      "Oba posty zapowiadają to samo zmyślone wydarzenie. Wybierz lepszy i uzasadnij wybór w 2–4 zdaniach.\n\nPOST A: „Samorząd Studentów serdecznie zaprasza wszystkich zainteresowanych studentów na warsztaty z tworzenia CV, które odbędą się już niebawem. Podczas warsztatów poruszone zostaną liczne ciekawe zagadnienia. Liczba miejsc jest ograniczona. Zachęcamy do udziału! #samorząd #studenci #warsztaty #cv #praca #kariera #uczelnia #wrocław”\n\nPOST B: „Twoje CV ma jedną stronę. Rekruter też ma mało czasu. We wtorek, 16 marca, o 17:00 w sali 12 przejrzymy je razem i poprawimy na miejscu. Weź laptopa i swoje CV, nawet jeśli jest puste. 25 miejsc, zapisy w linku w bio. #UEW #CV”\n\nWskaż konkretne fragmenty, które działają albo przeszkadzają, i zaproponuj jedną poprawkę do posta, który wybierasz.",
+      "Pod poleceniem są dwa posty i oba mają wady. Który puszczasz?\n\nUzasadnij wybór w 2–4 zdaniach, wskaż konkretne fragmenty i zaproponuj jedną poprawkę do wybranego posta.",
     answerType: "WYBÓR,TEKST",
     options: "Post A|Post B",
     minutes: "5",
@@ -94,5 +95,40 @@ export const PROMOCJA_QUESTS: Quest[] = [
     gradingMode: "RUBRYKA",
     competencyIds: "PR-05,PR-06",
     active: "FALSE",
+  },
+];
+
+export const DEMO_SCENARIOS: Partial<Row<"scenarios">>[] = [
+  {
+    id: "DEMO-A",
+    questId: "P-A",
+    project: "Planszówki po sesji (demo)",
+    message: "hej, w czwartek 18 lutego o 18:00 robimy planszówki dla studentów w klubie na kampusie. wstęp wolny, gry są na miejscu, można przyjść bez ekipy. zapisy przez formularz, link w bio",
+    reviewNote: "Tu oceniający widzi notatkę do wariantu.",
+    active: "TRUE",
+  },
+  {
+    id: "DEMO-B",
+    questId: "P-B",
+    project: "Giełda podręczników (demo)",
+    message: "od 1 do 12 marca można oddać używane książki i kupić inne od starszych lat. cenę ustala sprzedający, nie bierzemy prowizji. punkt działa w dni robocze 10:00–14:00",
+    reviewNote: "Tu oceniający widzi notatkę do wariantu.",
+    active: "TRUE",
+  },
+  {
+    id: "DEMO-D",
+    questId: "P-D",
+    project: "Wieczór z absolwentami (demo)",
+    message: "za 2 tygodnie spotkanie o pierwszej pracy po studiach. 120 miejsc, zapisanych 15.\n\nCo się zmieniło: jeden z gości przełożył przyjazd o godzinę.",
+    reviewNote: "Tu oceniający widzi notatkę do wariantu.",
+    active: "TRUE",
+  },
+  {
+    id: "DEMO-E",
+    questId: "P-E",
+    project: "Warsztaty CV (demo)",
+    message: "POST A: „Serdecznie zapraszamy na warsztaty z tworzenia CV, które odbędą się już niebawem. Liczba miejsc jest ograniczona!”\n\nPOST B: „Twoje CV ma jedną stronę. Rekruter też ma mało czasu. We wtorek, 16 marca, o 17:00 poprawimy je razem.”",
+    reviewNote: "Tu oceniający widzi notatkę do wariantu.",
+    active: "TRUE",
   },
 ];
