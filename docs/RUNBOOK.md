@@ -77,13 +77,18 @@ Test przekaźnika w dwóch krokach:
 
 ## 6. Retencja danych
 
-Zasada ze SPEC: wyniki do końca kadencji, potem usunięcie lub anonimizacja.
-[PLACEHOLDER — dokładny okres i tryb (usunięcie vs anonimizacja) do ustalenia z IOD UEW, iod@ue.wroc.pl]
+Zasada (decyzja z 2026-12-24): dane osobowe do końca kadencji, potem anonimizacja. IOD UEW (iod@ue.wroc.pl) zostawił okres do decyzji Samorządu i zaproponował anonimizację. Uczestnik widzi tę zasadę w klauzuli na ekranie startowym.
 
 System nie kasuje danych sam (zakładki są tylko dopisywane). Po kadencji:
 1. `npm run retention` pokazuje, ile danych osobowych jest w którym semestrze.
-2. Zrób kopię arkusza (Plik → Utwórz kopię) i zachowaj ją tylko, jeśli IOD na to pozwala.
-3. W oryginale usuń wiersze starych semestrów z zakładek `Zgłoszenia`, `Oceny`, `Deklaracje`, `WynikiKompetencji`, `Zdarzenia`, `Ankieta`, `Log`. Anonimizacja: wyczyść kolumny z e-mailem i nazwiskiem.
+2. Zrób roboczą kopię arkusza (Plik → Utwórz kopię) na wypadek pomyłki. Usuń ją po zakończeniu, bo zawiera pełne dane.
+3. W wierszach zakończonej kadencji wyczyść:
+   - `email` w zakładkach `Zgłoszenia`, `Deklaracje`, `WynikiKompetencji`, `Zdarzenia`, `Odznaki` i `Log` oraz `reviewer_email` w `Oceny`,
+   - `odpowiedź` w `Zgłoszenia` i `komentarz` w `Oceny`: tekst i linki do Canvy lub Dysku mogą wskazywać autora,
+   - `co_zmienić` w `Ankieta`, jeśli komentarz zdradza, kto go napisał.
+4. Z `Członkowie` usuń osoby, których nie ma już w Samorządzie.
+5. Zostają poziomy, kompetencje i semestry, czyli dane do porównań między rocznikami. W małej Komisji sam zestaw wyników może wskazywać osobę, więc porównuj sumy, a nie pojedyncze wiersze.
+6. Wyczyszczone dane zostają w historii wersji arkusza Google. Na koniec skopiuj wyczyszczone zakładki do nowego arkusza, podmień `SPREADSHEET_ID` i usuń stary plik.
 
 ## 5a. Pilotaż: postęp i ankieta
 
