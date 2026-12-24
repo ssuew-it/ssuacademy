@@ -10,7 +10,7 @@ Vercel (zespół `ssuew-it`, projekt `ssuew-academy`), Google Cloud (projekt `ss
 |---|---|---|
 | Kod | GitHub `ssuew-it/ssuacademy`, gałąź `main` | Każdy push na `main` wdraża się na Vercel |
 | Aplikacja | Vercel, projekt `ssuew-academy` (https://ssuew-academy.vercel.app) | Strony, Server Actions, cron przypomnień |
-| Dane | Arkusz Google (ID w `SPREADSHEET_ID`) | 19 zakładek, schemat w `src/lib/repo/schema.ts` |
+| Dane | Arkusz Google (ID w `SPREADSHEET_ID`) | 20 zakładek, schemat w `src/lib/repo/schema.ts` |
 | Dostęp do arkusza | Konto serwisowe `ssuacademy-sheets@ssuacademy.iam.gserviceaccount.com` | Na Vercel przez Workload Identity Federation (bez klucza) |
 | Logowanie | Klient OAuth w GCP (`AUTH_GOOGLE_ID/SECRET`) | Tylko `@samorzad.ue.wroc.pl` |
 | Maile | Apps Script `docs/mail-relay.gs` na koncie `kontakt@` | Przypomnienia wychodzą ze skrzynki instytucjonalnej |
@@ -37,7 +37,7 @@ Nigdy nie commituj `.env.local` ani kluczy.
 1. **GCP**: projekt `ssuacademy`, włączone API Google Sheets. Konto serwisowe dostaje dostęp *Edytujący* do arkusza (udostępnij arkusz na jego adres e-mail). Poza kontem serwisowym i `kontakt@` nikt nie ma dostępu do arkusza.
 2. **Workload Identity Federation** (IAM → Workload Identity Federation): utwórz pulę i dostawcę typu OIDC z URL wystawcy `https://oidc.vercel.com/ssuew-it` i dozwoloną publicznością `https://vercel.com/ssuew-it`. Mapowanie atrybutów: `google.subject = assertion.sub`. Na koncie serwisowym nadaj rolę *Workload Identity User* podmiotowi `principal://iam.googleapis.com/projects/<NR>/locations/global/workloadIdentityPools/<POOL>/subject/owner:ssuew-it:project:ssuew-academy:environment:production`.
 3. **OAuth**: APIs & Services → Credentials → klient typu Web. Dozwolone URI przekierowania: `https://<domena>/api/auth/callback/google` (i `http://localhost:3000/api/auth/callback/google` lokalnie).
-4. **Arkusz**: `npm run setup:sheet -- --superadmin adres@samorzad.ue.wroc.pl`, potem `npm run seed:sheet` (kompetencje, questy, rubryki Promocji). `setup:sheet` jest idempotentny: po aktualizacji aplikacji dodaje brakujące zakładki, np. `Odznaki` (etap 4a). Uruchom go przed wdrożeniem wersji z odznakami, inaczej strona główna i karta nie wczytają zakładki `Odznaki`.
+4. **Arkusz**: `npm run setup:sheet -- --superadmin adres@samorzad.ue.wroc.pl`, potem `npm run seed:sheet` (kompetencje i questy Promocji; rubryki i scenariusze wklej ręcznie, zob. `docs/tresci-promocja/README.md`). `setup:sheet` jest idempotentny: po aktualizacji aplikacji dodaje brakujące zakładki, np. `Odznaki` (etap 4a). Uruchom go przed wdrożeniem wersji z odznakami, inaczej strona główna i karta nie wczytają zakładki `Odznaki`.
 5. **Vercel**: zaimportuj repo, ustaw zmienne z sekcji 2, wdróż z `main`.
 6. **Członkowie**: uzupełnij zakładkę `Członkowie` (e-mail, imię, Komisja, rola, ścieżka, `aktywny=TRUE`).
 

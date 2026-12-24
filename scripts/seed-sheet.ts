@@ -5,11 +5,10 @@
 import { createSheetsClient, requireSpreadsheetId } from "../src/lib/repo/sheets-client.ts";
 import { SheetsRepository } from "../src/lib/repo/sheets-repository.ts";
 import { PROMOCJA_COMPETENCIES, PROMOCJA_QUESTS } from "../src/lib/seed/promocja.ts";
-import { PROMOCJA_RUBRICS } from "../src/lib/seed/rubrics.ts";
 
 const repo = new SheetsRepository(createSheetsClient(), requireSpreadsheetId());
 
-async function seed(tab: "competencies" | "quests" | "rubrics", rows: Record<string, string>[]) {
+async function seed(tab: "competencies" | "quests", rows: Record<string, string>[]) {
   const existing = await repo.readAll(tab);
   if (existing.length > 0) {
     console.log(`= ${tab}: już ${existing.length} wierszy, pomijam`);
@@ -21,4 +20,4 @@ async function seed(tab: "competencies" | "quests" | "rubrics", rows: Record<str
 
 await seed("competencies", PROMOCJA_COMPETENCIES as Record<string, string>[]);
 await seed("quests", PROMOCJA_QUESTS as Record<string, string>[]);
-await seed("rubrics", PROMOCJA_RUBRICS as Record<string, string>[]);
+console.log("Rubryki i scenariusze wklej ręcznie: docs/tresci-promocja/README.md");

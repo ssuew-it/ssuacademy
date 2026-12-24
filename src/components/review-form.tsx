@@ -61,6 +61,19 @@ export function ReviewForm({ submission }: { submission: ReviewSubmission }) {
         </div>
       </details>
 
+      {submission.scenario && (
+        <section className="card flex flex-col gap-3 p-4 text-sm leading-relaxed">
+          <h2 className="font-semibold">Wylosowany wariant: {submission.scenario.project}</h2>
+          <p className="whitespace-pre-line break-words text-muted">{submission.scenario.message}</p>
+          {submission.scenario.reviewNote && (
+            <p className="whitespace-pre-line break-words rounded-xl bg-accent/20 px-3 py-2">
+              <span className="font-semibold">Na co zwrócić uwagę: </span>
+              {submission.scenario.reviewNote}
+            </p>
+          )}
+        </section>
+      )}
+
       <section className="flex flex-col gap-3 card p-5">
         <h2 className="text-sm font-semibold uppercase tracking-wider text-muted">Odpowiedź</h2>
         {submission.answer.choice && (

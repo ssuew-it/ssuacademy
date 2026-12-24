@@ -1,3 +1,4 @@
+import { SCENARIO_EVENT } from "./scenarios.ts";
 import { z } from "zod";
 import { authorize, writeLog, type Actor } from "../auth/authorize.ts";
 import {
@@ -82,7 +83,9 @@ export async function loadLearnerState(
     if (!doneLessonIds.has(id)) doneTimes.push(e.at);
     doneLessonIds.add(id);
   }
-  const myEvents: GameEvent[] = mine.map((e) => ({ type: e.type, points: Number(e.points), at: e.at }));
+  const myEvents: GameEvent[] = mine
+    .filter((e) => e.type !== SCENARIO_EVENT)
+    .map((e) => ({ type: e.type, points: Number(e.points), at: e.at }));
   return { catalog, doneLessonIds, doneTimes, myEvents };
 }
 

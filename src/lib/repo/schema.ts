@@ -55,6 +55,18 @@ export const TABS = {
       active: "aktywny",
     },
   },
+  // Pula wariantów do losowania. Notatka jest tylko dla oceniających.
+  scenarios: {
+    sheet: "Scenariusze",
+    columns: {
+      id: "id",
+      questId: "quest_id",
+      project: "projekt",
+      message: "wiadomość",
+      reviewNote: "notatka_dla_oceniających",
+      active: "aktywny",
+    },
+  },
   rubrics: {
     sheet: "Rubryki",
     columns: {

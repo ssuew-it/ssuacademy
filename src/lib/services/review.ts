@@ -9,6 +9,7 @@ import {
 import type { Repository } from "../repo/repository.ts";
 import type { Row } from "../repo/schema.ts";
 import { UserError } from "./participant.ts";
+import { loadScenarios } from "./scenarios.ts";
 
 // Ocenianie (SPEC sekcja 4 i 9). Zasady:
 //  - reviewer widzi wyłącznie zgłoszenia swojej Komisji (superadmin: dowolnej),
@@ -135,11 +136,13 @@ export interface ReviewSubmission {
   code: string;
   committee: Committee;
   quest: { id: string; title: string; prompt: string };
+  /** Wylosowany wariant zadania z notatką dla oceniających; null, gdy quest nie ma puli. */
+  scenario: { project: string; message: string; reviewNote: string } | null;
   answer: { text?: string; link?: string; choice?: string };
   criteria: CriterionView[];
 }
 
-function parseAnswer(raw: string): ReviewSubmission["answer"] {
+function parseAnswer(raw: string): ReviewSubmission["answer"] & { scenarioId?: string } {
   try {
     const v = JSON.parse(raw || "{}");
     return typeof v === "object" && v ? v : {};
@@ -199,13 +202,18 @@ export async function getSubmissionForReview(
   if (ratedIds(data.ratings).has(submission.id)) {
     throw new UserError("To zgłoszenie jest już ocenione.");
   }
+  const { scenarioId, ...answer } = parseAnswer(submission.answer);
+  const scenario = scenarioId ? (await loadScenarios(repo)).find((s) => s.id === scenarioId) : undefined;
   return {
     id: submission.id,
     code: anonCode(submission.id),
     committee,
     quest: { id: quest.id, title: quest.title, prompt: quest.prompt },
     // Celowo bez e-maila, nazwiska i czasu oddania.
-    answer: parseAnswer(submission.answer),
+    answer,
+    scenario: scenario
+      ? { project: scenario.project, message: scenario.message, reviewNote: scenario.reviewNote }
+      : null,
     criteria: criteriaFor(data.rubrics, quest.id),
   };
 }

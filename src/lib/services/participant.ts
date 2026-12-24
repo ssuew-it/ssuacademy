@@ -15,6 +15,7 @@ import {
 import { dayKey } from "../domain/time.ts";
 import type { Repository } from "../repo/repository.ts";
 import type { Row } from "../repo/schema.ts";
+import { SCENARIO_EVENT, assignedScenario, ensureScenario, loadScenarios } from "./scenarios.ts";
 
 /** Błąd, którego komunikat wolno pokazać użytkownikowi. */
 export class UserError extends Error {
@@ -38,6 +39,8 @@ export interface QuestView {
   lock: QuestLock;
   /** Czy reviewer już ocenił to zgłoszenie. Treść oceny uczestnik zobaczy w karcie rozwoju (Faza 4). */
   reviewed: boolean;
+  /** Wylosowana wiadomość do zadania. Tylko w widoku otwartego questa, bez notatki dla oceniających. */
+  scenario?: string;
 }
 
 export interface Dashboard {
@@ -99,7 +102,8 @@ export async function loadParticipantContext(repo: Repository, actor: Actor) {
     }
   }
   const myEvents: GameEvent[] = eventRows
-    .filter((e) => e.email.toLowerCase() === actor.email)
+    // Losowanie scenariusza to nie aktywność: nie liczy się do serii.
+    .filter((e) => e.email.toLowerCase() === actor.email && e.type !== SCENARIO_EVENT)
     .map((e) => ({ type: e.type, points: Number(e.points), at: e.at }));
 
   const consented = eventRows.some(
@@ -113,7 +117,7 @@ export async function loadParticipantContext(repo: Repository, actor: Actor) {
     (e) => e.email.toLowerCase() === actor.email && e.type === "SURVEY" && safeMeta(e.meta).semester === semester,
   );
 
-  return { quests, mySubmissions, myEvents, consented, surveyDone, semester, clauseVersion, ratedSubmissionIds };
+  return { quests, mySubmissions, myEvents, consented, surveyDone, semester, clauseVersion, ratedSubmissionIds, eventRows };
 }
 
 function safeMeta(raw: string): Record<string, unknown> {
@@ -244,7 +248,10 @@ export async function getQuest(
     // Inna Komisja albo nieistniejący quest: nie zdradzamy różnicy.
     throw new UserError("Nie znaleziono takiego questa.");
   }
-  return quest;
+  if (!dash.consented || quest.lock.state !== "open") return quest;
+  const who = { email: email!.trim().toLowerCase(), questId, semester: dash.semester };
+  const scenario = await ensureScenario(repo, who, now);
+  return scenario ? { ...quest, scenario: scenario.message } : quest;
 }
 
 const submitSchema = z.object({
@@ -301,6 +308,10 @@ export async function submitQuest(
       answer.choice = data.choice;
     }
   }
+
+  const who = { email: actor.email, questId: quest.id, semester: ctx.semester };
+  const scenario = assignedScenario(await loadScenarios(repo), ctx.eventRows, who);
+  if (scenario) answer.scenarioId = scenario.id;
 
   const submissionId = crypto.randomUUID();
   const at = now.toISOString();
