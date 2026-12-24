@@ -1,6 +1,6 @@
 // Dane startowe Komisji Promocji (PILOT) wg SPEC sekcja 11.1.
 // SZKIC treści do zatwierdzenia przez Alicję Rózik. Wydarzenia w poleceniach są
-// zmyślone na potrzeby ćwiczeń. [PLACEHOLDER ...] = fakt, który musi podać człowiek.
+// zmyślone na potrzeby ćwiczeń. Zasady logo pochodzą z księgi znaku SSUEW.
 // Akapity rozdziela pusta linia, bo tak dzieli je ekran questa.
 import type { Row } from "../repo/schema.ts";
 
@@ -34,7 +34,7 @@ export const PROMOCJA_QUESTS: Quest[] = [
     order: "1",
     title: "Post",
     prompt:
-      "Zrób w Canvie grafikę na Instagram (post 1080 × 1350 px) i napisz do niej tekst: 2–3 zdania z wezwaniem do działania i 3 hashtagi.\n\nBrief (wydarzenie zmyślone): „Planszówki po sesji”, wieczór gier dla studentów UEW. Czwartek, 18 lutego 2027, godz. 18:00, klub studencki na kampusie. Wstęp wolny, gry są na miejscu, można przyjść bez ekipy.\n\nOdbiorca: osoby z pierwszego roku, które nie znają jeszcze wielu ludzi na uczelni.\n\nCel posta: zapisy przez formularz, link jest w bio.\n\nLogo i kolory Samorządu: [PLACEHOLDER — link do materiałów identyfikacji SSUEW]\n\nWklej link do grafiki (Canva lub Dysk, z dostępem dla osób z linkiem), a tekst posta wpisz w polu odpowiedzi.",
+      "Zrób w Canvie grafikę na Instagram (post 1080 × 1350 px) i napisz do niej tekst: 2–3 zdania z wezwaniem do działania i 3 hashtagi.\n\nBrief (wydarzenie zmyślone): „Planszówki po sesji”, wieczór gier dla studentów UEW. Czwartek, 18 lutego 2027, godz. 18:00, klub studencki na kampusie. Wstęp wolny, gry są na miejscu, można przyjść bez ekipy.\n\nOdbiorca: osoby z pierwszego roku, które nie znają jeszcze wielu ludzi na uczelni.\n\nCel posta: zapisy przez formularz, link jest w bio.\n\nLogo ma trzy dozwolone wersje: niebieską (#1477B5), białą i czarną. Skaluj je tylko proporcjonalnie i zostaw wokół wolne miejsce. Księga znaku: https://samorzad.ue.wroc.pl/dokumenty/system-identyfikacji-wizualnej.pdf\n\nWklej link do grafiki (Canva lub Dysk, z dostępem dla osób z linkiem), a tekst posta wpisz w polu odpowiedzi.",
     answerType: "LINK,TEKST",
     minutes: "15",
     gradingMode: "RUBRYKA",

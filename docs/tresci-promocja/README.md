@@ -6,7 +6,7 @@ Pięć zadań i rubryki do nich czekają na zatwierdzenie przez Alicję Rózik. 
 
 1. **Polecenia** (`Questy.tsv`): czy zadania brzmią jak praca, którą Komisja naprawdę robi. Można podmienić zmyślone wydarzenia na inne.
 2. **Rubryki** (`Rubryki.tsv`): czy opisy poziomów 1, 2 i 3 pozwalają ocenić pracę bez zgadywania. Opisy do P-A pochodzą ze specyfikacji, pozostałe to nowy szkic.
-3. **P-A**: wstawić link do logo i kolorów Samorządu w miejsce `[PLACEHOLDER — ...]`.
+3. **P-A**: czy zasady logo wystarczą. Pochodzą z księgi znaku na stronie Samorządu, a polecenie do niej linkuje.
 4. **P-C**: czy lista wymogów druku (format, spady, marginesy, kolory, rozdzielczość, typ pliku) zgadza się z wymaganiami drukarni, z której korzysta Samorząd.
 5. **Przykłady**: 1–2 opublikowane prace Samorządu do każdego zadania. Wpisuje się je w zakładce `Przykłady` (`quest_id`, `opis`, `link_lub_file_id`). Uczestnik zobaczy je po ocenie.
 
