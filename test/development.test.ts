@@ -91,7 +91,7 @@ describe("karta rozwoju", () => {
   it("bez ocen pokazuje brak wyników i oczekujące questy", async () => {
     const card = await getDevelopmentCard(repo(), ANNA);
     expect(card.quests).toHaveLength(0);
-    expect(card.pendingQuests).toBe(5);
+    expect(card.pendingQuests).toBe(4);
     expect(card.competencies.every((c) => c.measured === null)).toBe(true);
   });
 

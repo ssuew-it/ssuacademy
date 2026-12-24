@@ -45,3 +45,10 @@ next-env.d.ts
 
 # brainstorm mockups
 .superpowers/
+
+# graf wiedzy (odtwarzany lokalnie: graphify update .)
+graphify-out/
+
+# lokalne ustawienia Claude Code (ścieżki konkretnego komputera)
+.claude/settings.json
+.claude/settings.local.json

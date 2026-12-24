@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useTransition } from "react";
+import { useEffect, useState, useSyncExternalStore, useTransition } from "react";
 import { submitQuestAction } from "@/app/actions";
 import { CheckPanel } from "@/components/check-panel";
 import { Guide } from "@/components/guide";
 import { Mascot, type Pose } from "@/components/mascot";
+import { browserStorage, clearDraft, loadDraft, saveDraft } from "@/lib/draft";
 import type { QuestView } from "@/lib/services/participant";
 
 const CONFIDENCE = [
@@ -19,15 +20,31 @@ const CONFIDENCE = [
 const primary = "btn";
 const field = "field";
 
-export function QuestFlow({ quest }: { quest: QuestView }) {
-  const [step, setStep] = useState<"confidence" | "answer" | "done">("confidence");
-  const [confidence, setConfidence] = useState<number | null>(null);
-  const [text, setText] = useState("");
-  const [link, setLink] = useState("");
-  const [choice, setChoice] = useState("");
+const noSubscription = () => () => {};
+
+// Szkic leży w przeglądarce, więc serwer go nie zna. Po hydratacji montujemy formularz
+// od nowa (key), już z odczytanym szkicem.
+export function QuestFlow({ quest, storageKey }: { quest: QuestView; storageKey: string }) {
+  const inBrowser = useSyncExternalStore(noSubscription, () => true, () => false);
+  return <QuestForm key={inBrowser ? "browser" : "server"} quest={quest} storageKey={storageKey} inBrowser={inBrowser} />;
+}
+
+function QuestForm({ quest, storageKey, inBrowser }: { quest: QuestView; storageKey: string; inBrowser: boolean }) {
+  const [store] = useState(() => (inBrowser ? browserStorage() : null));
+  const [draft] = useState(() => (store ? loadDraft(store, storageKey) : null));
+  const [step, setStep] = useState<"confidence" | "answer" | "done">(draft?.started ? "answer" : "confidence");
+  const [confidence, setConfidence] = useState<number | null>(draft?.confidence ?? null);
+  const [text, setText] = useState(draft?.text ?? "");
+  const [link, setLink] = useState(draft?.link ?? "");
+  const [choice, setChoice] = useState(draft && quest.options.includes(draft.choice) ? draft.choice : "");
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<{ points: number; pose: Pose; text: string } | null>(null);
   const [pending, startTransition] = useTransition();
+
+  useEffect(() => {
+    if (step === "done" || confidence === null) return;
+    saveDraft(store, storageKey, { confidence, started: step === "answer", text, link, choice });
+  }, [store, storageKey, step, confidence, text, link, choice]);
 
   function submit() {
     if (confidence === null) return;
@@ -44,6 +61,7 @@ export function QuestFlow({ quest }: { quest: QuestView }) {
         setError(res.error);
         return;
       }
+      clearDraft(store, storageKey);
       setResult({ points: res.pointsEarned, pose: res.guide.pose, text: res.guide.text });
       setStep("done");
     });
@@ -191,6 +209,12 @@ export function QuestFlow({ quest }: { quest: QuestView }) {
                 onChange={(e) => setText(e.target.value)}
               />
             </label>
+          )}
+
+          {store && (
+            <p className="text-xs text-muted">
+              {draft?.started ? "Wczytaliśmy Twój szkic. " : ""}Szkic zapisuje się na tym urządzeniu, możesz wrócić później.
+            </p>
           )}
 
           {error && (

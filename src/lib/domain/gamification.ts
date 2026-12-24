@@ -16,6 +16,7 @@ export const EVENT_POINTS = {
   SUBMIT: 20, // oddanie questa
   DECLARATIONS: 10, // deklaracje doświadczenia (Faza 4)
   KNOWLEDGE: 10, // dopitka wiedzy (Faza 4)
+  SURVEY: 10, // ankieta po ostatnim queście, raz na semestr
   LESSON_DONE: 15, // pierwsze ukończenie lekcji modułu (powtórki bez punktów)
 } as const;
 

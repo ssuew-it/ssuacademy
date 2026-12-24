@@ -10,7 +10,7 @@ Vercel (zespół `ssuew-it`, projekt `ssuew-academy`), Google Cloud (projekt `ss
 |---|---|---|
 | Kod | GitHub `ssuew-it/ssuacademy`, gałąź `main` | Każdy push na `main` wdraża się na Vercel |
 | Aplikacja | Vercel, projekt `ssuew-academy` (https://ssuew-academy.vercel.app) | Strony, Server Actions, cron przypomnień |
-| Dane | Arkusz Google (ID w `SPREADSHEET_ID`) | 14 zakładek, schemat w `src/lib/repo/schema.ts` |
+| Dane | Arkusz Google (ID w `SPREADSHEET_ID`) | 19 zakładek, schemat w `src/lib/repo/schema.ts` |
 | Dostęp do arkusza | Konto serwisowe `ssuacademy-sheets@ssuacademy.iam.gserviceaccount.com` | Na Vercel przez Workload Identity Federation (bez klucza) |
 | Logowanie | Klient OAuth w GCP (`AUTH_GOOGLE_ID/SECRET`) | Tylko `@samorzad.ue.wroc.pl` |
 | Maile | Apps Script `docs/mail-relay.gs` na koncie `kontakt@` | Przypomnienia wychodzą ze skrzynki instytucjonalnej |
@@ -83,7 +83,13 @@ Zasada ze SPEC: wyniki do końca kadencji, potem usunięcie lub anonimizacja.
 System nie kasuje danych sam (zakładki są tylko dopisywane). Po kadencji:
 1. `npm run retention` pokazuje, ile danych osobowych jest w którym semestrze.
 2. Zrób kopię arkusza (Plik → Utwórz kopię) i zachowaj ją tylko, jeśli IOD na to pozwala.
-3. W oryginale usuń wiersze starych semestrów z zakładek `Zgłoszenia`, `Oceny`, `Deklaracje`, `WynikiKompetencji`, `Zdarzenia`, `Log`. Anonimizacja: wyczyść kolumny z e-mailem i nazwiskiem.
+3. W oryginale usuń wiersze starych semestrów z zakładek `Zgłoszenia`, `Oceny`, `Deklaracje`, `WynikiKompetencji`, `Zdarzenia`, `Ankieta`, `Log`. Anonimizacja: wyczyść kolumny z e-mailem i nazwiskiem.
+
+## 5a. Pilotaż: postęp i ankieta
+
+- `/admin/progress` (tylko superadmin) pokazuje, ile osób w każdej Komisji oddało wszystkie aktywne questy, i wyniki ankiety. Nie pokazuje ocen.
+- Po ostatnim queście uczestnik widzi krótką ankietę. Odpowiedzi trafiają do zakładki `Ankieta`, którą aplikacja tworzy sama przy pierwszej odpowiedzi. Zakładka nie zawiera e-maili ani godzin. Komentarze mogą zawierać dane osobowe, więc przejrzyj je przy retencji (sekcja 6).
+- Niedokończone odpowiedzi na questy zapisują się tylko w przeglądarce uczestnika. Nie ma ich w arkuszu i nie widać ich na innym urządzeniu.
 
 ## 6a. Moduły nauki (dodawanie lekcji)
 
