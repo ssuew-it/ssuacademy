@@ -102,7 +102,10 @@ export function guideLine(ctx: {
       text: "Cześć, jestem Nastukan! Kilka krótkich zadań i dostaniesz swoją kartę rozwoju. Bez stresu, to nie egzamin.",
     };
   }
-  if (total > 0 && submitted >= total) {
+  if (total === 0) {
+    return { pose: "spi", text: "Tu jeszcze nic nie ma, questy dopiero powstają. Zajrzyj za jakiś czas." };
+  }
+  if (submitted >= total) {
     return {
       pose: "swietuje",
       text: "Wszystkie questy zrobione! Jesteś legendą. Karta rozwoju zaraz będzie gotowa.",

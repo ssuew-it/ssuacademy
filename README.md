@@ -19,8 +19,8 @@ Pełna specyfikacja: `SPEC-matryca-kompetencji.md` (v0.1). Test następcy jest n
 
 ## Role
 
-- `uczestnik`: wiersz w `Członkowie` z rolą `UCZESTNIK`.
-- `reviewer`: Członek Zarządu (`REVIEWER`) lub zastępca (`ZASTEPCA_REVIEWERA`), tylko własna Komisja. Członek Zarządu nie jest uczestnikiem.
+- `uczestnik`: wiersz w `Członkowie` z rolą `UCZESTNIK`. Może należeć do kilku Komisji, wpisanych po przecinku.
+- `reviewer`: Członek Zarządu (`REVIEWER`) lub zastępca (`ZASTEPCA_REVIEWERA`), tylko główna (pierwsza wpisana) Komisja. Członek Zarządu nie jest uczestnikiem.
 - `superadmin`: lista w zakładce `Konfiguracja`.
 
 ## Uruchomienie lokalne

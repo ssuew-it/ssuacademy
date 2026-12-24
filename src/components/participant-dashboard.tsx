@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { acceptConsentAction } from "@/app/actions";
+import { CommitteeSwitch } from "@/components/committee-switch";
 import { Guide } from "@/components/guide";
 import { ParticipantShell } from "@/components/participant-shell";
 import { CLAUSE_POINTS } from "@/lib/content/clause";
+import { withCommittee } from "@/lib/content/committees";
 import { shellStatsOf, type Dashboard, type QuestView } from "@/lib/services/participant";
 
 const buttonClass = "btn";
@@ -76,16 +78,20 @@ function Quests({ data }: { data: Dashboard }) {
   const next = data.quests.find((q) => q.lock.state === "open");
   return (
     <>
-      <p className="text-sm font-semibold text-muted">
-        Ukończone questy: {data.submitted} z {data.quests.length}
-        {data.streak.alive ? "" : " · seria zaczyna się dziś"}
-      </p>
+      <CommitteeSwitch path="/" current={data.committee} tabs={data.committees} />
+
+      {data.quests.length > 0 && (
+        <p className="text-sm font-semibold text-muted">
+          Ukończone questy: {data.submitted} z {data.quests.length}
+          {data.streak.alive ? "" : " · seria zaczyna się dziś"}
+        </p>
+      )}
 
       {data.surveyOpen && (
         <section className="card flex flex-col gap-3 p-5">
           <h2 className="text-lg font-bold">Jak było?</h2>
           <p className="text-sm text-muted">Trzy krótkie pytania o questy. Dostaniesz za nie 10 punktów.</p>
-          <Link href="/survey" className="btn">
+          <Link href={withCommittee("/survey", data.committee)} className="btn">
             Powiedz, co poprawić
           </Link>
         </section>
@@ -115,10 +121,10 @@ function Quests({ data }: { data: Dashboard }) {
       </section>
 
       <nav aria-label="Twoje materiały" className="grid grid-cols-2 gap-3">
-        <Link href="/card" className="btn-quiet text-center text-sm">
+        <Link href={withCommittee("/card", data.committee)} className="btn-quiet text-center text-sm">
           Moja karta rozwoju
         </Link>
-        <Link href="/declarations" className="btn-quiet text-center text-sm">
+        <Link href={withCommittee("/declarations", data.committee)} className="btn-quiet text-center text-sm">
           Co już potrafię
         </Link>
       </nav>

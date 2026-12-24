@@ -43,7 +43,7 @@ async function compute(repo: Repository, email: string | null | undefined, now: 
     submitCount: ctx.myEvents.filter((e) => e.type === "SUBMIT").length,
     streak,
     ratedCount: [...ctx.mySubmissions.values()].filter((s) => ctx.ratedSubmissionIds.has(s.id)).length,
-    committeeComplete: ctx.quests.length > 0 && ctx.quests.every((q) => ctx.mySubmissions.has(q.id)),
+    committeeComplete: ctx.committees.some((c) => c.total > 0 && c.submitted === c.total),
     lessonsDone: learn.doneLessonIds.size,
     moduleComplete: learn.catalog.modules.some((m) => m.lessons.every((l) => learn.doneLessonIds.has(l.id))),
   };

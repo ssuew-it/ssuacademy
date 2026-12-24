@@ -6,6 +6,8 @@ import { submitQuestAction } from "@/app/actions";
 import { CheckPanel } from "@/components/check-panel";
 import { Guide } from "@/components/guide";
 import { Mascot, type Pose } from "@/components/mascot";
+import { QuestRecap } from "@/components/quest-recap";
+import { withCommittee } from "@/lib/content/committees";
 import { browserStorage, clearDraft, loadDraft, saveDraft } from "@/lib/draft";
 import type { QuestView } from "@/lib/services/participant";
 
@@ -51,7 +53,15 @@ function QuestForm({ quest, storageKey, inBrowser }: { quest: QuestView; storage
   const [link, setLink] = useState(draft?.link ?? "");
   const [choice, setChoice] = useState(draft && quest.options.includes(draft.choice) ? draft.choice : "");
   const [error, setError] = useState<string | null>(null);
-  const [result, setResult] = useState<{ points: number; pose: Pose; text: string } | null>(null);
+  const [result, setResult] = useState<{
+    points: number;
+    pose: Pose;
+    text: string;
+    streakDays: number;
+    submitted: number;
+    total: number;
+  } | null>(null);
+  const home = withCommittee("/", quest.committee);
   const [pending, startTransition] = useTransition();
 
   useEffect(() => {
@@ -75,7 +85,14 @@ function QuestForm({ quest, storageKey, inBrowser }: { quest: QuestView; storage
         return;
       }
       clearDraft(store, storageKey);
-      setResult({ points: res.pointsEarned, pose: res.guide.pose, text: res.guide.text });
+      setResult({
+        points: res.pointsEarned,
+        pose: res.guide.pose,
+        text: res.guide.text,
+        streakDays: res.streakDays,
+        submitted: res.submitted,
+        total: res.total,
+      });
       setStep("done");
     });
   }
@@ -87,13 +104,14 @@ function QuestForm({ quest, storageKey, inBrowser }: { quest: QuestView; storage
           <Confetti />
           <Mascot pose="swietuje" size={200} priority animated />
           <h2 className="text-3xl font-extrabold">Quest oddany!</h2>
+          <QuestRecap submitted={result.submitted} total={result.total} streakDays={result.streakDays} />
         </div>
         {/* Poza .pop-in: transformowany rodzic zmieniłby układ position: fixed. */}
         <CheckPanel
           points={result.points}
           awaitingReview={quest.gradingMode.toUpperCase() === "RUBRYKA"}
           guide={{ pose: result.pose, text: result.text }}
-          href="/"
+          href={home}
         />
       </>
     );
@@ -103,7 +121,7 @@ function QuestForm({ quest, storageKey, inBrowser }: { quest: QuestView; storage
     <div className="flex flex-col gap-5">
       <div className="flex flex-col gap-3">
         <div className="flex items-center gap-3">
-          <Link href="/" aria-label="Wróć do listy questów" className="grid h-10 w-10 place-items-center rounded-full text-xl text-muted hover:bg-brand-soft">
+          <Link href={home} aria-label="Wróć do listy questów" className="grid h-10 w-10 place-items-center rounded-full text-xl text-muted hover:bg-brand-soft">
             <span aria-hidden>✕</span>
           </Link>
           <div
@@ -162,6 +180,11 @@ function QuestForm({ quest, storageKey, inBrowser }: { quest: QuestView; storage
           <button className={primary} disabled={confidence === null} onClick={() => setStep("answer")}>
             Pokaż zadanie
           </button>
+          {quest.scenario && (
+            <p className="text-center text-sm text-muted">
+              Na następnym ekranie znajdziesz polecenie i wiadomość, z którą będziesz pracować.
+            </p>
+          )}
         </>
       ) : (
         <>
@@ -171,16 +194,19 @@ function QuestForm({ quest, storageKey, inBrowser }: { quest: QuestView; storage
                 {withLinks(p)}
               </p>
             ))}
-            {quest.scenario && (
-              <div className="flex flex-col gap-2 border-t border-line pt-3">
-                <h2 className="text-sm font-semibold text-muted">Materiał do zadania</h2>
-                <p className="whitespace-pre-line break-words">{withLinks(quest.scenario)}</p>
-                <p className="text-xs text-muted">
-                  Projekt jest prawdziwy, a szczegóły wymyśliliśmy na potrzeby zadania.
-                </p>
-              </div>
-            )}
           </section>
+
+          {quest.scenario && (
+            <section aria-labelledby="material" className="flex max-w-prose flex-col gap-2">
+              <h2 id="material" className="text-xl font-extrabold">
+                Materiał do zadania
+              </h2>
+              <p className="whitespace-pre-line break-words rounded-2xl rounded-tl-sm border-2 border-brand/25 bg-brand-soft p-5 leading-relaxed">
+                {withLinks(quest.scenario)}
+              </p>
+              <p className="text-xs text-muted">Szczegóły wymyśliliśmy na potrzeby zadania.</p>
+            </section>
+          )}
 
           {quest.parts.includes("WYBÓR") && (
             <fieldset className="flex flex-col gap-2.5">

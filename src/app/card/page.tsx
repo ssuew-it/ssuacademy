@@ -4,8 +4,10 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { BadgeShelf } from "@/components/badge-shelf";
 import { Guide } from "@/components/guide";
+import { CommitteeSwitch } from "@/components/committee-switch";
 import { ParticipantChrome, ParticipantShell } from "@/components/participant-shell";
 import { ForbiddenError } from "@/lib/auth/authorize";
+import { withCommittee } from "@/lib/content/committees";
 import { getRepository } from "@/lib/repo";
 import { getSessionEmail } from "@/lib/session";
 import { getBadges, type BadgeShelf as Shelf } from "@/lib/services/badges";
@@ -25,28 +27,31 @@ const GAP_TEXT: Record<string, string> = {
   CALIBRATED: "Twoja pewność dobrze pasuje do wyniku.",
 };
 
-export default function CardPage() {
+type Search = Promise<{ k?: string }>;
+
+export default function CardPage({ searchParams }: { searchParams: Search }) {
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-5 px-4 pb-28 pt-6">
       <ParticipantChrome />
       <Suspense fallback={<LoadingState text="Nastukan składa Twoją kartę…" />}>
-        <Content />
+        <Content searchParams={searchParams} />
       </Suspense>
     </main>
   );
 }
 
-async function Content() {
+async function Content({ searchParams }: { searchParams: Search }) {
   const email = await getSessionEmail();
   if (!email) redirect("/");
+  const { k } = await searchParams;
 
   let card: DevelopmentCard;
   let stats: Awaited<ReturnType<typeof getShellStats>>;
   let shelf: Shelf;
   try {
     [card, stats, shelf] = await Promise.all([
-      getDevelopmentCard(getRepository(), email),
-      getShellStats(getRepository(), email),
+      getDevelopmentCard(getRepository(), email, k),
+      getShellStats(getRepository(), email, new Date(), k),
       getBadges(getRepository(), email),
     ]);
   } catch (err) {
@@ -64,7 +69,7 @@ async function Content() {
   return (
     <ParticipantShell stats={stats} chrome={false}>
       <header>
-        <Link href="/" className="text-sm text-muted underline underline-offset-4">
+        <Link href={withCommittee("/", stats.committee ?? "")} className="text-sm text-muted underline underline-offset-4">
           Strona główna
         </Link>
         <h1 className="mt-2 text-3xl font-extrabold tracking-tight">Twoja karta rozwoju</h1>
@@ -73,6 +78,8 @@ async function Content() {
           tylko Ty, Twój Członek Zarządu i administrator.
         </p>
       </header>
+
+      <CommitteeSwitch path="/card" current={stats.committee ?? ""} tabs={stats.committees ?? []} />
 
       <Guide
         animated
@@ -133,7 +140,7 @@ async function Content() {
           {waiting.some((c) => c.method.toUpperCase() === "DEKLARACJA") && (
             <>
               {" "}
-              <Link href="/declarations" className="font-semibold underline underline-offset-4">
+              <Link href={withCommittee("/declarations", stats.committee ?? "")} className="font-semibold underline underline-offset-4">
                 Uzupełnij deklaracje
               </Link>
             </>

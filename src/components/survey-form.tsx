@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState, useTransition } from "react";
 import { submitSurveyAction } from "@/app/actions";
 import { Mascot } from "@/components/mascot";
+import { withCommittee } from "@/lib/content/committees";
 import type { TimeFit } from "@/lib/services/pilot";
 
 const RATINGS = [
@@ -19,7 +20,7 @@ const TIMES: { value: TimeFit; label: string }[] = [
   { value: "ZA DUŻO", label: "Za dużo" },
 ];
 
-export function SurveyForm() {
+export function SurveyForm({ committee }: { committee?: string }) {
   const [rating, setRating] = useState<number | null>(null);
   const [timeFit, setTimeFit] = useState<TimeFit | null>(null);
   const [comment, setComment] = useState("");
@@ -31,7 +32,7 @@ export function SurveyForm() {
     if (rating === null || timeFit === null) return;
     setError(null);
     startTransition(async () => {
-      const res = await submitSurveyAction({ rating, timeFit, comment });
+      const res = await submitSurveyAction({ rating, timeFit, comment }, committee);
       if (res.ok) setEarned(res.pointsEarned);
       else setError(res.error);
     });
@@ -43,7 +44,7 @@ export function SurveyForm() {
         <Mascot pose="swietuje" size={160} animated />
         <h2 className="text-lg font-bold">Dzięki!</h2>
         <p className="text-sm text-muted">{earned > 0 ? `+${earned} punktów. ` : ""}Twoje uwagi trafią do kolejnej wersji.</p>
-        <Link href="/" className="btn">
+        <Link href={withCommittee("/", committee ?? "")} className="btn">
           Wróć na stronę główną
         </Link>
       </div>

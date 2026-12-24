@@ -85,6 +85,12 @@ describe("maskotka: ton i pozy", () => {
       guideLine({ consented: true, submitted: 1, total: 5, streak, cooldownActive: true }).pose,
     ).toBe("spi");
   });
+  it("w Komisji bez questów nie zaprasza do pierwszego questa", () => {
+    const g = guideLine({ consented: true, submitted: 0, total: 0, streak, cooldownActive: false });
+    expect(g.pose).toBe("spi");
+    expect(g.text).not.toContain("pierwszego questa");
+  });
+
   it("po uratowaniu serii zamrożeniem mówi o tym spokojnie", () => {
     const frozen = { ...streak, current: 8, alive: true, freezeUsed: true, longest: 8 };
     const g = guideLine({ consented: true, submitted: 1, total: 5, streak: frozen, cooldownActive: false });
