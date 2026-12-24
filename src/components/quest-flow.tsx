@@ -20,6 +20,19 @@ const CONFIDENCE = [
 const primary = "btn";
 const field = "field";
 
+// Adresy w poleceniu jako klikalne linki. Nowa karta, żeby nie wychodzić z questa.
+function withLinks(text: string) {
+  return text.split(/(https?:\/\/\S+)/).map((part, i) =>
+    i % 2 === 1 ? (
+      <a key={i} href={part} target="_blank" rel="noreferrer" className="break-all font-semibold underline underline-offset-4">
+        {part}
+      </a>
+    ) : (
+      part
+    ),
+  );
+}
+
 const noSubscription = () => () => {};
 
 // Szkic leży w przeglądarce, więc serwer go nie zna. Po hydratacji montujemy formularz
@@ -154,7 +167,9 @@ function QuestForm({ quest, storageKey, inBrowser }: { quest: QuestView; storage
         <>
           <section className="card flex max-w-prose flex-col gap-3 p-5 text-base leading-relaxed">
             {quest.prompt.split("\n\n").map((p, i) => (
-              <p key={i}>{p}</p>
+              <p key={i} className="break-words">
+                {withLinks(p)}
+              </p>
             ))}
           </section>
 
