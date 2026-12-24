@@ -59,9 +59,9 @@ export async function saveDeclarationsAction(input: DeclarationsInput): Promise<
 
 export type SurveyActionResult = { ok: true; pointsEarned: number } | { ok: false; error: string };
 
-export async function submitSurveyAction(input: SurveyInput): Promise<SurveyActionResult> {
+export async function submitSurveyAction(input: SurveyInput, committee?: string): Promise<SurveyActionResult> {
   try {
-    const res = await submitSurvey(getRepository(), await getSessionEmail(), input);
+    const res = await submitSurvey(getRepository(), await getSessionEmail(), input, new Date(), committee);
     return { ok: true, pointsEarned: res.pointsEarned };
   } catch (err) {
     if (err instanceof UserError) return { ok: false, error: err.message };
@@ -72,7 +72,14 @@ export async function submitSurveyAction(input: SurveyInput): Promise<SurveyActi
 }
 
 export type SubmitActionResult =
-  | { ok: true; pointsEarned: number; guide: { pose: Pose; text: string } }
+  | {
+      ok: true;
+      pointsEarned: number;
+      guide: { pose: Pose; text: string };
+      streakDays: number;
+      submitted: number;
+      total: number;
+    }
   | { ok: false; error: string };
 
 // Server Action jest publicznym endpointem, więc cała autoryzacja siedzi w
@@ -83,7 +90,8 @@ export async function submitQuestAction(input: SubmitInput): Promise<SubmitActio
     // Celowo BEZ revalidatePath: odświeżenie strony questa podmieniłoby ekran
     // "Quest oddany!" na komunikat blokady. Strony są dynamiczne (nie cache'owane),
     // więc lista questów i tak pobierze świeży stan po powrocie.
-    return { ok: true, pointsEarned: res.pointsEarned, guide: res.guide };
+    const { pointsEarned, guide, streakDays, submitted, total } = res;
+    return { ok: true, pointsEarned, guide, streakDays, submitted, total };
   } catch (err) {
     if (err instanceof UserError) return { ok: false, error: err.message };
     if (err instanceof ForbiddenError) return { ok: false, error: "Brak dostępu do tej akcji." };

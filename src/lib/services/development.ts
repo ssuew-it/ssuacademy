@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { authorize, type Committee } from "../auth/authorize.ts";
+import { authorize, committeesOf, type Committee } from "../auth/authorize.ts";
 import {
   EXPERIENCE_LEVELS,
   MIN_GROUP_SIZE,
@@ -14,7 +14,7 @@ import {
 import { EVENT_POINTS } from "../domain/gamification.ts";
 import type { Repository } from "../repo/repository.ts";
 import type { Row } from "../repo/schema.ts";
-import { UserError } from "./participant.ts";
+import { UserError, pickCommittee } from "./participant.ts";
 import { criteriaFor, resolveReviewScope, weightedAverage } from "./review.ts";
 
 // Faza 4 (SPEC sekcja 5, 6 i 10): karta rozwoju uczestnika, deklaracje doświadczenia
@@ -145,11 +145,12 @@ export interface DevelopmentCard {
 export async function getDevelopmentCard(
   repo: Repository,
   email: string | null | undefined,
+  committeeParam?: string,
 ): Promise<DevelopmentCard> {
   // Karta jest zawsze własna: uczestnik widzi wyłącznie swoje dane (bez parametru e-mail).
   const actor = await authorize(repo, email, { role: "participant" }, "card");
   const data = await load(repo);
-  const committee = actor.member?.committee.toUpperCase() ?? "";
+  const committee = pickCommittee(actor, committeeParam);
   const outcomes = outcomesFor(data, actor.email);
   const declared = latestDeclarations(data, actor.email);
 
@@ -236,10 +237,11 @@ export interface DeclarationItem {
 export async function getDeclarations(
   repo: Repository,
   email: string | null | undefined,
+  committeeParam?: string,
 ): Promise<{ items: DeclarationItem[]; done: boolean }> {
   const actor = await authorize(repo, email, { role: "participant" }, "declarations");
   const data = await load(repo);
-  const committee = actor.member?.committee.toUpperCase() ?? "";
+  const committee = pickCommittee(actor, committeeParam);
   const current = latestDeclarations(data, actor.email);
   const items = data.competencies
     .filter((c) => c.committee.toUpperCase() === committee && c.method.toUpperCase() === "DEKLARACJA")
@@ -281,7 +283,9 @@ export async function saveDeclarations(
   if (!parsed.success) throw new UserError("Wybierz poziom doświadczenia przy każdej pozycji.");
 
   const data = await load(repo);
-  const committee = actor.member?.committee.toUpperCase() ?? "";
+  // Komisję wyznacza pierwsza pozycja, a dostęp do niej sprawdza pickCommittee.
+  const first = parsed.data.items[0].competencyId;
+  const committee = pickCommittee(actor, data.competencies.find((c) => c.id === first)?.committee);
   const allowed = new Set(
     data.competencies
       .filter((c) => c.committee.toUpperCase() === committee && c.method.toUpperCase() === "DEKLARACJA")
@@ -356,7 +360,7 @@ export async function getHeatmap(
   const data = await load(repo);
   const people = data.members.filter(
     (m) =>
-      m.committee.toUpperCase() === committee &&
+      committeesOf(m.committee).includes(committee) &&
       isTrue(m.active) &&
       m.roles.toUpperCase().split(/[,;\s]+/).includes("UCZESTNIK"),
   );

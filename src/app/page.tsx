@@ -14,12 +14,14 @@ import { getDashboard } from "@/lib/services/participant";
 
 // Strona zależy od sesji, więc cała treść dynamiczna siedzi w <Suspense>
 // (wymóg cacheComponents w tej wersji Next.js).
-export default function Home() {
+type Search = Promise<{ k?: string }>;
+
+export default function Home({ searchParams }: { searchParams: Search }) {
   return (
     <Suspense
       fallback={<LoadingState text="Nastukan się rozgląda…" withSky />}
     >
-      <HomeContent />
+      <HomeContent searchParams={searchParams} />
     </Suspense>
   );
 }
@@ -44,7 +46,7 @@ function Shell({
 
 const buttonClass = "btn";
 
-async function HomeContent() {
+async function HomeContent({ searchParams }: { searchParams: Search }) {
   const email = await getSessionEmail();
 
   if (!email) {
@@ -66,7 +68,8 @@ async function HomeContent() {
   const actor = await loadActor(repo, email);
 
   if (actor.isParticipant) {
-    const data = await getDashboard(repo, email);
+    const { k } = await searchParams;
+    const data = await getDashboard(repo, email, new Date(), k);
     const canReview = actor.isSuperadmin || actor.reviewerOf.length > 0;
     // Pop-in odznak tylko po zgodzie (przed nią ekran startowy ma być spokojny).
     const unseen = data.consented

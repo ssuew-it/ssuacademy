@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { COMMITTEES, authorize } from "../auth/authorize.ts";
+import { COMMITTEES, authorize, committeesOf } from "../auth/authorize.ts";
 import { EVENT_POINTS } from "../domain/gamification.ts";
 import { dayKey } from "../domain/time.ts";
 import type { Repository } from "../repo/repository.ts";
@@ -21,9 +21,13 @@ export type SurveyInput = z.input<typeof surveySchema>;
 
 export type SurveyState = "locked" | "open" | "done";
 
-export async function getSurveyState(repo: Repository, email: string | null | undefined): Promise<SurveyState> {
+export async function getSurveyState(
+  repo: Repository,
+  email: string | null | undefined,
+  committee?: string,
+): Promise<SurveyState> {
   const actor = await authorize(repo, email, { role: "participant" }, "survey");
-  const ctx = await loadParticipantContext(repo, actor);
+  const ctx = await loadParticipantContext(repo, actor, { committee });
   if (ctx.surveyDone) return "done";
   const all = ctx.quests.length > 0 && ctx.quests.every((q) => ctx.mySubmissions.has(q.id));
   return ctx.consented && all ? "open" : "locked";
@@ -34,22 +38,23 @@ export async function submitSurvey(
   email: string | null | undefined,
   input: SurveyInput,
   now = new Date(),
+  committeeParam?: string,
 ): Promise<{ pointsEarned: number }> {
   const actor = await authorize(repo, email, { role: "participant" }, "survey:submit");
   const parsed = surveySchema.safeParse(input);
   if (!parsed.success) throw new UserError("Zaznacz odpowiedź w obu pytaniach.");
 
-  const state = await getSurveyState(repo, email);
+  const state = await getSurveyState(repo, email, committeeParam);
   if (state === "done") return { pointsEarned: 0 };
   if (state === "locked") throw new UserError("Ankieta otworzy się po ostatnim queście.");
-  const { semester } = await loadParticipantContext(repo, actor);
+  const { semester, committee } = await loadParticipantContext(repo, actor, { committee: committeeParam });
 
   // Zakładka powstaje sama przy pierwszej ankiecie, bez ręcznego kroku w arkuszu.
   await repo.ensureTabs(["feedback"]);
   // Celowo bez e-maila i bez godziny: ma być szczerze.
   await repo.append("feedback", {
     semester,
-    committee: actor.member?.committee.toUpperCase() ?? "",
+    committee,
     day: dayKey(now),
     rating: String(parsed.data.rating),
     timeFit: parsed.data.timeFit,
@@ -61,7 +66,7 @@ export async function submitSurvey(
     type: "SURVEY",
     points: String(EVENT_POINTS.SURVEY),
     at: now.toISOString(),
-    meta: JSON.stringify({ semester }),
+    meta: JSON.stringify({ semester, committee }),
   });
   return { pointsEarned: EVENT_POINTS.SURVEY };
 }
@@ -116,7 +121,7 @@ export async function getPilotProgress(repo: Repository, email: string | null | 
       .filter(
         (m) =>
           isTrue(m.active) &&
-          m.committee.trim().toUpperCase() === committee &&
+          committeesOf(m.committee).includes(committee) &&
           m.roles.toUpperCase().split(/[,;\s]+/).includes("UCZESTNIK"),
       )
       .map((m) => {

@@ -214,6 +214,24 @@ body {
     opacity: 0;
   }
 }
+/* Karty podsumowania po queście: wjeżdżają jedna po drugiej. */
+@keyframes recap-in {
+  0% {
+    opacity: 0;
+    transform: translateY(28px) scale(0.9);
+  }
+  65% {
+    opacity: 1;
+    transform: translateY(-4px) scale(1.03);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+.recap-in {
+  animation: recap-in 460ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
 .pop-in {
   animation: pop-in 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
@@ -395,6 +413,7 @@ body {
   .mascot-tap,
   .mascot-hop,
   .mascot-fade-in,
+  .recap-in,
   .pop-in,
   .slide-up,
   .pulse-ring,

@@ -39,13 +39,22 @@ export interface QuestView {
   lock: QuestLock;
   /** Czy reviewer już ocenił to zgłoszenie. Treść oceny uczestnik zobaczy w karcie rozwoju (Faza 4). */
   reviewed: boolean;
+  committee: string;
   /** Wylosowana wiadomość do zadania. Tylko w widoku otwartego questa, bez notatki dla oceniających. */
   scenario?: string;
+}
+
+export interface CommitteeTab {
+  id: string;
+  submitted: number;
+  total: number;
 }
 
 export interface Dashboard {
   fullName: string;
   committee: string;
+  /** Wszystkie Komisje osoby, od głównej, z postępem w każdej. */
+  committees: CommitteeTab[];
   semester: string;
   clauseVersion: string;
   consented: boolean;
@@ -78,7 +87,18 @@ function currentConfig(config: Row<"config">[]) {
   };
 }
 
-export async function loadParticipantContext(repo: Repository, actor: Actor) {
+/** Komisja z adresu, jeśli osoba w niej jest; w przeciwnym razie główna. */
+export function pickCommittee(actor: Actor, requested?: string): string {
+  const wanted = requested?.trim().toUpperCase();
+  return actor.committees.find((c) => c === wanted) ?? actor.committees[0] ?? "";
+}
+
+/** `questId` wybiera Komisję, do której należy quest (o ile osoba w niej jest). */
+export async function loadParticipantContext(
+  repo: Repository,
+  actor: Actor,
+  pick: { committee?: string; questId?: string } = {},
+) {
   const [questRows, submissionRows, eventRows, config, ratingRows] = await Promise.all([
     repo.readAll("quests"),
     repo.readAll("submissions"),
@@ -88,11 +108,14 @@ export async function loadParticipantContext(repo: Repository, actor: Actor) {
   ]);
   const ratedSubmissionIds = new Set(ratingRows.map((r) => r.submissionId));
   const { semester, clauseVersion } = currentConfig(config);
-  const committee = actor.member?.committee.toUpperCase() ?? "";
+  const ofQuest = pick.questId ? questRows.find((q) => q.id === pick.questId)?.committee : undefined;
+  const committee = pickCommittee(actor, ofQuest ?? pick.committee);
 
-  const quests = questRows
-    .filter((q) => q.committee.toUpperCase() === committee && isTrue(q.active))
-    .sort((a, b) => Number(a.order) - Number(b.order));
+  const questsOf = (c: string) =>
+    questRows
+      .filter((q) => q.committee.trim().toUpperCase() === c && isTrue(q.active))
+      .sort((a, b) => Number(a.order) - Number(b.order));
+  const quests = questsOf(committee);
 
   // Dedup: przy append-only wygrywa najwcześniejsze zgłoszenie danego questa.
   const mySubmissions = new Map<string, Row<"submissions">>();
@@ -113,11 +136,24 @@ export async function loadParticipantContext(repo: Repository, actor: Actor) {
       safeMeta(e.meta).clause === clauseVersion,
   );
 
-  const surveyDone = eventRows.some(
-    (e) => e.email.toLowerCase() === actor.email && e.type === "SURVEY" && safeMeta(e.meta).semester === semester,
+  const surveyDone = eventRows.some((e) => {
+    if (e.email.toLowerCase() !== actor.email || e.type !== "SURVEY") return false;
+    const meta = safeMeta(e.meta);
+    // Starsze wpisy nie mają Komisji: dotyczą głównej.
+    return meta.semester === semester && (meta.committee ?? actor.committees[0] ?? "") === committee;
+  });
+
+  const committees: CommitteeTab[] = actor.committees.map((id) => {
+    const own = questsOf(id);
+    return { id, total: own.length, submitted: own.filter((q) => mySubmissions.has(q.id)).length };
+  });
+  // Limit jednego questa dziennie liczymy osobno w każdej Komisji.
+  const inCommittee = new Set(questRows.filter((q) => q.committee.trim().toUpperCase() === committee).map((q) => q.id));
+  const submittedAt = new Map(
+    [...mySubmissions].filter(([id]) => inCommittee.has(id)).map(([id, s]) => [id, s.submittedAt]),
   );
 
-  return { quests, mySubmissions, myEvents, consented, surveyDone, semester, clauseVersion, ratedSubmissionIds, eventRows };
+  return { committee, committees, submittedAt, quests, mySubmissions, myEvents, consented, surveyDone, semester, clauseVersion, ratedSubmissionIds, eventRows };
 }
 
 function safeMeta(raw: string): Record<string, unknown> {
@@ -133,6 +169,7 @@ function toView(q: Row<"quests">, lock: QuestLock, reviewed = false): QuestView 
   return {
     reviewed,
     id: q.id,
+    committee: q.committee.trim().toUpperCase(),
     order: Number(q.order),
     title: q.title,
     prompt: q.prompt,
@@ -148,14 +185,14 @@ export async function getDashboard(
   repo: Repository,
   email: string | null | undefined,
   now = new Date(),
+  committee?: string,
 ): Promise<Dashboard> {
   const actor = await authorize(repo, email, { role: "participant" }, "dashboard");
-  const ctx = await loadParticipantContext(repo, actor);
+  const ctx = await loadParticipantContext(repo, actor, { committee });
 
-  const submittedAt = new Map([...ctx.mySubmissions].map(([id, s]) => [id, s.submittedAt]));
   const locks = questLocks({
     orderedQuestIds: ctx.quests.map((q) => q.id),
-    submittedAt,
+    submittedAt: ctx.submittedAt,
     now,
   });
   const quests = ctx.quests.map((q) => {
@@ -170,7 +207,8 @@ export async function getDashboard(
 
   return {
     fullName: actor.member?.fullName || actor.email,
-    committee: actor.member?.committee ?? "",
+    committee: ctx.committee,
+    committees: ctx.committees,
     semester: ctx.semester,
     clauseVersion: ctx.clauseVersion,
     consented: ctx.consented,
@@ -196,6 +234,8 @@ export interface ShellStats {
   streak: StreakResult;
   progress: number;
   consented: boolean;
+  committee?: string;
+  committees?: CommitteeTab[];
   /** Tylko na ekranach modułów: serduszka są energią na nowe lekcje. */
   hearts?: { hearts: number; max: number };
 }
@@ -207,6 +247,8 @@ export function shellStatsOf(d: Dashboard): ShellStats {
     // progressRatio liczy zgodę jako krok, więc bez questów po zgodzie dałoby 100%.
     progress: d.quests.length === 0 ? 0 : d.progress,
     consented: d.consented,
+    committee: d.committee,
+    committees: d.committees,
   };
 }
 
@@ -214,8 +256,9 @@ export async function getShellStats(
   repo: Repository,
   email: string | null | undefined,
   now = new Date(),
+  committee?: string,
 ): Promise<ShellStats> {
-  return shellStatsOf(await getDashboard(repo, email, now));
+  return shellStatsOf(await getDashboard(repo, email, now, committee));
 }
 
 export async function acceptConsent(
@@ -242,7 +285,8 @@ export async function getQuest(
   questId: string,
   now = new Date(),
 ): Promise<QuestView> {
-  const dash = await getDashboard(repo, email, now);
+  const questCommittee = (await repo.readAll("quests")).find((q) => q.id === questId)?.committee;
+  const dash = await getDashboard(repo, email, now, questCommittee);
   const quest = dash.quests.find((q) => q.id === questId);
   if (!quest) {
     // Inna Komisja albo nieistniejący quest: nie zdradzamy różnicy.
@@ -267,6 +311,10 @@ export interface SubmitResult {
   pointsEarned: number;
   submissionId: string;
   guide: { pose: Pose; text: string };
+  /** Do podsumowania po oddaniu. */
+  streakDays: number;
+  submitted: number;
+  total: number;
 }
 
 export async function submitQuest(
@@ -280,14 +328,17 @@ export async function submitQuest(
   if (!parsed.success) throw new UserError("Ta odpowiedź jest niepełna. Sprawdź pola i spróbuj jeszcze raz.");
   const data = parsed.data;
 
-  const ctx = await loadParticipantContext(repo, actor);
+  const ctx = await loadParticipantContext(repo, actor, { questId: data.questId });
   if (!ctx.consented) throw new UserError("Najpierw potwierdź, że rozumiesz, o co chodzi (ekran startowy).");
 
   const quest = ctx.quests.find((q) => q.id === data.questId);
   if (!quest) throw new UserError("Nie znaleziono takiego questa.");
 
-  const submittedAt = new Map([...ctx.mySubmissions].map(([id, s]) => [id, s.submittedAt]));
-  const lock = questLocks({ orderedQuestIds: ctx.quests.map((q) => q.id), submittedAt, now }).get(quest.id);
+  const lock = questLocks({
+    orderedQuestIds: ctx.quests.map((q) => q.id),
+    submittedAt: ctx.submittedAt,
+    now,
+  }).get(quest.id);
   if (lock?.state === "done") throw new UserError("Ten quest jest już oddany.");
   if (lock?.state === "locked_cooldown") throw new UserError("Na dziś wystarczy. Kolejny quest odblokuje się jutro.");
   if (lock?.state !== "open") throw new UserError("Ten quest odblokuje się po poprzednim.");
@@ -344,6 +395,13 @@ export async function submitQuest(
     meta: JSON.stringify({ questId: quest.id, submissionId }),
   });
 
-  const dash = await getDashboard(repo, email, now);
-  return { pointsEarned, submissionId, guide: dash.guide };
+  const dash = await getDashboard(repo, email, now, ctx.committee);
+  return {
+    pointsEarned,
+    submissionId,
+    guide: dash.guide,
+    streakDays: dash.streak.alive ? dash.streak.current : 0,
+    submitted: dash.submitted,
+    total: dash.quests.length,
+  };
 }

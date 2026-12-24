@@ -72,7 +72,9 @@ UE Party wraca w ciągu roku. Dokładnych terminów Przydziałek, wyjazdów, Rek
 
 - Zasady opisują Księga Znaków i § 72–74 Regulaminu [R].
 - Animalia, Adapciak, GradUEtion i Test Wiedzy Ekonomicznej mają własne logo [M].
-- TEDxUEW ma osobne, specyficzne zasady używania logotypów [M]. Nie dawać go w zadaniach graficznych bez tych zasad.
+- Własne logo mają też: UE Party, Bal, Mosty Ekonomiczne, Gala, Wigilia, Przydziałki, Dni Adaptacyjne i trzy wyjazdy [M].
+- Logo do zadań leżą w `public/logotypy/`.
+- TEDxUEW: tylko na jednolitym białym albo czarnym tle, z wolnym polem o wielkości litery „x”, bez zmian koloru, kroju i kształtu [M].
 
 ## 5. Organy i zasady [R]
 
@@ -147,6 +149,6 @@ Zadania losują sytuację z puli w zakładce `Scenariusze` arkusza. Puli nie ma 
 ## 7. Czego nie wiemy
 
 1. Kiedy naprawdę jest Bal: strona podaje maj, a starsze posty i wydarzenia styczeń lub luty.
-2. Czy UE Party, Bal, Mosty Ekonomiczne i Juwenalia mają własne logo.
+2. Czy Juwenalia mają własne logo.
 3. Kiedy są Przydziałki i trzy wyjazdy.
 4. TikToka nie przeglądałem, a z profili Animaliów i UE Party przeczytałem tylko część postów.

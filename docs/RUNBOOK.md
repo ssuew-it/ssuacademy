@@ -39,7 +39,7 @@ Nigdy nie commituj `.env.local` ani kluczy.
 3. **OAuth**: APIs & Services → Credentials → klient typu Web. Dozwolone URI przekierowania: `https://<domena>/api/auth/callback/google` (i `http://localhost:3000/api/auth/callback/google` lokalnie).
 4. **Arkusz**: `npm run setup:sheet -- --superadmin adres@samorzad.ue.wroc.pl`, potem `npm run seed:sheet` (kompetencje i questy Promocji; rubryki i scenariusze wklej ręcznie, zob. `docs/tresci-promocja/README.md`). `setup:sheet` jest idempotentny: po aktualizacji aplikacji dodaje brakujące zakładki, np. `Odznaki` (etap 4a). Uruchom go przed wdrożeniem wersji z odznakami, inaczej strona główna i karta nie wczytają zakładki `Odznaki`.
 5. **Vercel**: zaimportuj repo, ustaw zmienne z sekcji 2, wdróż z `main`.
-6. **Członkowie**: uzupełnij zakładkę `Członkowie` (e-mail, imię, Komisja, rola, ścieżka, `aktywny=TRUE`).
+6. **Członkowie**: uzupełnij zakładkę `Członkowie` (e-mail, imię, Komisja, rola, ścieżka, `aktywny=TRUE`). Osobie z kilku Komisji wpisz je po przecinku, np. `PROMOCJA, HR`. Pierwsza jest główna. Każda Komisja ma osobne questy, kartę, deklaracje i ankietę, a punkty i seria są wspólne. Limit jednego questa dziennie liczy się osobno w każdej Komisji. Rola reviewera działa tylko w głównej Komisji.
 
 ### Wdrażanie
 

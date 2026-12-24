@@ -1,3 +1,4 @@
+import { committeesOf } from "../auth/authorize.ts";
 import type { Repository } from "../repo/repository.ts";
 import { dayDiff, dayKey } from "../domain/time.ts";
 
@@ -52,7 +53,8 @@ export async function planReminders(repo: Repository, now = new Date(), appUrl =
     for (const m of members) {
       if (!isTrue(m.active) || !roles(m.roles).includes("UCZESTNIK")) continue;
       const email = m.email.toLowerCase();
-      const total = quests.filter((q) => q.committee.toUpperCase() === m.committee.toUpperCase() && isTrue(q.active));
+      const mine = committeesOf(m.committee);
+      const total = quests.filter((q) => mine.includes(q.committee.trim().toUpperCase()) && isTrue(q.active));
       if (total.length === 0) continue;
       const done = new Set(submissions.filter((s) => s.email.toLowerCase() === email && s.semester === semester).map((s) => s.questId));
       const left = total.filter((q) => !done.has(q.id)).length;
@@ -72,7 +74,8 @@ export async function planReminders(repo: Repository, now = new Date(), appUrl =
     const r = roles(m.roles);
     if (!isTrue(m.active) || !(r.includes("REVIEWER") || r.includes("ZASTEPCA_REVIEWERA"))) continue;
     const email = m.email.toLowerCase();
-    const committee = m.committee.toUpperCase();
+    // Reviewer ocenia tylko w głównej Komisji (patrz resolveActor).
+    const committee = committeesOf(m.committee)[0] ?? "";
     const recent = log.some(
       (l) =>
         l.email.toLowerCase() === email &&

@@ -11,6 +11,11 @@ export const COMMITTEES = [
 ] as const;
 export type Committee = (typeof COMMITTEES)[number];
 
+/** Komisje z kolumny `komisja` (lista po przecinku lub średniku). Pierwsza jest główna. */
+export function committeesOf(raw: string): string[] {
+  return [...new Set(raw.split(/[,;]+/).map((c) => c.trim().toUpperCase()).filter(Boolean))];
+}
+
 export type Requirement =
   | { role: "learner" } // każde konto z domeny Samorządu (domenę pilnuje logowanie)
   | { role: "participant" }
@@ -21,7 +26,9 @@ export interface Actor {
   email: string;
   member: Row<"members"> | null; // null = nie ma w tabeli Członkowie lub nieaktywny
   isParticipant: boolean;
-  /** Komisje, w których osoba jest reviewerem (Członek Zarządu lub zastępca). */
+  /** Komisje, w których osoba robi matrycę. Pierwsza jest główna. */
+  committees: string[];
+  /** Tylko główna Komisja: dopisanie kolejnej nie daje wglądu w cudze prace. */
   reviewerOf: Committee[];
   isSuperadmin: boolean;
 }
@@ -72,7 +79,8 @@ export function resolveActor(
   const isSuperadmin = superadmins.includes(normalized);
 
   const roles = member ? splitList(member.roles).map((r) => r.toUpperCase()) : [];
-  const committee = member ? asCommittee(member.committee) : null;
+  const committees = member ? committeesOf(member.committee) : [];
+  const committee = asCommittee(committees[0] ?? "");
 
   const reviewerOf: Committee[] =
     committee && (roles.includes("REVIEWER") || roles.includes("ZASTEPCA_REVIEWERA"))
@@ -83,6 +91,7 @@ export function resolveActor(
     email: normalized,
     member,
     isParticipant: roles.includes("UCZESTNIK"),
+    committees,
     reviewerOf,
     isSuperadmin,
   };

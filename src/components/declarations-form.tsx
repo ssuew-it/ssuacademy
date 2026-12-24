@@ -14,7 +14,7 @@ const OPTIONS = [
 ] as const;
 type Exp = (typeof OPTIONS)[number]["value"];
 
-export function DeclarationsForm({ items }: { items: DeclarationItem[] }) {
+export function DeclarationsForm({ items, homeHref }: { items: DeclarationItem[]; homeHref: string }) {
   const [exp, setExp] = useState<Record<string, Exp | undefined>>(
     Object.fromEntries(items.map((i) => [i.competencyId, i.experience ?? undefined])),
   );
@@ -49,7 +49,7 @@ export function DeclarationsForm({ items }: { items: DeclarationItem[] }) {
           {earned > 0 ? `+${earned} punktów za deklaracje. ` : ""}Te odpowiedzi trafią do Twojej karty rozwoju
           jako deklaracje, osobno od wyników z questów.
         </p>
-        <Link href="/" className={primary}>
+        <Link href={homeHref} className={primary}>
           Wróć do questów
         </Link>
       </div>
