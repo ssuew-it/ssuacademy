@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState, useTransition } from "react";
+import { useId, useLayoutEffect, useRef, useState, useTransition } from "react";
 import { completeLessonAction, type CompleteLessonActionResult } from "@/app/actions";
 import { CheckPanel } from "@/components/check-panel";
 import { Guide } from "@/components/guide";
@@ -9,6 +9,7 @@ import { Mascot } from "@/components/mascot";
 import { Heart } from "@/components/progress";
 import { introFor, reactionFor, type Reaction } from "@/lib/domain/lesson-reactions";
 import type { Lesson, Step } from "@/lib/domain/modules";
+import { addPendingPoints } from "@/lib/points-flight";
 
 type Done = Extract<CompleteLessonActionResult, { ok: true }>;
 
@@ -44,6 +45,23 @@ export function LessonPlayer({
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const nextRef = useRef<HTMLButtonElement>(null);
+  const finished = useRef(false);
+
+  // Next chowa stronę zamiast ją odmontować. Po ukończeniu lekcji czyścimy stan przy wyjściu,
+  // żeby powrót zaczynał powtórkę, a nie pokazywał stary ekran wyniku.
+  // Niedokończona lekcja zostaje tam, gdzie była.
+  useLayoutEffect(() => {
+    return () => {
+      if (!finished.current) return;
+      finished.current = false;
+      setIndex(0);
+      setPicked(null);
+      setFeedback(null);
+      setMistakes(0);
+      setRun(0);
+      setDone(null);
+    };
+  }, []);
 
   const step = lesson.steps[index];
   const total = lesson.steps.length;
@@ -68,14 +86,20 @@ export function LessonPlayer({
       return;
     }
     if (preview) {
+      finished.current = true;
       setDone({ ok: true, pointsEarned: 0, repeat: true, moduleDone: false, nextLessonId: null, moduleId, guide: { pose: "swietuje", text: "Podgląd zakończony. Nic nie zapisano." }, hearts: { hearts: 0, max: 0, nextAt: null }, rest: null });
       return;
     }
     setError(null);
     startTransition(async () => {
       const res = await completeLessonAction({ lessonId: lesson.id, mistakes });
-      if (!res.ok) setError(res.error);
-      else setDone(res);
+      if (!res.ok) {
+        setError(res.error);
+        return;
+      }
+      addPendingPoints(res.pointsEarned);
+      finished.current = true;
+      setDone(res);
     });
   }
 
@@ -203,6 +227,7 @@ function Answers({
   locked: boolean;
   onPick: (i: number) => void;
 }) {
+  const group = useId();
   let labels: string[];
   if (step.kind === "choice") labels = step.options;
   else if (step.kind === "truefalse") labels = ["Prawda", "Fałsz"];
@@ -221,7 +246,7 @@ function Answers({
               : "border-line bg-surface shadow-[0_3px_0_0_var(--line)]"
           }`}
         >
-          <input type="radio" name="answer" className="sr-only" checked={picked === i} onChange={() => onPick(i)} />
+          <input type="radio" name={group} className="sr-only" checked={picked === i} onChange={() => onPick(i)} />
           {label}
         </label>
       ))}

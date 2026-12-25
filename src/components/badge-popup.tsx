@@ -6,6 +6,7 @@ import { markBadgesSeenAction } from "@/app/actions";
 import { BadgeIcon } from "@/components/badge-icon";
 import { Mascot } from "@/components/mascot";
 import { planPopups } from "@/lib/domain/badges";
+import { popupDelay } from "@/lib/points-flight";
 import type { BadgeIcon as BadgeIconName } from "@/lib/domain/badges";
 
 export interface UnseenBadge {
@@ -18,14 +19,26 @@ export interface UnseenBadge {
 /**
  * Krótki pop-in po zdobyciu odznaki, raz na osobę. Do 3 nowych odznak pokazuje je po kolei,
  * więcej (np. zaraz po wdrożeniu) jedno podsumowanie z linkiem na kartę.
+ * Rodzic nadaje key z listy id: strona wraca z pamięci ze starym stanem, a nowa odznaka
+ * ma otworzyć nowe okno.
  */
 export function BadgePopup({ unseen }: { unseen: UnseenBadge[] }) {
   const [plan] = useState(() => planPopups(unseen));
   const [index, setIndex] = useState(0);
   const [closed, setClosed] = useState(false);
+  // Okno czeka, aż punkty wlecą do licznika, żeby ich nie zasłonić.
+  const [waitMs] = useState(() => (typeof window === "undefined" ? 0 : popupDelay(performance.now())));
+  const [ready, setReady] = useState(waitMs === 0);
   const buttonRef = useRef<HTMLButtonElement>(null);
 
-  const done = plan.kind === "none" || closed || (plan.kind === "single" && index >= plan.items.length);
+  const done = !ready || plan.kind === "none" || closed || (plan.kind === "single" && index >= plan.items.length);
+
+  useEffect(() => {
+    if (waitMs === 0) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const timer = setTimeout(() => setReady(true), reduce ? 0 : waitMs);
+    return () => clearTimeout(timer);
+  }, [waitMs]);
 
   function close() {
     // Błąd zapisu nie blokuje zamknięcia: okno pojawi się znów przy następnej wizycie.

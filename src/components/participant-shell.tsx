@@ -1,8 +1,8 @@
 import { AccountMenu } from "@/components/account-menu";
 import { BottomNav } from "@/components/bottom-nav";
-import { CountUp } from "@/components/count-up";
+import { PointsCounter } from "@/components/points-counter";
 import { Sky } from "@/components/sky";
-import { Flame, Heart, Snowflake, Star } from "@/components/progress";
+import { Flame, Heart, Snowflake } from "@/components/progress";
 import type { ShellStats } from "@/lib/services/participant";
 
 // Szkielet uczestnika: górny pasek (seria, punkty, postęp) i dolna nawigacja.
@@ -72,13 +72,7 @@ export function ParticipantShell({
             style={{ width: `${pct}%` }}
           />
         </div>
-        <span
-          className="flex shrink-0 items-center gap-1 font-extrabold tabular-nums"
-          aria-label={`Punkty: ${stats.points}`}
-        >
-          <Star className="h-6 w-6 text-accent-deep" />
-          <CountUp value={stats.points} animateInitial={false} />
-        </span>
+        <PointsCounter points={stats.points} />
       </header>
       {children}
       {chrome && <BottomNav />}

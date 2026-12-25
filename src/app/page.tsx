@@ -78,7 +78,7 @@ async function HomeContent({ searchParams }: { searchParams: Search }) {
     return (
       <>
         <ParticipantDashboard data={data} canReview={canReview} isSuperadmin={actor.isSuperadmin} />
-        <BadgePopup unseen={unseen.map(({ id, name, hint, icon }) => ({ id, name, hint, icon }))} />
+        <BadgePopup key={unseen.map((b) => b.id).join()} unseen={unseen.map(({ id, name, hint, icon }) => ({ id, name, hint, icon }))} />
       </>
     );
   }
