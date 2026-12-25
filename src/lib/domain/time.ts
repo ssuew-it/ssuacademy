@@ -15,6 +15,16 @@ export function dayKey(d: Date | string): string {
   return fmt.format(date);
 }
 
+/** Klucz doby przesuniętej o n dni kalendarzowych. */
+export function addDays(key: string, n: number): string {
+  return new Date(Date.parse(`${key}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
+}
+
+/** Dzień tygodnia: 0 to poniedziałek, 6 to niedziela. */
+export function weekdayIndex(key: string): number {
+  return (new Date(`${key}T00:00:00Z`).getUTCDay() + 6) % 7;
+}
+
 /** Różnica w pełnych dobach kalendarzowych: b - a (klucze YYYY-MM-DD). */
 export function dayDiff(a: string, b: string): number {
   const ms = Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`);

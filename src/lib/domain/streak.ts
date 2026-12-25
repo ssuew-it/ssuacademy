@@ -1,4 +1,4 @@
-import { dayDiff } from "./time.ts";
+import { addDays, dayDiff } from "./time.ts";
 
 // Seria dni z zdobywanymi zamrożeniami. Wszystko wynika z listy dni aktywności
 // (przechodzimy ją chronologicznie), więc nie ma liczników do aktualizacji.
@@ -25,12 +25,14 @@ export interface StreakResult {
   longest: number;
   /** Ile razy wrócono po przerwie co najmniej 3 dni bez aktywności. */
   comebacks: number;
+  /** Dni bez aktywności uratowane zamrożeniem (z oczekującym na dziś włącznie). */
+  frozenDays: string[];
 }
 
 export function replayStreak(activityDays: string[], today: string): StreakResult {
   const days = [...new Set(activityDays)].sort();
   if (days.length === 0) {
-    return { current: 0, alive: false, activeToday: false, freezeUsed: false, freezes: 0, longest: 0, comebacks: 0 };
+    return { current: 0, alive: false, activeToday: false, freezeUsed: false, freezes: 0, longest: 0, comebacks: 0, frozenDays: [] };
   }
 
   let run = 0;
@@ -38,6 +40,7 @@ export function replayStreak(activityDays: string[], today: string): StreakResul
   let longest = 0;
   let comebacks = 0;
   let lastGapFrozen = false;
+  const frozenDays: string[] = [];
 
   const grow = (to: number) => {
     for (let m = run + 1; m <= to; m++) {
@@ -58,6 +61,7 @@ export function replayStreak(activityDays: string[], today: string): StreakResul
       grow(run + 1);
     } else if (gap === 2 && freezes > 0) {
       freezes--;
+      frozenDays.push(addDays(day, -1));
       lastGapFrozen = true;
       grow(run + 2);
     } else {
@@ -73,10 +77,10 @@ export function replayStreak(activityDays: string[], today: string): StreakResul
   const activeToday = last === today;
 
   if (gapToday <= 1) {
-    return { current: run, alive: true, activeToday, freezeUsed: lastGapFrozen, freezes, longest, comebacks };
+    return { current: run, alive: true, activeToday, freezeUsed: lastGapFrozen, freezes, longest, comebacks, frozenDays };
   }
   if (gapToday === 2 && freezes > 0) {
-    return { current: run, alive: true, activeToday: false, freezeUsed: true, freezes: freezes - 1, longest, comebacks };
+    return { current: run, alive: true, activeToday: false, freezeUsed: true, freezes: freezes - 1, longest, comebacks, frozenDays: [...frozenDays, addDays(today, -1)] };
   }
-  return { current: 0, alive: false, activeToday: false, freezeUsed: false, freezes, longest, comebacks };
+  return { current: 0, alive: false, activeToday: false, freezeUsed: false, freezes, longest, comebacks, frozenDays };
 }
