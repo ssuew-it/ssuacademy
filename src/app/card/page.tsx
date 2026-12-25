@@ -6,8 +6,11 @@ import { BadgeShelf } from "@/components/badge-shelf";
 import { Guide } from "@/components/guide";
 import { CommitteeSwitch } from "@/components/committee-switch";
 import { ParticipantChrome, ParticipantShell } from "@/components/participant-shell";
+import { StreakCalendar } from "@/components/streak-calendar";
 import { ForbiddenError } from "@/lib/auth/authorize";
 import { withCommittee } from "@/lib/content/committees";
+import { streakCalendar } from "@/lib/domain/streak-calendar";
+import { dayKey } from "@/lib/domain/time";
 import { getRepository } from "@/lib/repo";
 import { getSessionEmail } from "@/lib/session";
 import { getBadges, type BadgeShelf as Shelf } from "@/lib/services/badges";
@@ -45,13 +48,14 @@ async function Content({ searchParams }: { searchParams: Search }) {
   if (!email) redirect("/");
   const { k } = await searchParams;
 
+  const now = new Date();
   let card: DevelopmentCard;
   let stats: Awaited<ReturnType<typeof getShellStats>>;
   let shelf: Shelf;
   try {
     [card, stats, shelf] = await Promise.all([
       getDevelopmentCard(getRepository(), email, k),
-      getShellStats(getRepository(), email, new Date(), k),
+      getShellStats(getRepository(), email, now, k),
       getBadges(getRepository(), email),
     ]);
   } catch (err) {
@@ -92,6 +96,8 @@ async function Content({ searchParams }: { searchParams: Search }) {
               : "Świetnie Ci poszło. Nie widzę pilnych obszarów do poprawy."
         }
       />
+
+      <StreakCalendar weeks={streakCalendar(stats.activityDays ?? [], dayKey(now))} streak={stats.streak} />
 
       <BadgeShelf shelf={shelf} />
 

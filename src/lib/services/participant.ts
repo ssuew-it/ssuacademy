@@ -64,6 +64,8 @@ export interface Dashboard {
   submitted: number;
   points: number;
   streak: StreakResult;
+  /** Dni z aktywnością (YYYY-MM-DD), do kalendarza serii. */
+  activityDays: string[];
   progress: number;
   guide: { pose: Pose; text: string };
   estimatedMinutes: number;
@@ -219,6 +221,7 @@ export async function getDashboard(
     submitted,
     points: totalPoints(ctx.myEvents),
     streak,
+    activityDays,
     progress: progressRatio({ consented: ctx.consented, submitted, total: quests.length }),
     guide: guideLine({
       consented: ctx.consented,
@@ -239,6 +242,7 @@ export interface ShellStats {
   consented: boolean;
   committee?: string;
   committees?: CommitteeTab[];
+  activityDays?: string[];
   /** Tylko na ekranach modułów: serduszka są energią na nowe lekcje. */
   hearts?: { hearts: number; max: number };
 }
@@ -252,6 +256,7 @@ export function shellStatsOf(d: Dashboard): ShellStats {
     consented: d.consented,
     committee: d.committee,
     committees: d.committees,
+    activityDays: d.activityDays,
   };
 }
 

@@ -71,7 +71,7 @@ describe("questLocks: kolejność i cooldown jeden quest dziennie", () => {
 });
 
 describe("maskotka: ton i pozy", () => {
-  const streak = { current: 0, alive: false, activeToday: false, freezeUsed: false, freezes: 0, longest: 0, comebacks: 0 };
+  const streak = { current: 0, alive: false, activeToday: false, freezeUsed: false, freezes: 0, longest: 0, comebacks: 0, frozenDays: [] };
   it("przed zgodą wita i mówi, że to nie egzamin", () => {
     const g = guideLine({ consented: false, submitted: 0, total: 5, streak, cooldownActive: false });
     expect(g.pose).toBe("wita");

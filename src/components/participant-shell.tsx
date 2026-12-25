@@ -1,8 +1,10 @@
+import Link from "next/link";
 import { AccountMenu } from "@/components/account-menu";
 import { BottomNav } from "@/components/bottom-nav";
 import { PointsCounter } from "@/components/points-counter";
 import { Sky } from "@/components/sky";
 import { Flame, Heart, Snowflake } from "@/components/progress";
+import { withCommittee } from "@/lib/content/committees";
 import type { ShellStats } from "@/lib/services/participant";
 
 // Szkielet uczestnika: górny pasek (seria, punkty, postęp) i dolna nawigacja.
@@ -36,13 +38,14 @@ export function ParticipantShell({
       {chrome && <Sky />}
       <header className="sticky top-0 z-20 -mx-4 -mt-6 flex items-center gap-2.5 border-b-2 border-line bg-surface/95 px-4 py-1.5">
         <AccountMenu />
-        <span
-          className="flex shrink-0 items-center gap-1 font-extrabold tabular-nums"
-          aria-label={`Seria: ${streak} ${streak === 1 ? "dzień" : "dni"}`}
+        <Link
+          href={`${withCommittee("/card", stats.committee ?? "")}#seria`}
+          className="flex min-h-11 shrink-0 items-center gap-1 font-extrabold tabular-nums"
+          aria-label={`Seria: ${streak} ${streak === 1 ? "dzień" : "dni"}. Zobacz kalendarz`}
         >
           <Flame className={`h-6 w-6 ${stats.streak.alive ? "streak-pulse text-streak" : "text-muted"}`} />
           {streak}
-        </span>
+        </Link>
         <span
           className={`flex shrink-0 items-center gap-1 font-extrabold tabular-nums ${stats.streak.freezes > 0 ? "text-brand" : "text-muted"}`}
           aria-label={`Zamrożenia: ${stats.streak.freezes}`}
