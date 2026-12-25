@@ -100,13 +100,13 @@ Klucz: osoba odpowiedzialna za Administrację.
 
 ### Dydaktyka i Jakość Kształcenia
 
-Terminy ze strony [S], **do potwierdzenia z aktualnym Regulaminem Studiów**:
+Terminy ze strony [S], zgodne z [Regulaminem Studiów](https://bon.uew.pl/wp-content/uploads/sites/38/2025/10/Regulamin-studiow_2025_wersja_j.-ang._Resolution-no-R.0000.21.2025.pdf) (uchwała R.0000.21.2025, obowiązuje od roku 2025/2026; sprawdzone 2026-12-25 w wersji angielskiej). Wnioski, odwołania i rozstrzygnięcia idą przez USOS (§ 14):
 
-- egzamin komisyjny: uzasadniony wniosek do Dziekana w ciągu 2 dni roboczych od ogłoszenia oceny
-- warunek albo powtarzanie semestru: wniosek w ciągu 10 dni od końca sesji poprawkowej, bez uzasadnienia
-- odwołanie do Rektora: 7 dni od doręczenia rozstrzygnięcia
-- usprawiedliwienie nieobecności: 14 dni u prowadzącego, 3 dni u egzaminatora, licząc od ustania przyczyny
-- oceny w USOS: student sprawdza je w ciągu 7 dni od końca sesji poprawkowej. Brak zgłasza prowadzącemu, a po 3 dniach roboczych Dziekanatowi
+- egzamin komisyjny: uzasadniony wniosek do Dziekana w ciągu 2 dni roboczych od ogłoszenia oceny (§ 36). Uzasadnienie musi dotyczyć bezstronności, zgodności z zasadami podanymi na początku zajęć albo przebiegu egzaminu
+- warunek albo powtarzanie semestru: wniosek w ciągu 10 dni od końca sesji poprawkowej, bez uzasadnienia (§ 39)
+- odwołanie do Rektora: 7 dni od doręczenia rozstrzygnięcia, czyli od pojawienia się go w USOS (§ 12–13)
+- usprawiedliwienie nieobecności: 14 dni u prowadzącego, 3 dni u egzaminatora, licząc od ustania przyczyny (§ 18)
+- oceny w USOS: student sprawdza je w ciągu 7 dni od końca sesji poprawkowej. Brak zgłasza prowadzącemu, a po 3 dniach roboczych Dziekanatowi (§ 31)
 - kolejność: najpierw Dziekanat, potem prodziekan
 
 Pomysły na zadania: odpisać studentowi, który spóźnił się z wnioskiem, ułożyć kroki w sprawie brakującej oceny, przerobić fragment regulaminu na infopack.
