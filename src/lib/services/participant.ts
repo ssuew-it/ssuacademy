@@ -58,6 +58,8 @@ export interface Dashboard {
   semester: string;
   clauseVersion: string;
   consented: boolean;
+  /** Była już zgoda na którąś wersję klauzuli, więc nie pokazujemy wprowadzenia od nowa. */
+  returning: boolean;
   quests: QuestView[];
   submitted: number;
   points: number;
@@ -212,6 +214,7 @@ export async function getDashboard(
     semester: ctx.semester,
     clauseVersion: ctx.clauseVersion,
     consented: ctx.consented,
+    returning: ctx.myEvents.some((e) => e.type === "CONSENT"),
     quests,
     submitted,
     points: totalPoints(ctx.myEvents),

@@ -1,13 +1,11 @@
 import Link from "next/link";
-import { acceptConsentAction } from "@/app/actions";
 import { CommitteeSwitch } from "@/components/committee-switch";
 import { Guide } from "@/components/guide";
+import { Onboarding } from "@/components/onboarding";
 import { ParticipantShell } from "@/components/participant-shell";
-import { CLAUSE_POINTS } from "@/lib/content/clause";
 import { withCommittee } from "@/lib/content/committees";
+import { welcomeText } from "@/lib/content/onboarding";
 import { shellStatsOf, type Dashboard, type QuestView } from "@/lib/services/participant";
-
-const buttonClass = "btn";
 
 export function ParticipantDashboard({
   data,
@@ -18,59 +16,50 @@ export function ParticipantDashboard({
   canReview?: boolean;
   isSuperadmin?: boolean;
 }) {
-  return (
-    <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-5 px-4 pb-28 pt-6">
-      <ParticipantShell stats={shellStatsOf(data)}>
-      <header>
-        <p className="text-sm text-muted">SSU Academy · {data.semester}</p>
-        <h1 className="text-3xl font-extrabold tracking-tight">Cześć, {data.fullName.split(" ")[0]}!</h1>
-      </header>
-
-      <Guide pose={data.guide.pose} text={data.guide.text} animated idleSleep welcomeBack />
-
-      {!data.consented ? <Consent data={data} /> : <Quests data={data} />}
-
+  const firstName = data.fullName.split(" ")[0];
+  const staffLinks = (
+    <>
       {canReview && (
-        <Link
-          href="/review"
-          className="text-center text-sm font-semibold text-muted underline underline-offset-4"
-        >
+        <Link href="/review" className="text-center text-sm font-semibold text-muted underline underline-offset-4">
           Przejdź do oceniania
         </Link>
       )}
       {isSuperadmin && (
-        <Link
-          href="/admin/progress"
-          className="text-center text-sm font-semibold text-muted underline underline-offset-4"
-        >
+        <Link href="/admin/progress" className="text-center text-sm font-semibold text-muted underline underline-offset-4">
           Postęp pilotażu
         </Link>
       )}
+    </>
+  );
+
+  if (!data.consented) {
+    return (
+      <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-5 px-4 pb-10 pt-3">
+        <Onboarding
+          firstName={firstName}
+          welcome={welcomeText(data.committees, data.estimatedMinutes)}
+          returning={data.returning}
+        />
+        {staffLinks}
+      </main>
+    );
+  }
+
+  return (
+    <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-5 px-4 pb-28 pt-6">
+      <ParticipantShell stats={shellStatsOf(data)}>
+        <header>
+          <p className="text-sm text-muted">SSU Academy · {data.semester}</p>
+          <h1 className="text-3xl font-extrabold tracking-tight">Cześć, {firstName}!</h1>
+        </header>
+
+        <Guide pose={data.guide.pose} text={data.guide.text} animated idleSleep welcomeBack />
+
+        <Quests data={data} />
+
+        {staffLinks}
       </ParticipantShell>
     </main>
-  );
-}
-
-function Consent({ data }: { data: Dashboard }) {
-  return (
-    <section className="card flex flex-col gap-4 p-5">
-      <h2 className="text-lg font-bold">Zanim zaczniemy</h2>
-      <p className="text-sm text-muted">
-        {data.quests.length} krótkich questów, łącznie ok. {data.estimatedMinutes} minut,
-        rozłożonych na kilka dni.
-      </p>
-      <ul className="flex flex-col gap-2.5 text-sm leading-snug">
-        {CLAUSE_POINTS.map((p) => (
-          <li key={p} className="flex gap-2.5">
-            <span aria-hidden className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-accent" />
-            {p}
-          </li>
-        ))}
-      </ul>
-      <form action={acceptConsentAction}>
-        <button className={buttonClass}>Rozumiem, zaczynam</button>
-      </form>
-    </section>
   );
 }
 
