@@ -9,6 +9,7 @@ import { Mascot, type Pose } from "@/components/mascot";
 import { QuestRecap } from "@/components/quest-recap";
 import { withCommittee } from "@/lib/content/committees";
 import { browserStorage, clearDraft, loadDraft, saveDraft } from "@/lib/draft";
+import { addPendingPoints } from "@/lib/points-flight";
 import type { QuestView } from "@/lib/services/participant";
 
 const CONFIDENCE = [
@@ -85,6 +86,7 @@ function QuestForm({ quest, storageKey, inBrowser }: { quest: QuestView; storage
         return;
       }
       clearDraft(store, storageKey);
+      addPendingPoints(res.pointsEarned);
       setResult({
         points: res.pointsEarned,
         pose: res.guide.pose,
@@ -165,7 +167,7 @@ function QuestForm({ quest, storageKey, inBrowser }: { quest: QuestView; storage
               >
                 <input
                   type="radio"
-                  name="confidence"
+                  name={`confidence-${quest.id}`}
                   className="sr-only"
                   checked={confidence === c.v}
                   onChange={() => setConfidence(c.v)}
@@ -222,7 +224,7 @@ function QuestForm({ quest, storageKey, inBrowser }: { quest: QuestView; storage
                 >
                   <input
                     type="radio"
-                    name="choice"
+                    name={`choice-${quest.id}`}
                     className="sr-only"
                     checked={choice === o}
                     onChange={() => setChoice(o)}

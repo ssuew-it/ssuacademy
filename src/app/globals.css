@@ -229,6 +229,38 @@ body {
     transform: none;
   }
 }
+/* Gwiazdki lecące z dołu ekranu do licznika punktów. Czas lotu: FLIGHT_MS w points-flight.ts. */
+@keyframes points-fly {
+  0% {
+    opacity: 0;
+    transform: translate(calc(var(--spread) - min(50vw, 14rem) + 3rem), calc(100dvh - 9rem)) scale(0.6);
+  }
+  20% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(0, 0) scale(1);
+  }
+}
+@keyframes points-catch {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.35);
+  }
+}
+.points-star {
+  animation: points-fly 700ms cubic-bezier(0.5, 0, 0.3, 1) both;
+}
+.points-catch {
+  animation: points-catch 300ms ease-out 650ms 2;
+}
 .recap-in {
   animation: recap-in 460ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
@@ -414,6 +446,7 @@ body {
   .mascot-hop,
   .mascot-fade-in,
   .recap-in,
+  .points-catch,
   .pop-in,
   .slide-up,
   .pulse-ring,
@@ -421,6 +454,7 @@ body {
     animation: none;
   }
   .confetti,
+  .points-star,
   .mascot-prev {
     display: none;
   }
