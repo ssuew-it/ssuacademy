@@ -63,7 +63,7 @@ export async function planReminders(repo: Repository, now = new Date(), appUrl =
         to: email,
         action,
         subject: `SSU Academy: zostało ${daysLeft === 0 ? "dziś" : `${daysLeft} dni`} na questy`,
-        body: `Cześć${m.fullName ? " " + m.fullName.split(" ")[0] : ""}!\n\nZostało Ci jeszcze ${left} ${left === 1 ? "quest" : "questów"} do oddania (termin: ${deadline}). Jeden quest dziennie, każdy zajmuje kilkanaście minut.${link}\n\nNastukan`,
+        body: `Cześć${m.fullName ? " " + m.fullName.split(" ")[0] : ""}!\n\nZostało Ci jeszcze ${left} ${left === 1 ? "quest" : "questów"} do oddania (termin: ${deadline}). Każdy zajmuje kilkanaście minut i możesz zrobić wszystkie za jednym razem.${link}\n\nNastukan`,
       });
     }
   }

@@ -41,59 +41,45 @@ describe("postęp", () => {
   });
 });
 
-describe("questLocks: kolejność i cooldown jeden quest dziennie", () => {
+describe("questLocks: kolejność, bez limitu dziennego", () => {
   const ids = ["P-A", "P-B", "P-C"];
-  const now = new Date("2026-12-14T10:00:00Z");
 
   it("na starcie otwarty jest tylko pierwszy quest", () => {
-    const l = questLocks({ orderedQuestIds: ids, submittedAt: new Map(), now });
+    const l = questLocks({ orderedQuestIds: ids, submittedIds: new Set() });
     expect(l.get("P-A")).toEqual({ state: "open" });
     expect(l.get("P-B")).toEqual({ state: "locked_order", waitingFor: 1 });
     expect(l.get("P-C")).toEqual({ state: "locked_order", waitingFor: 2 });
   });
-  it("po oddaniu questa tego samego dnia następny czeka do jutra", () => {
-    const l = questLocks({
-      orderedQuestIds: ids,
-      submittedAt: new Map([["P-A", "2026-12-14T08:00:00Z"]]),
-      now,
-    });
+  it("po oddaniu questa następny otwiera się od razu", () => {
+    const l = questLocks({ orderedQuestIds: ids, submittedIds: new Set(["P-A"]) });
     expect(l.get("P-A")).toEqual({ state: "done" });
-    expect(l.get("P-B")).toEqual({ state: "locked_cooldown" });
-  });
-  it("następnego dnia kolejny quest się odblokowuje", () => {
-    const l = questLocks({
-      orderedQuestIds: ids,
-      submittedAt: new Map([["P-A", "2026-12-14T08:00:00Z"]]),
-      now: new Date("2026-12-15T09:00:00Z"),
-    });
     expect(l.get("P-B")).toEqual({ state: "open" });
+    expect(l.get("P-C")).toEqual({ state: "locked_order", waitingFor: 2 });
   });
 });
 
 describe("maskotka: ton i pozy", () => {
   const streak = { current: 0, alive: false, activeToday: false, freezeUsed: false, freezes: 0, longest: 0, comebacks: 0, frozenDays: [] };
   it("przed zgodą wita i mówi, że to nie egzamin", () => {
-    const g = guideLine({ consented: false, submitted: 0, total: 5, streak, cooldownActive: false });
+    const g = guideLine({ consented: false, submitted: 0, total: 5, streak });
     expect(g.pose).toBe("wita");
     expect(g.text).toMatch(/nie egzamin/i);
   });
-  it("po komplecie świętuje, a w cooldownie śpi", () => {
-    expect(
-      guideLine({ consented: true, submitted: 5, total: 5, streak, cooldownActive: false }).pose,
-    ).toBe("swietuje");
-    expect(
-      guideLine({ consented: true, submitted: 1, total: 5, streak, cooldownActive: true }).pose,
-    ).toBe("spi");
+  it("po komplecie świętuje, a w połowie zaprasza dalej", () => {
+    expect(guideLine({ consented: true, submitted: 5, total: 5, streak }).pose).toBe("swietuje");
+    const g = guideLine({ consented: true, submitted: 1, total: 5, streak });
+    expect(g.pose).toBe("wspiera");
+    expect(g.text).toBe("Dobra robota! Kolejny quest już czeka.");
   });
   it("w Komisji bez questów nie zaprasza do pierwszego questa", () => {
-    const g = guideLine({ consented: true, submitted: 0, total: 0, streak, cooldownActive: false });
+    const g = guideLine({ consented: true, submitted: 0, total: 0, streak });
     expect(g.pose).toBe("spi");
     expect(g.text).not.toContain("pierwszego questa");
   });
 
   it("po uratowaniu serii zamrożeniem mówi o tym spokojnie", () => {
     const frozen = { ...streak, current: 8, alive: true, freezeUsed: true, longest: 8 };
-    const g = guideLine({ consented: true, submitted: 1, total: 5, streak: frozen, cooldownActive: false });
+    const g = guideLine({ consented: true, submitted: 1, total: 5, streak: frozen });
     expect(g.pose).toBe("wspiera");
     expect(g.text).toBe("Zamroziłem Ci serię, jesteś na bieżąco.");
   });

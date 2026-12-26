@@ -75,12 +75,12 @@ describe("oddawanie questów", () => {
     await expect(submitQuest(repo(), ALA, good, DAY1)).rejects.toBeInstanceOf(UserError);
   });
 
-  it("oddanie zapisuje zgłoszenie, daje 25 pkt i uruchamia cooldown", async () => {
+  it("oddanie zapisuje zgłoszenie, daje 25 pkt i otwiera kolejny quest", async () => {
     const r = repo();
     await acceptConsent(r, ALA, DAY1);
     const res = await submitQuest(r, ALA, good, DAY1);
     expect(res.pointsEarned).toBe(25);
-    expect(res.guide.pose).toBe("spi"); // cooldown: na dziś wystarczy
+    expect(res.guide.text).toMatch(/kolejny quest/i);
 
     const subs = await r.readAll("submissions");
     expect(subs).toHaveLength(1);
@@ -88,18 +88,16 @@ describe("oddawanie questów", () => {
 
     const d = await getDashboard(r, ALA, DAY1);
     expect(d.points).toBe(35);
-    expect(d.quests[1].lock.state).toBe("locked_cooldown");
+    expect(d.quests[1].lock.state).toBe("open");
   });
 
-  it("drugi quest tego samego dnia jest zablokowany, następnego dnia się odblokowuje", async () => {
+  it("wszystkie questy da się oddać jednego dnia, po kolei", async () => {
     const r = repo();
     await acceptConsent(r, ALA, DAY1);
     await submitQuest(r, ALA, good, DAY1);
-    await expect(
-      submitQuest(r, ALA, { questId: "P-B", confidence: 4, text: "Lead artykułu o wydarzeniu." }, DAY1),
-    ).rejects.toThrow(/jutro/);
-    const res = await submitQuest(r, ALA, { questId: "P-B", confidence: 4, text: "Lead artykułu o wydarzeniu." }, DAY2);
+    const res = await submitQuest(r, ALA, { questId: "P-B", confidence: 4, text: "Lead artykułu o wydarzeniu." }, DAY1);
     expect(res.pointsEarned).toBe(25);
+    expect(res.submitted).toBe(2);
   });
 
   it("nie da się oddać questa przed poprzednim ani oddać dwa razy", async () => {

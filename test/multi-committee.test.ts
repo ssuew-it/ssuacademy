@@ -75,10 +75,9 @@ describe("questy w kilku Komisjach", () => {
     await expect(getQuest(r, ONE, "H-1", DAY1)).rejects.toBeInstanceOf(UserError);
   });
 
-  it("limit jednego questa dziennie liczy się osobno w każdej Komisji, a punkty są wspólne", async () => {
+  it("kolejność questów liczy się osobno w każdej Komisji, a punkty są wspólne", async () => {
     const r = await consented();
     await submitQuest(r, BOTH, { questId: "P-1", confidence: 3, text }, DAY1);
-    await expect(submitQuest(r, BOTH, { questId: "P-2", confidence: 3, text }, DAY1)).rejects.toThrow(/jutro/);
     expect((await getQuest(r, BOTH, "H-1", DAY1)).committee).toBe("HR");
     await submitQuest(r, BOTH, { questId: "H-1", confidence: 3, text }, DAY1);
     const hr = await getDashboard(r, BOTH, DAY1, "HR");

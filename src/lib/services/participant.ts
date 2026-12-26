@@ -151,13 +151,7 @@ export async function loadParticipantContext(
     const own = questsOf(id);
     return { id, total: own.length, submitted: own.filter((q) => mySubmissions.has(q.id)).length };
   });
-  // Limit jednego questa dziennie liczymy osobno w każdej Komisji.
-  const inCommittee = new Set(questRows.filter((q) => q.committee.trim().toUpperCase() === committee).map((q) => q.id));
-  const submittedAt = new Map(
-    [...mySubmissions].filter(([id]) => inCommittee.has(id)).map(([id, s]) => [id, s.submittedAt]),
-  );
-
-  return { committee, committees, submittedAt, quests, mySubmissions, myEvents, consented, surveyDone, semester, clauseVersion, ratedSubmissionIds, eventRows };
+  return { committee, committees, quests, mySubmissions, myEvents, consented, surveyDone, semester, clauseVersion, ratedSubmissionIds, eventRows };
 }
 
 function safeMeta(raw: string): Record<string, unknown> {
@@ -196,8 +190,7 @@ export async function getDashboard(
 
   const locks = questLocks({
     orderedQuestIds: ctx.quests.map((q) => q.id),
-    submittedAt: ctx.submittedAt,
-    now,
+    submittedIds: new Set(ctx.mySubmissions.keys()),
   });
   const quests = ctx.quests.map((q) => {
     const sub = ctx.mySubmissions.get(q.id);
@@ -207,7 +200,6 @@ export async function getDashboard(
   const activityDays = ctx.myEvents.map((e) => dayKey(e.at));
   const streak = computeStreak(activityDays, dayKey(now));
   const submitted = quests.filter((q) => q.lock.state === "done").length;
-  const cooldownActive = quests.some((q) => q.lock.state === "locked_cooldown");
 
   return {
     fullName: actor.member?.fullName || actor.email,
@@ -228,7 +220,6 @@ export async function getDashboard(
       submitted,
       total: quests.length,
       streak,
-      cooldownActive,
     }),
     estimatedMinutes: quests.reduce((sum, q) => sum + q.minutes, 0),
     surveyOpen: ctx.consented && quests.length > 0 && submitted === quests.length && !ctx.surveyDone,
@@ -344,11 +335,9 @@ export async function submitQuest(
 
   const lock = questLocks({
     orderedQuestIds: ctx.quests.map((q) => q.id),
-    submittedAt: ctx.submittedAt,
-    now,
+    submittedIds: new Set(ctx.mySubmissions.keys()),
   }).get(quest.id);
   if (lock?.state === "done") throw new UserError("Ten quest jest już oddany.");
-  if (lock?.state === "locked_cooldown") throw new UserError("Na dziś wystarczy. Kolejny quest odblokuje się jutro.");
   if (lock?.state !== "open") throw new UserError("Ten quest odblokuje się po poprzednim.");
 
   const view = toView(quest, lock);

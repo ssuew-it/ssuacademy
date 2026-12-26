@@ -96,7 +96,7 @@ export function Onboarding({ firstName, welcome, returning }: { firstName: strin
             <h1 ref={heading} tabIndex={-1} style={{ outline: "none" }} className={h1}>
               Jak wygląda quest
             </h1>
-            <Guide pose="mysli" text="Robisz jeden quest dziennie, więc nie musisz mieć wolnego wieczoru." animated />
+            <Guide pose="mysli" text="Najlepiej zrób wszystkie questy za jednym razem. Jeśli coś Ci przerwie, szkic poczeka na tym urządzeniu." animated />
             <ol className="flex flex-col gap-3">
               {QUEST_STEPS.map((s, i) => (
                 <Item key={s.title} index={i} title={s.title} text={s.text}>
