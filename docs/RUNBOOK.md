@@ -123,6 +123,15 @@ Szkic: moduł lub lekcja z `aktywny` = FALSE jest niewidoczny dla uczestników, 
 | Brak przypomnień | `curl` z sekcji 5 pokaże `planned/sent/failed`. `dryRun: true` = brak zmiennych przekaźnika |
 | Limit Google Sheets API | Odczyty są cache'owane 15 s. Przy ~100–200 osobach limit nie powinien być problemem |
 
+### Ostrzeżenie „Arkusz wymaga poprawki”
+
+Widzą je tylko administratorzy, na stronie głównej i w postępie pilotażu. Pierwszy wiersz każdej zakładki to nagłówki, po których aplikacja rozpoznaje kolumny.
+
+- Nadpisany nagłówek: aplikacja działa dalej, bo zna miejsce kolumny. Wpisz nazwę podaną w ostrzeżeniu.
+- Brak kolumny w treściach (np. Questy, Rubryki): aplikacja podaje ostatnią dobrą wersję, jeśli ją ma. Kopia leży w pamięci podręcznej Vercela, więc nie zastępuje kopii zapasowej. Przywróć kolumnę przez Plik → Historia zmian.
+- Brak kolumny w zakładkach, do których pisze aplikacja (np. Zgłoszenia, Zdarzenia): ekrany pokazują błąd, żeby nie liczyć punktów ze złych danych.
+- Przestawione kolumny w tych zakładkach: przywróć kolejność, bo nowe wpisy dopisują się po kolei.
+
 ## 8. Czego system celowo nie robi
 
 Nie tworzy rankingów ani porównań między Komisjami, nie pokazuje wyników innym uczestnikom, nie ocenia
