@@ -6,6 +6,7 @@ import { LoadingState } from "@/components/loading-state";
 import { LoginHero } from "@/components/login-hero";
 import { Mascot, type Pose } from "@/components/mascot";
 import { ParticipantDashboard } from "@/components/participant-dashboard";
+import { SheetWarning } from "@/components/sheet-warning";
 import { authorize, loadActor } from "@/lib/auth/authorize";
 import { getRepository } from "@/lib/repo";
 import { getSessionEmail } from "@/lib/session";
@@ -67,6 +68,12 @@ async function HomeContent({ searchParams }: { searchParams: Search }) {
   const repo = getRepository();
   const actor = await loadActor(repo, email);
 
+  const warning = actor.isSuperadmin && (
+    <Suspense fallback={null}>
+      <SheetWarning repo={repo} />
+    </Suspense>
+  );
+
   if (actor.isParticipant) {
     const { k } = await searchParams;
     const data = await getDashboard(repo, email, new Date(), k);
@@ -77,6 +84,7 @@ async function HomeContent({ searchParams }: { searchParams: Search }) {
       : [];
     return (
       <>
+        {warning && <div className="px-4 pt-4">{warning}</div>}
         <ParticipantDashboard data={data} canReview={canReview} isSuperadmin={actor.isSuperadmin} />
         <BadgePopup key={unseen.map((b) => b.id).join()} unseen={unseen.map(({ id, name, hint, icon }) => ({ id, name, hint, icon }))} />
       </>
@@ -92,6 +100,7 @@ async function HomeContent({ searchParams }: { searchParams: Search }) {
       <Shell pose="wspiera">
         <h1 className="text-2xl font-bold">Cześć, {actor.member?.fullName || actor.email}!</h1>
         <p className="text-muted">Twoja rola: {roles.join(" · ")}</p>
+        {warning}
         <Link href="/review" className={buttonClass}>
           Przejdź do oceniania
         </Link>

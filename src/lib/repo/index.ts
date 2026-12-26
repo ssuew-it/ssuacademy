@@ -1,6 +1,7 @@
 import { MemoryRepository, type Repository } from "./repository.ts";
 import { createSheetsClient, requireSpreadsheetId } from "./sheets-client.ts";
 import { SheetsRepository } from "./sheets-repository.ts";
+import { runtimeSnapshots } from "./snapshots.ts";
 import { DEMO_SCENARIOS, PROMOCJA_COMPETENCIES, PROMOCJA_QUESTS } from "../seed/promocja.ts";
 import { PROMOCJA_RUBRICS } from "../seed/rubrics.ts";
 import { DEMO_LESSONS, DEMO_MODULES, DEMO_STEPS } from "../seed/modules.ts";
@@ -48,7 +49,7 @@ export function getRepository(): Repository {
     process.env.DATA_BACKEND === "memory" && process.env.NODE_ENV !== "production";
 
   if (process.env.SPREADSHEET_ID && !forceMemory) {
-    globalForRepo.__ssuRepo = new SheetsRepository(createSheetsClient(), requireSpreadsheetId());
+    globalForRepo.__ssuRepo = new SheetsRepository(createSheetsClient(), requireSpreadsheetId(), runtimeSnapshots());
   } else if (process.env.NODE_ENV !== "production") {
     globalForRepo.__ssuRepo = devMemoryRepository();
   } else {
