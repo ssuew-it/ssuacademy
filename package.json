@@ -15,6 +15,7 @@
     "seed:sheet": "node --env-file=.env.local scripts/seed-sheet.ts"
   },
   "dependencies": {
+    "@vercel/functions": "^4.0.8",
     "@vercel/oidc": "^6.0.0",
     "google-auth-library": "^11.4.0",
     "googleapis": "^191.0.0",

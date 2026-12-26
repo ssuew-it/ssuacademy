@@ -1,3 +1,4 @@
+import type { HeaderIssue } from "./headers.ts";
 import type { Row, TabKey } from "./schema.ts";
 import { TABS } from "./schema.ts";
 
@@ -8,6 +9,8 @@ export interface Repository {
   append<T extends TabKey>(tab: T, row: Partial<Row<T>>): Promise<void>;
   /** Tworzy brakujące zakładki i nagłówki. Nigdy nie nadpisuje danych. Zwraca, co zrobiono z każdą. */
   ensureTabs(tabs: TabKey[]): Promise<Partial<Record<TabKey, "created" | "headers" | "exists">>>;
+  /** Zepsute nagłówki w arkuszu, do ostrzeżenia administratora. */
+  headerIssues(): Promise<HeaderIssue[]>;
 }
 
 export function emptyRow<T extends TabKey>(tab: T): Row<T> {
@@ -26,6 +29,10 @@ export class MemoryRepository implements Repository {
       if (!this.data.has(tab)) this.data.set(tab, []);
     }
     return out;
+  }
+
+  async headerIssues(): Promise<HeaderIssue[]> {
+    return [];
   }
 
   seed<T extends TabKey>(tab: T, rows: Partial<Row<T>>[]): this {

@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { LoadingState } from "@/components/loading-state";
+import { SheetWarning } from "@/components/sheet-warning";
 import { ForbiddenError } from "@/lib/auth/authorize";
 import { getRepository } from "@/lib/repo";
 import { getPilotProgress, type CommitteeProgress, type PilotProgress } from "@/lib/services/pilot";
@@ -40,6 +41,10 @@ async function Content() {
           Semestr {data.semester}. Cel: 80% osób z oddanymi wszystkimi questami. Widać tylko liczbę oddanych zadań, bez ocen.
         </p>
       </header>
+
+      <Suspense fallback={null}>
+        <SheetWarning repo={getRepository()} />
+      </Suspense>
 
       {data.committees.length === 0 && (
         <p className="card p-4 text-sm text-muted">Żadna Komisja nie ma jeszcze aktywnych questów.</p>
