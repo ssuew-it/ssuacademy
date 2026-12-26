@@ -156,9 +156,7 @@ function QuestRow({ q, index, last }: { q: QuestView; index: number; last: boole
         : q.gradingMode.toUpperCase() === "RUBRYKA"
           ? "Oddane, czeka na ocenę"
           : "Oddane"
-      : state === "locked_cooldown"
-        ? "Odblokuje się jutro"
-        : "Zablokowany";
+      : "Zablokowany";
 
   const inner = (
     <span

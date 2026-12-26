@@ -1,4 +1,4 @@
-// Doby liczymy w strefie Europe/Warsaw, bo "jeden quest dziennie" i seria dni
+// Doby liczymy w strefie Europe/Warsaw, bo seria dni
 // mają zgadzać się z zegarem uczestnika, a nie z UTC (serwery Vercel chodzą w UTC).
 const TZ = "Europe/Warsaw";
 

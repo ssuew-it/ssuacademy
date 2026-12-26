@@ -40,8 +40,6 @@ async function QuestContent({ params }: { params: Promise<{ id: string }> }) {
   if (!quest) return <Blocked text={message ?? "Nie znaleziono takiego questa."} />;
   const home = withCommittee("/", quest.committee);
   if (quest.lock.state === "done") return <Blocked home={home} text="Ten quest jest już oddany. Dobra robota!" />;
-  if (quest.lock.state === "locked_cooldown")
-    return <Blocked home={home} text="Na dziś wystarczy. Ten quest odblokuje się jutro." />;
   if (quest.lock.state !== "open") return <Blocked home={home} text="Ten quest odblokuje się po poprzednim." />;
   // Skrót zamiast e-maila: klucz szkicu zostaje w przeglądarce, także na wspólnym komputerze.
   const owner = createHash("sha256").update(email.trim().toLowerCase()).digest("hex").slice(0, 16);

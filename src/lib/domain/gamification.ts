@@ -1,5 +1,4 @@
 import type { StreakResult } from "./streak.ts";
-import { dayKey } from "./time.ts";
 
 // Reguły grywalizacji. Wszystko jest funkcją zdarzeń (tabela Zdarzenia, tylko
 // dopisywana), więc nie ma liczników do aktualizacji i nie ma wyścigów.
@@ -8,7 +7,7 @@ import { dayKey } from "./time.ts";
 //  - punkty za KROKI, nie za jakość wyniku (to nie egzamin),
 //  - brak rankingów, punkty widzi tylko uczestnik,
 //  - seria bez kary: zamrożenia się zdobywa (co 7 dni serii), a przerwa nie zeruje postępu ani odznak,
-//  - jeden quest dziennie (cooldown) rozkłada pracę na ~tydzień.
+//  - bez limitu dziennego: całą matrycę można (i najlepiej) zrobić za jednym razem.
 
 export const EVENT_POINTS = {
   CONSENT: 10, // zgoda i start: "efekt wstępnego wypełnienia" paska
@@ -49,28 +48,21 @@ export function progressRatio(params: {
 export type QuestLock =
   | { state: "done" }
   | { state: "open" }
-  | { state: "locked_order"; waitingFor: number }
-  | { state: "locked_cooldown" };
+  | { state: "locked_order"; waitingFor: number };
 
 /**
- * Stan questów według kolejności i cooldownu.
- * - quest odblokowuje się po oddaniu poprzedniego,
- * - w ciągu jednej doby kalendarzowej można oddać tylko jeden quest.
+ * Stan questów według kolejności: quest odblokowuje się od razu po oddaniu poprzedniego.
  */
 export function questLocks(params: {
   orderedQuestIds: string[];
-  submittedAt: Map<string, string>; // questId -> ISO oddania
-  now: Date;
+  submittedIds: ReadonlySet<string>;
 }): Map<string, QuestLock> {
-  const { orderedQuestIds, submittedAt, now } = params;
-  const today = dayKey(now);
-  const submittedToday = [...submittedAt.values()].some((iso) => dayKey(iso) === today);
-
+  const { orderedQuestIds, submittedIds } = params;
   const result = new Map<string, QuestLock>();
   let firstOpenAssigned = false;
 
   orderedQuestIds.forEach((id, index) => {
-    if (submittedAt.has(id)) {
+    if (submittedIds.has(id)) {
       result.set(id, { state: "done" });
       return;
     }
@@ -79,7 +71,7 @@ export function questLocks(params: {
       return;
     }
     firstOpenAssigned = true;
-    result.set(id, submittedToday ? { state: "locked_cooldown" } : { state: "open" });
+    result.set(id, { state: "open" });
   });
   return result;
 }
@@ -92,9 +84,8 @@ export function guideLine(ctx: {
   submitted: number;
   total: number;
   streak: StreakResult;
-  cooldownActive: boolean;
 }): { pose: Pose; text: string } {
-  const { consented, submitted, total, streak, cooldownActive } = ctx;
+  const { consented, submitted, total, streak } = ctx;
 
   if (!consented) {
     return {
@@ -109,12 +100,6 @@ export function guideLine(ctx: {
     return {
       pose: "swietuje",
       text: "Wszystkie questy zrobione! Jesteś legendą. Karta rozwoju zaraz będzie gotowa.",
-    };
-  }
-  if (cooldownActive) {
-    return {
-      pose: "spi",
-      text: "Na dziś wystarczy. Mózg też musi się wyspać, wpadnij jutro po kolejny quest.",
     };
   }
   if (submitted === 0) {
@@ -134,6 +119,6 @@ export function guideLine(ctx: {
   }
   return {
     pose: "wspiera",
-    text: "Dobra robota! Kolejny quest czeka, kiedy tylko będziesz gotowy.",
+    text: "Dobra robota! Kolejny quest już czeka.",
   };
 }
