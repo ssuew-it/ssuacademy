@@ -110,6 +110,9 @@ Treść modułów wpisuje superadmin w arkuszu. Po `npm run setup:sheet` istniej
 | WYBÓR | `treść`, `opcje` (min. 2, rozdzielone `\|`) | numer opcji od 1 |
 | PRAWDA_FAŁSZ | `treść` | PRAWDA lub FAŁSZ |
 | SCENARIUSZ | `treść`, `opcje` w formie `działanie::komentarz` | numer najlepszej opcji albo puste (każda opcja akceptowalna) |
+| KOD | `treść`, `opcje`: kod startowy, linia `===`, przykładowe rozwiązanie (JavaScript) | testy, każdy w osobnej linii: `suma(2, 3) => 5` (tekst w wyniku w cudzysłowie) |
+
+Fragment kodu w `treść` zacznij i zakończ linią z trzema grawisami, bez pustych linii w środku. Kod uczestnika działa tylko w jego przeglądarce, w odizolowanej ramce bez dostępu do sieci i sesji, najwyżej 2 sekundy. Nieudane testy nic nie kosztują, a podejrzenie rozwiązania liczy się jako jedna pomyłka.
 
 Szkic: moduł lub lekcja z `aktywny` = FALSE jest niewidoczny dla uczestników, ale superadmin widzi go i podgląda na `/admin/modules`. Gotowy szablon do wklejenia: `docs/szablon-modulu/`. Sprawdzenie: `/admin/modules` (tylko superadmin) pokazuje błędy, ostrzeżenia i podgląd lekcji bez zapisu postępu. Lekcja z błędem jest ukryta przed uczestnikami. Zmiany widać po ok. 15 s (cache odczytów). Lekcje w module odblokowują się po kolei. Ukończenie pierwszy raz daje 15 punktów (zdarzenie `LESSON_DONE`), powtórki bez punktów. Serduszka to energia na nowe lekcje: zapas 3, jedno wraca co 8 godzin, pierwsze ukończenie lekcji zużywa jedno, błędy w pytaniach nic nie kosztują, powtórki są za darmo (stałe `MAX_HEARTS` i `HEART_REGEN_MS` w `src/lib/domain/hearts.ts`). Stan wynika ze zdarzeń `LESSON_DONE`, więc nie ma nowych zakładek. Matryca nie używa serduszek. Zakładki modułów mogą być puste: aplikacja działa bez nich.
 

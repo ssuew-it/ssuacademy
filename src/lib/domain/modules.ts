@@ -1,4 +1,5 @@
 import type { Row } from "../repo/schema.ts";
+import { parseCodeTests, splitCode, type CodeTest } from "./code-runner.ts";
 
 // Silnik modułów: czysta logika treści. Moduły, lekcje i kroki to dane z arkusza,
 // a typ kroku to wpis w rejestrze STEP_TYPES (nowy typ nie rusza reszty silnika).
@@ -15,7 +16,8 @@ export type Step =
       /** Indeks najlepszej opcji albo null, gdy każda jest akceptowalna. */
       correct: number | null;
       explanation: string;
-    };
+    }
+  | { kind: "code"; title: string; body: string; starter: string; solution: string; tests: CodeTest[]; explanation: string };
 
 export interface Lesson {
   id: string;
@@ -26,7 +28,7 @@ export interface Lesson {
   steps: Step[];
   /** false: szkic widoczny tylko w podglądzie superadmina. */
   active: boolean;
-  /** Liczba kroków z oceną (WYBÓR, PRAWDA_FAŁSZ, SCENARIUSZ z kluczem). */
+  /** Liczba kroków z oceną (WYBÓR, PRAWDA_FAŁSZ, SCENARIUSZ z kluczem, KOD). */
   questions: number;
 }
 
@@ -132,10 +134,30 @@ export const STEP_TYPES: Record<string, (row: Row<"steps">) => ParseResult> = {
       },
     };
   },
+  KOD(row) {
+    const errors: string[] = [];
+    if (!row.body.trim()) errors.push("zadanie bez treści");
+    const { starter, solution } = splitCode(row.options);
+    if (!solution) errors.push("`opcje` to kod startowy, linia === i przykładowe rozwiązanie");
+    const parsed = parseCodeTests(row.correct);
+    errors.push(...parsed.errors);
+    if (errors.length) return { errors };
+    return {
+      step: {
+        kind: "code",
+        title: row.title.trim(),
+        body: row.body.trim(),
+        starter,
+        solution,
+        tests: parsed.tests,
+        explanation: row.explanation.trim(),
+      },
+    };
+  },
 };
 
 export function isQuestion(step: Step): boolean {
-  return step.kind === "choice" || step.kind === "truefalse" || (step.kind === "scenario" && step.correct !== null);
+  return step.kind === "code" || step.kind === "choice" || step.kind === "truefalse" || (step.kind === "scenario" && step.correct !== null);
 }
 
 /**
