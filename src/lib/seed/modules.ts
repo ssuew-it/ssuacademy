@@ -22,4 +22,5 @@ export const DEMO_STEPS: Partial<Row<"steps">>[] = [
   { lessonId: "DEMO-1", order: "2", type: "WYBÓR", body: "[PLACEHOLDER — pytanie jednokrotnego wyboru]", options: "[PLACEHOLDER opcja A]|[PLACEHOLDER opcja B]|[PLACEHOLDER opcja C]", correct: "2", explanation: "[PLACEHOLDER — dlaczego B]" },
   { lessonId: "DEMO-1", order: "3", type: "PRAWDA_FAŁSZ", body: "[PLACEHOLDER — twierdzenie do oceny]", correct: "PRAWDA", explanation: "[PLACEHOLDER — wyjaśnienie]" },
   { lessonId: "DEMO-2", order: "1", type: "SCENARIUSZ", title: "Co zrobisz, gdy…?", body: "[PLACEHOLDER — krótka sytuacja z życia Samorządu]", options: "[PLACEHOLDER działanie 1]::[PLACEHOLDER komentarz 1]|[PLACEHOLDER działanie 2]::[PLACEHOLDER komentarz 2]", correct: "2", explanation: "[PLACEHOLDER — podsumowanie]" },
+  { lessonId: "DEMO-2", order: "2", type: "KOD", title: "Suma", body: "Napisz funkcję, która zwraca sumę dwóch liczb.\n\n```\nsuma(2, 3) // 5\n```", options: "function suma(a, b) {\n  // tu wpisz kod\n}\n===\nfunction suma(a, b) {\n  return a + b;\n}", correct: "suma(2, 3) => 5\nsuma(-1, 1) => 0", explanation: "return oddaje wynik temu, kto wywołał funkcję." },
 ];

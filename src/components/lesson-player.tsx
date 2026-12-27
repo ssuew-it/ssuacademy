@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useId, useLayoutEffect, useRef, useState, useTransition } from "react";
 import { completeLessonAction, type CompleteLessonActionResult } from "@/app/actions";
 import { CheckPanel } from "@/components/check-panel";
+import { CodeExercise } from "@/components/code-exercise";
 import { Guide } from "@/components/guide";
 import { Mascot } from "@/components/mascot";
 import { Heart } from "@/components/progress";
@@ -69,7 +70,10 @@ export function LessonPlayer({
 
   function check() {
     if (picked === null) return;
-    const fb = evaluate(step, picked);
+    settle(evaluate(step, picked));
+  }
+
+  function settle(fb: Omit<Feedback, "reaction">) {
     const nextRun = fb.good === true ? run + 1 : fb.good === false ? 0 : run;
     if (fb.good === false) setMistakes((m) => m + 1);
     setRun(nextRun);
@@ -156,12 +160,32 @@ export function LessonPlayer({
         <Guide {...introFor({ kind: step.kind, index, total })} size={72} animated hopKey={index} />
         {step.title && <h1 className="text-2xl font-extrabold tracking-tight">{step.title}</h1>}
         <section className="card flex flex-col gap-3 p-5 text-base leading-relaxed">
-          {step.body.split("\n\n").map((p, i) => (
-            <p key={i}>{p}</p>
-          ))}
+          {step.body.split("\n\n").map((p, i) =>
+            p.startsWith("```") ? (
+              <pre key={i} className="overflow-x-auto rounded-xl bg-brand-soft p-3 text-sm"><code>{p.replace(/^```\n?|\n?```$/g, "")}</code></pre>
+            ) : (
+              <p key={i}>{p}</p>
+            ),
+          )}
         </section>
         <Answers step={step} picked={picked} locked={feedback !== null} onPick={setPicked} />
       </div>
+
+      {/* Poza .pop-in, bo ma własny pasek na dole (position: fixed). */}
+      {step.kind === "code" && (
+        <CodeExercise
+          key={`kod-${index}`}
+          step={step}
+          locked={feedback !== null}
+          onFinish={(solved) =>
+            settle({
+              good: solved,
+              text: solved ? "Wszystkie testy przechodzą!" : "Porównaj rozwiązanie ze swoim kodem.",
+              explanation: step.explanation,
+            })
+          }
+        />
+      )}
 
       {error && (
         <p role="alert" className="rounded-2xl border-2 border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-900">
@@ -171,7 +195,7 @@ export function LessonPlayer({
 
       {feedback ? (
         <FeedbackPanel fb={feedback} pending={pending} onNext={advance} nextRef={nextRef} last={index + 1 === total} />
-      ) : (
+      ) : step.kind === "code" ? null : (
         <div className="fixed inset-x-0 bottom-0 z-30 border-t-2 border-line bg-surface pb-[max(1rem,env(safe-area-inset-bottom))]">
           <div className="mx-auto max-w-md px-4 pt-4">
             {step.kind === "card" ? (
