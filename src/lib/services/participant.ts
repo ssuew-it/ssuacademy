@@ -43,6 +43,8 @@ export interface QuestView {
   committee: string;
   /** Wylosowana wiadomość do zadania. Tylko w widoku otwartego questa, bez notatki dla oceniających. */
   scenario?: string;
+  /** Zasady jeszcze niezaakceptowane: wariant nie jest wylosowany, a odpowiedzi nie da się oddać. */
+  needsConsent?: boolean;
   /** Zdjęcie, film albo link przy poleceniu; null, gdy miejsce jest puste. */
   material: Material | null;
   scenarioMaterial?: Material | null;
@@ -300,7 +302,8 @@ export async function getQuest(
     // Inna Komisja albo nieistniejący quest: nie zdradzamy różnicy.
     throw new UserError("Nie znaleziono takiego questa.");
   }
-  if (!dash.consented || quest.lock.state !== "open") return quest;
+  if (!dash.consented) return { ...quest, needsConsent: true };
+  if (quest.lock.state !== "open") return quest;
   const who = { email: email!.trim().toLowerCase(), questId, semester: dash.semester };
   const scenario = await ensureScenario(repo, who, now);
   if (!scenario) return quest;

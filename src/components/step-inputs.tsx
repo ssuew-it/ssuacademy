@@ -116,7 +116,8 @@ function Order({ step, answer, locked, onAnswer }: Props<"order">) {
   const chosen = list(answer);
   const left = shuffled.filter((i) => !chosen.includes(i));
   const good = locked ? hits(step, answer) : [];
-  const text = (i: number) => <span className={`min-w-0 break-words ${code(step.items[i]) ? "whitespace-pre-wrap font-mono text-sm" : ""}`}>{step.items[i]}</span>;
+  const mono = step.items.some(code);
+  const text = (i: number) => <span className={`min-w-0 break-words ${mono ? "whitespace-pre-wrap font-mono text-sm" : ""}`}>{step.items[i]}</span>;
 
   return (
     <div className="flex flex-col gap-4">

@@ -165,6 +165,10 @@ export function LessonPlayer({
             {step.body.split("\n\n").map((p, i) =>
               p.startsWith("```") ? (
                 <pre key={i} className="overflow-x-auto rounded-xl bg-brand-soft p-3 text-sm"><code>{p.replace(/^```\n?|\n?```$/g, "")}</code></pre>
+              ) : p.startsWith("- ") ? (
+                <ul key={i} className="flex list-disc flex-col gap-1 pl-5">
+                  {p.split("\n").map((item) => <li key={item}>{item.replace(/^- /, "")}</li>)}
+                </ul>
               ) : (
                 <p key={i}>{p}</p>
               ),

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { CODE_TIMEOUT_MS, runnerDocument, type RunResult } from "@/lib/domain/code-runner";
+import { CODE_STARTUP_MS, CODE_TIMEOUT_MS, runnerDocument, type RunResult } from "@/lib/domain/code-runner";
 import type { Step } from "@/lib/domain/modules";
 
 type CodeStep = Extract<Step, { kind: "code" }>;
@@ -48,7 +48,7 @@ export function CodeExercise({ step, locked, onFinish }: { step: CodeStep; locke
       finish(e.data as RunResult);
     }
     // Zapas na wypadek, gdyby sama ramka nie odpowiedziała.
-    const timer = setTimeout(() => finish({ error: "Kod się nie uruchomił. Spróbuj jeszcze raz.", tests: [], logs: [] }), CODE_TIMEOUT_MS + 2000);
+    const timer = setTimeout(() => finish({ error: "Kod się nie uruchomił. Spróbuj jeszcze raz.", tests: [], logs: [] }), CODE_STARTUP_MS + CODE_TIMEOUT_MS + 1000);
     window.addEventListener("message", onMessage);
     stop.current = () => {
       clearTimeout(timer);

@@ -53,13 +53,16 @@ describe("losowanie scenariusza", () => {
     await acceptConsent(r, person(0), DAY1);
     const first = await getQuest(r, person(0), "P-A", DAY1);
     expect(first.scenario).toMatch(/^wiadomość PA-[abc]$/);
+    expect(first.needsConsent).toBeFalsy();
     expect((await getQuest(r, person(0), "P-A", DAY1)).scenario).toBe(first.scenario);
     expect(await drawn(r)).toHaveLength(1);
   });
 
   it("nie losuje przed zgodą ani dla zablokowanego questa", async () => {
     const r = repo();
-    expect((await getQuest(r, person(0), "P-A", DAY1)).scenario).toBeUndefined();
+    const early = await getQuest(r, person(0), "P-A", DAY1);
+    expect(early.scenario).toBeUndefined();
+    expect(early.needsConsent).toBe(true);
     await acceptConsent(r, person(0), DAY1);
     expect((await getQuest(r, person(0), "P-B", DAY1)).scenario).toBeUndefined();
     expect(await drawn(r)).toHaveLength(0);

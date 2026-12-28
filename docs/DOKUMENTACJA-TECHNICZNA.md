@@ -137,6 +137,7 @@ Zasady, których trzymają się wszystkie funkcje:
 | `/admin/progress` | Superadmin | `pilot` |
 | `/admin/settings` | Superadmin | `settings` |
 | `/admin/modules` | Superadmin | `learn` |
+| `/api/material/[owner]/[id]` | Uczestnik Komisji (wariant tylko po wylosowaniu), osoba oceniająca, superadmin | `materials` |
 | `/api/cron/reminders` | Vercel Cron z sekretem | `reminders` |
 | `/api/auth/*` | Auth.js | brak |
 
@@ -174,8 +175,8 @@ erDiagram
 | Zakładka | Kolumny | Uwagi |
 |---|---|---|
 | Kompetencje | `id`, `komisja`, `klaster`, `nazwa`, `metoda`, `uwagi` | `metoda` = `DEKLARACJA` trafia do ankiety deklaracji |
-| Questy | `id`, `komisja`, `kolejność`, `tytuł`, `polecenie`, `typ_odpowiedzi`, `opcje`, `czas_min`, `tryb_oceny`, `kompetencje_ids`, `aktywny` | `typ_odpowiedzi`: `TEKST`, `LINK`, `WYBÓR`, także łączone |
-| Scenariusze | `id`, `quest_id`, `projekt`, `wiadomość`, `notatka_dla_oceniających`, `aktywny` | Warianty do losowania |
+| Questy | `id`, `komisja`, `kolejność`, `tytuł`, `polecenie`, `typ_odpowiedzi`, `opcje`, `czas_min`, `tryb_oceny`, `kompetencje_ids`, `aktywny`, `materiał`, `opis_materiału` | `typ_odpowiedzi`: `TEKST`, `LINK`, `WYBÓR`, także łączone |
+| Scenariusze | `id`, `quest_id`, `projekt`, `wiadomość`, `notatka_dla_oceniających`, `aktywny`, `materiał`, `opis_materiału` | Warianty do losowania. Materiały: [RUNBOOK, 6c](RUNBOOK.md) |
 | Rubryki | `quest_id`, `kryterium_id`, `kryterium`, `poziom`, `opis_poziomu`, `waga` | Jeden wiersz na poziom kryterium |
 | Przykłady | `quest_id`, `opis`, `link_lub_file_id` | Uczestnik widzi je w karcie po ocenie |
 | Moduły | `id`, `tytuł`, `opis`, `kolejność`, `aktywny` | |
@@ -321,6 +322,13 @@ stateDiagram-v2
 5. **Szkic.** Niedokończona odpowiedź leży w `localStorage` pod kluczem z e-mailem i id questa, najwyżej 30 dni. Nie trafia na serwer.
 6. **Oddanie.** Serwer sprawdza zgodę, kolejność i każdą część odpowiedzi, a potem dopisuje zgłoszenie i dwa zdarzenia. Oddanego questa nie da się zmienić.
 
+### Zdjęcia i filmy
+
+`toMaterial()` w `domain/materials.ts` rozpoznaje link: plik z Dysku to zdjęcie, YouTube to film, a każdy inny adres `https` to odnośnik.
+
+- **Zdjęcie.** Przeglądarka dostaje adres `/api/material/…`, a nie adres pliku. Serwer sprawdza uprawnienia i dopiero wtedy pobiera plik kontem serwisowym (`repo/drive-images.ts`, zakres `drive.readonly`, limit 4 MB, tylko JPG, PNG, WebP i GIF).
+- **Film.** Ramka YouTube ładuje się dopiero po kliknięciu, więc wcześniej nic nie trafia do Google.
+
 Gdy w arkuszu są dwa zgłoszenia tego samego questa jednej osoby w semestrze, liczy się pierwsze.
 
 ## 8. Ocenianie
@@ -375,10 +383,20 @@ Odznaka raz pokazana zostaje na zawsze, nawet gdy reguła przestanie być spełn
 | `PRAWDA_FAŁSZ` | Ocenia zdanie |
 | `SCENARIUSZ` | Wybiera działanie i dostaje komentarz do niego |
 | `KOD` | Pisze JavaScript, który przechodzi testy |
+| `WIELE` | Zaznacza wszystkie dobre odpowiedzi |
+| `KOLEJNOŚĆ` | Układa elementy po kolei |
+| `DOPASUJ` | Przypisuje elementy do kategorii |
+| `LUKI` | Uzupełnia tekst albo kod wyrazami z listy |
+| `LICZBA` | Liczy i wpisuje wynik |
+| `WPISZ` | Wpisuje krótką odpowiedź |
+| `ZNAJDŹ` | Zaznacza błędne linijki dokumentu lub kodu |
+| `TEKST` | Pisze własną odpowiedź i porównuje ją ze wzorem. Bez oceny i bez zapisu |
+
+Ocenianie odpowiedzi jest w `domain/step-answers.ts`, a pola odpowiedzi w `components/step-inputs.tsx`. Wszystko działa stuknięciem i klawiaturą, bez przeciągania.
 
 Lekcje otwierają się po kolei. Powtórka nic nie kosztuje i nie daje punktów. Poprawne odpowiedzi trafiają do przeglądarki razem z lekcją, bo moduły służą nauce, a nie sprawdzaniu.
 
-**Krok `KOD`** działa wyłącznie w przeglądarce: Web Worker w ramce z `sandbox`, bez dostępu do sieci i sesji, z limitem 2 sekund. Serwer nigdy nie wykonuje kodu użytkownika.
+**Krok `KOD`** działa wyłącznie w przeglądarce: Web Worker w ramce z `sandbox`, bez dostępu do sieci i sesji, z limitem 2 sekund. Czas liczy się od chwili, gdy worker jest gotowy, więc wolny telefon nie dostaje komunikatu o pętli bez końca. Serwer nigdy nie wykonuje kodu użytkownika.
 
 ## 12. Narzędzia Zarządu i administratora
 
@@ -526,11 +544,11 @@ Wymiana tokenu z Google bywa chwilowo odrzucana (`invalid_grant`), głównie tu�
 
 **Nową Komisję.** Identyfikator w `COMMITTEES` (`auth/authorize.ts`), nazwa w `content/committees.ts`, rekwizyty i ruch w `content/quest-rain.ts`, a potem treści w arkuszu.
 
-**Nową kolumnę.** Dopisz ją na **końcu** zakładki w `schema.ts` i w arkuszu, zanim wdrożysz kod. Przy kolumnie w środku nowe wpisy trafiłyby w złe miejsca.
+**Nową kolumnę.** Dopisz ją na **końcu** zakładki w `schema.ts` i w arkuszu, zanim wdrożysz kod. Jeśli aplikacja ma działać także bez niej, dodaj ją do `OPTIONAL_COLUMNS`. Przy kolumnie w środku nowe wpisy trafiłyby w złe miejsca.
 
 **Nową zakładkę.** Wpis w `TABS`. Jeśli edytują ją ludzie, dodaj ją też do `CONTENT_TABS` w `sheets-repository.ts`. Utwórz ją przez `npm run setup:sheet` albo `ensureTabs()`.
 
-**Nowy typ kroku lekcji.** Wariant w typie `Step`, parser w `STEP_TYPES` (`domain/modules.ts`), widok w `lesson-player.tsx`, test w `test/modules.test.ts`.
+**Nowy typ kroku lekcji.** Wariant w typie `Step`, parser w `STEP_TYPES` (`domain/modules.ts`), ocena w `domain/step-answers.ts`, pole w `step-inputs.tsx`, zapowiedź w `domain/lesson-reactions.ts`, testy w `test/modules.test.ts` i `test/step-answers.test.ts`.
 
 **Nową odznakę.** Definicja w `BADGES` (`domain/badges.ts`). Nie zmieniaj `id` istniejących.
 

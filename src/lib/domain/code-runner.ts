@@ -16,6 +16,8 @@ export interface RunResult {
 }
 
 export const CODE_TIMEOUT_MS = 2000;
+/** Ile czekamy, aż przeglądarka przygotuje worker. Wolny telefon to nie błąd w kodzie. */
+export const CODE_STARTUP_MS = 8000;
 export const CODE_LINE_LIMIT = 20;
 
 /** Jeden test na linię: `wywołanie => wynik`. */
@@ -85,6 +87,7 @@ self.onmessage = function (event) {
   });
   self.postMessage({ error: null, tests: results, logs: logs });
 };
+self.postMessage({ ready: true });
 `;
 
 /** Dokument ramki: przyjmuje { id, code, tests } i odsyła { id, ...RunResult }. */
@@ -108,10 +111,14 @@ window.onmessage = function (event) {
     fail("Ta przeglądarka nie pozwala uruchomić kodu.");
     return;
   }
-  timer = setTimeout(function () { fail("Kod działał za długo. Sprawdź, czy pętla ma koniec."); }, ${CODE_TIMEOUT_MS});
-  worker.onmessage = function (e) { reply(e.data); };
+  timer = setTimeout(function () { fail("Przeglądarka nie zdążyła się przygotować. Uruchom testy jeszcze raz."); }, ${CODE_STARTUP_MS});
+  worker.onmessage = function (e) {
+    if (!e.data.ready) { reply(e.data); return; }
+    clearTimeout(timer);
+    timer = setTimeout(function () { fail("Kod działał za długo. Sprawdź, czy pętla ma koniec."); }, ${CODE_TIMEOUT_MS});
+    worker.postMessage({ code: event.data.code, tests: event.data.tests });
+  };
   worker.onerror = function () { fail("Ta przeglądarka nie pozwala uruchomić kodu."); };
-  worker.postMessage({ code: event.data.code, tests: event.data.tests });
 };
 </script>`;
 }
