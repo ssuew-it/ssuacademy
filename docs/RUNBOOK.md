@@ -116,6 +116,15 @@ Fragment kodu w `treść` zacznij i zakończ linią z trzema grawisami, bez pust
 
 Szkic: moduł lub lekcja z `aktywny` = FALSE jest niewidoczny dla uczestników, ale superadmin widzi go i podgląda na `/admin/modules`. Gotowy szablon do wklejenia: `docs/szablon-modulu/`. Sprawdzenie: `/admin/modules` (tylko superadmin) pokazuje błędy, ostrzeżenia i podgląd lekcji bez zapisu postępu. Lekcja z błędem jest ukryta przed uczestnikami. Zmiany widać po ok. 15 s (cache odczytów). Lekcje w module odblokowują się po kolei. Ukończenie pierwszy raz daje 15 punktów (zdarzenie `LESSON_DONE`), powtórki bez punktów. Serduszka to energia na nowe lekcje: zapas 3, jedno wraca co 8 godzin, pierwsze ukończenie lekcji zużywa jedno, błędy w pytaniach nic nie kosztują, powtórki są za darmo (stałe `MAX_HEARTS` i `HEART_REGEN_MS` w `src/lib/domain/hearts.ts`). Stan wynika ze zdarzeń `LESSON_DONE`, więc nie ma nowych zakładek. Matryca nie używa serduszek. Zakładki modułów mogą być puste: aplikacja działa bez nich.
 
+## 6b. Sprawdzanie treści przez Członków Zarządu
+
+Strona `/content` pokazuje zadania jednej Komisji (także wyłączone) z wariantami, kluczem i kryteriami oraz wszystkie moduły nauki. Przy każdej pozycji można kliknąć „Zatwierdzam” albo „Do poprawy”.
+
+- **Kto ma dostęp:** osoba z rolą `REVIEWER` w swojej głównej Komisji i superadmin. Kto ma rolę `UCZESTNIK`, nie wejdzie, nawet jako zastępca reviewera, bo zobaczyłby klucz do własnych zadań.
+- **Gdzie są uwagi:** w zakładce `Uwagi`. Powstaje sama przy pierwszym zapisie. Liczy się ostatnia decyzja każdej osoby, a jedno „do poprawy” wygrywa z zatwierdzeniami innych. Superadmin widzi na górze strony otwarte uwagi ze wszystkich Komisji.
+- **Pytania do Komisji:** dodaj wiersz z `czego_dotyczy` = `committee:HR` i `decyzja` = `PYTANIE`. Pokaże się nad zadaniami tej Komisji.
+- Zatwierdzenie niczego nie włącza. Widoczność nadal ustawia kolumna `aktywny`.
+
 ## 7. Co robić, gdy coś nie działa
 
 | Objaw | Sprawdź |

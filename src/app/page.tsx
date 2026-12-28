@@ -7,7 +7,7 @@ import { LoginHero } from "@/components/login-hero";
 import { Mascot, type Pose } from "@/components/mascot";
 import { ParticipantDashboard } from "@/components/participant-dashboard";
 import { SheetWarning } from "@/components/sheet-warning";
-import { authorize, loadActor } from "@/lib/auth/authorize";
+import { authorize, decide, loadActor } from "@/lib/auth/authorize";
 import { getRepository } from "@/lib/repo";
 import { getSessionEmail } from "@/lib/session";
 import { getBadges } from "@/lib/services/badges";
@@ -92,6 +92,7 @@ async function HomeContent({ searchParams }: { searchParams: Search }) {
   }
 
   if (actor.isSuperadmin || actor.reviewerOf.length > 0) {
+    const canCheckContent = decide(actor, { role: "content" }).ok;
     const roles = [
       actor.isSuperadmin ? "administrator" : null,
       actor.reviewerOf.length ? `reviewer (${actor.reviewerOf.join(", ")})` : null,
@@ -101,7 +102,12 @@ async function HomeContent({ searchParams }: { searchParams: Search }) {
         <h1 className="text-2xl font-bold">Cześć, {actor.member?.fullName || actor.email}!</h1>
         <p className="text-muted">Twoja rola: {roles.join(" · ")}</p>
         {warning}
-        <Link href="/review" className={buttonClass}>
+        {canCheckContent && (
+          <Link href="/content" className={buttonClass}>
+            Sprawdź treści
+          </Link>
+        )}
+        <Link href="/review" className={canCheckContent ? "btn-quiet" : buttonClass}>
           Przejdź do oceniania
         </Link>
         <Link href="/learn" className="btn-quiet">

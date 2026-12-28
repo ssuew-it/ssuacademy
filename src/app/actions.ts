@@ -15,6 +15,7 @@ import {
 import { markBadgesSeen } from "@/lib/services/badges";
 import { completeLesson, setupModuleTabs, type CompleteInput, type CompleteResult } from "@/lib/services/learn";
 import { saveDeclarations, type DeclarationsInput } from "@/lib/services/development";
+import { saveContentNote, type ContentNoteInput } from "@/lib/services/content-review";
 import { submitSurvey, type SurveyInput } from "@/lib/services/pilot";
 import { saveRatings, type RatingsInput } from "@/lib/services/review";
 import type { Pose } from "@/lib/domain/gamification";
@@ -53,6 +54,20 @@ export async function saveDeclarationsAction(input: DeclarationsInput): Promise<
     if (err instanceof UserError) return { ok: false, error: err.message };
     if (err instanceof ForbiddenError) return { ok: false, error: "Brak dostępu do tej akcji." };
     console.error("[saveDeclarationsAction]", err);
+    return { ok: false, error: "Coś poszło nie tak po naszej stronie. Spróbuj za chwilę." };
+  }
+}
+
+export type ContentNoteActionResult = { ok: true } | { ok: false; error: string };
+
+export async function saveContentNoteAction(input: ContentNoteInput): Promise<ContentNoteActionResult> {
+  try {
+    await saveContentNote(getRepository(), await getSessionEmail(), input);
+    return { ok: true };
+  } catch (err) {
+    if (err instanceof UserError) return { ok: false, error: err.message };
+    if (err instanceof ForbiddenError) return { ok: false, error: "Brak dostępu do tej akcji." };
+    console.error("[saveContentNoteAction]", err);
     return { ok: false, error: "Coś poszło nie tak po naszej stronie. Spróbuj za chwilę." };
   }
 }
