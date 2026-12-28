@@ -6,6 +6,8 @@ import { completeLessonAction, type CompleteLessonActionResult } from "@/app/act
 import { CheckPanel } from "@/components/check-panel";
 import { CodeExercise } from "@/components/code-exercise";
 import { Guide } from "@/components/guide";
+import { SendingNote } from "@/components/sending-note";
+import { CalmError } from "@/components/calm-error";
 import { Mascot } from "@/components/mascot";
 import { Heart } from "@/components/progress";
 import { introFor, reactionFor, type Reaction } from "@/lib/domain/lesson-reactions";
@@ -187,17 +189,14 @@ export function LessonPlayer({
         />
       )}
 
-      {error && (
-        <p role="alert" className="rounded-2xl border-2 border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-900">
-          {error}
-        </p>
-      )}
+      {error && <CalmError text={error} />}
 
       {feedback ? (
         <FeedbackPanel fb={feedback} pending={pending} onNext={advance} nextRef={nextRef} last={index + 1 === total} />
       ) : step.kind === "code" ? null : (
         <div className="fixed inset-x-0 bottom-0 z-30 border-t-2 border-line bg-surface pb-[max(1rem,env(safe-area-inset-bottom))]">
           <div className="mx-auto max-w-md px-4 pt-4">
+            {pending && <SendingNote label="Zapisuję ukończoną lekcję…" />}
             {step.kind === "card" ? (
               <button className="btn" onClick={advance} disabled={pending}>
                 {index + 1 === total ? "Zakończ" : "Dalej"}
@@ -295,10 +294,14 @@ function FeedbackPanel({
   return (
     <div className={`slide-up fixed inset-x-0 bottom-0 z-40 border-t-2 pb-[max(1rem,env(safe-area-inset-bottom))] ${tone}`}>
       <div className="mx-auto flex max-w-md flex-col gap-3 px-4 pt-4">
-        <div className="flex items-center gap-3">
-          <Mascot pose={fb.reaction.pose} size={64} priority animated />
-          <p className="text-sm font-bold leading-snug">{fb.reaction.text}</p>
-        </div>
+        {pending ? (
+          <SendingNote label="Zapisuję ukończoną lekcję…" />
+        ) : (
+          <div className="flex items-center gap-3">
+            <Mascot pose={fb.reaction.pose} size={64} priority animated />
+            <p className="text-sm font-bold leading-snug">{fb.reaction.text}</p>
+          </div>
+        )}
         <div role="status" className="flex flex-col gap-1">
           <p className="text-lg font-extrabold">{fb.text}</p>
           {fb.explanation && <p className="text-sm font-semibold text-muted">{fb.explanation}</p>}

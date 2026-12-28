@@ -3,6 +3,7 @@ import { z } from "zod";
 import {
   COMMITTEES,
   authorize,
+  decide,
   loadActor,
   type Actor,
   type Committee,
@@ -71,7 +72,7 @@ function ratedIds(ratings: Row<"ratings">[]): Set<string> {
 }
 
 /** Oddelegowany recenzent, który sam robi questy tej Komisji. */
-const isDelegate = (actor: Actor) => actor.isParticipant && !actor.isSuperadmin;
+const isDelegate = (actor: Actor) => actor.isParticipant && !actor.isLead && !actor.isSuperadmin;
 
 /** Czy osoba musi najpierw oddać własne rozwiązanie, bo widok oceny pokazuje klucz. */
 function mustSubmitFirst(actor: Actor, data: Awaited<ReturnType<typeof load>>, questId: string): boolean {
@@ -115,6 +116,8 @@ export interface ReviewQueue {
   isSuperadmin: boolean;
   /** Czy po ocenieniu partii ta osoba zobaczy nazwiska. */
   seesNames: boolean;
+  /** Wyniki zbiorcze Komisji: Członek Zarządu i superadmin. */
+  seesHeatmap: boolean;
   groups: QueueGroup[];
 }
 
@@ -152,7 +155,13 @@ export async function getReviewQueue(
     };
   });
 
-  return { committee, isSuperadmin: actor.isSuperadmin, seesNames: !isDelegate(actor), groups };
+  return {
+    committee,
+    isSuperadmin: actor.isSuperadmin,
+    seesNames: !isDelegate(actor),
+    seesHeatmap: decide(actor, { role: "roster", committee }).ok,
+    groups,
+  };
 }
 
 export interface CriterionView {

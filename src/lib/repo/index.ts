@@ -22,6 +22,8 @@ function devMemoryRepository(): MemoryRepository {
     .seed("members", [
       { email: "dev@samorzad.ue.wroc.pl", fullName: "Dev Uczestnik", committee: "PROMOCJA, HR", roles: "UCZESTNIK", track: "ŚWIEŻAK", active: "TRUE" },
       { email: "ala.rozik@samorzad.ue.wroc.pl", fullName: "Alicja Rózik", committee: "PROMOCJA", roles: "REVIEWER", active: "TRUE" },
+      // Członek Zarządu na testach wewnętrznych: rozwiązuje questy i ocenia.
+      { email: "zarzad.demo@samorzad.ue.wroc.pl", fullName: "Zofia Zarząd", committee: "PROMOCJA", roles: "REVIEWER,UCZESTNIK", track: "DZIAŁACZ", active: "TRUE" },
       { email: "delegat.demo@samorzad.ue.wroc.pl", fullName: "Dora Delegat", committee: "PROMOCJA", roles: "UCZESTNIK,ZASTEPCA_REVIEWERA", track: "DZIAŁACZ", active: "TRUE" },
       { email: "anna.demo@samorzad.ue.wroc.pl", fullName: "Anna Demo", committee: "PROMOCJA", roles: "UCZESTNIK", track: "ŚWIEŻAK", active: "TRUE" },
       { email: "borys.demo@samorzad.ue.wroc.pl", fullName: "Borys Demo", committee: "PROMOCJA", roles: "UCZESTNIK", track: "DZIAŁACZ", active: "TRUE" },

@@ -348,7 +348,8 @@ export interface Heatmap {
 }
 
 /**
- * Heatmapa jednej Komisji (reviewer swojej, superadmin dowolnej). Tylko agregaty,
+ * Heatmapa jednej Komisji (Członek Zarządu swojej, superadmin dowolnej). Osoba oddelegowana do
+ * oceniania jej nie dostaje, bo klauzula obiecuje uczestnikom, że nie zobaczy wyników. Tylko agregaty,
  * bez imion. Brak porównań między Komisjami (SPEC): widok jest zawsze jednej Komisji.
  */
 export async function getHeatmap(
@@ -357,6 +358,7 @@ export async function getHeatmap(
   committeeParam?: string,
 ): Promise<Heatmap> {
   const { actor, committee } = await resolveReviewScope(repo, email, committeeParam);
+  await authorize(repo, email, { role: "roster", committee }, `heatmap:${committee}`);
   const data = await load(repo);
   const people = data.members.filter(
     (m) =>

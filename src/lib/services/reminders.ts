@@ -62,7 +62,7 @@ export async function planReminders(repo: Repository, now = new Date(), appUrl =
       mails.push({
         to: email,
         action,
-        subject: `SSU Academy: zostało ${daysLeft === 0 ? "dziś" : `${daysLeft} dni`} na questy`,
+        subject: `SSU Academy: zostało ${daysLeft === 0 ? "dziś" : daysLeft === 1 ? "1 dzień" : `${daysLeft} dni`} na questy`,
         body: `Cześć${m.fullName ? " " + m.fullName.split(" ")[0] : ""}!\n\nZostało Ci jeszcze ${left} ${left === 1 ? "quest" : "questów"} do oddania (termin: ${deadline}). Każdy zajmuje kilkanaście minut i możesz zrobić wszystkie za jednym razem.${link}\n\nNastukan`,
       });
     }
@@ -88,7 +88,7 @@ export async function planReminders(repo: Repository, now = new Date(), appUrl =
     const own = new Set(
       submissions.filter((s) => s.email.toLowerCase() === email && s.semester === semester).map((s) => s.questId),
     );
-    const mayReview = (questId: string) => !r.includes("UCZESTNIK") || own.has(questId);
+    const mayReview = (questId: string) => r.includes("REVIEWER") || !r.includes("UCZESTNIK") || own.has(questId);
     const waiting = submissions.filter((s) => {
       const q = quests.find((x) => x.id === s.questId);
       return (

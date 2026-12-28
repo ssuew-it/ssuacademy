@@ -50,3 +50,51 @@ describe("SheetsRepository: limit odczytów", () => {
     expect(f.batchUpdate).not.toHaveBeenCalled();
   });
 });
+
+describe("SheetsRepository: zmiana wiersza w miejscu", () => {
+  function sheetWith(values: string[][]) {
+    const get = vi.fn(async () => ({ data: { values } }));
+    const batchUpdate = vi.fn(async (args: { requestBody: { valueInputOption: string; data: { range: string; values: string[][] }[] } }) => args);
+    const append = vi.fn(async (args: { requestBody: { values: string[][] } }) => args);
+    const client = { spreadsheets: { values: { get, batchUpdate, append } } } as unknown as sheets_v4.Sheets;
+    return { repo: new SheetsRepository(client, "sheet"), get, batchUpdate, append };
+  }
+  const HEADER = ["email", "imię_nazwisko", "komisja", "rola", "ścieżka", "semestr_dołączenia", "aktywny"];
+  const a = ["a@x.pl", "A", "HR", "UCZESTNIK", "", "", "TRUE"];
+  const b = ["b@x.pl", "B", "HR", "UCZESTNIK", "", "", "TRUE"];
+
+  it("zapisuje tylko zmienione komórki właściwego wiersza, mimo pustych wierszy po drodze", async () => {
+    const f = sheetWith([HEADER, a, [], b]);
+    expect(await f.repo.update("members", (m) => m.email === "b@x.pl", { active: "FALSE", committee: "HR" })).toBe(1);
+    expect(f.batchUpdate.mock.calls[0][0].requestBody).toEqual({
+      valueInputOption: "RAW",
+      data: [{ range: "'Członkowie'!G4", values: [["FALSE"]] }],
+    });
+  });
+
+  it("czyta arkusz na świeżo, a po zapisie nie podaje starej kopii", async () => {
+    const f = sheetWith([HEADER, a]);
+    await f.repo.readAll("members");
+    await f.repo.update("members", () => true, { active: "FALSE" });
+    await f.repo.readAll("members");
+    expect(f.get).toHaveBeenCalledTimes(3);
+  });
+
+  it("brak dopasowania niczego nie zapisuje", async () => {
+    const f = sheetWith([HEADER, a]);
+    expect(await f.repo.update("members", () => false, { active: "FALSE" })).toBe(0);
+    expect(f.batchUpdate).not.toHaveBeenCalled();
+  });
+
+  it("nie zapisuje do zakładki z brakującą kolumną", async () => {
+    const f = sheetWith([["email", "rola"], ["a@x.pl", "UCZESTNIK"]]);
+    await expect(f.repo.update("members", () => true, { active: "FALSE" })).rejects.toThrow(/brakuje kolumn/);
+    expect(f.batchUpdate).not.toHaveBeenCalled();
+  });
+
+  it("dopisuje członka według nagłówków, gdy ktoś przestawił kolumny", async () => {
+    const f = sheetWith([[...HEADER].reverse()]);
+    await f.repo.append("members", { email: "c@x.pl", active: "TRUE" });
+    expect(f.append.mock.calls[0][0].requestBody.values).toEqual([["TRUE", "", "", "", "", "", "c@x.pl"]]);
+  });
+});

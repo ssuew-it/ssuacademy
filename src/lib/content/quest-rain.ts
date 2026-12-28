@@ -1,3 +1,5 @@
+import type { PoseId } from "../mascot-assets.ts";
+
 // Co spada z góry ekranu po oddaniu questa. Każda Komisja ma swoje rekwizyty.
 export type RainShape =
   | "confetti"
@@ -24,6 +26,18 @@ const RAIN: Record<string, RainShape[]> = {
 };
 
 export const rainFor = (committee: string): RainShape[] => RAIN[committee] ?? ["confetti"];
+
+const CELEBRATION: Record<string, PoseId> = {
+  FINANSE: "finanse",
+  ADMINISTRACJA: "administracja",
+  PROMOCJA: "promocja",
+  KZ: "kz",
+  DIJK: "dijk",
+  HR: "hr",
+};
+
+/** Ruch Nastukana na ekranie „Quest oddany!”. */
+export const celebrationPose = (committee: string): PoseId => CELEBRATION[committee] ?? "swietuje";
 
 export interface RainPiece {
   shape: RainShape;

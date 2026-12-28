@@ -1,6 +1,7 @@
 # Runbook SSU Academy (przekazanie następcy)
 
 Cel: osoba bez wiedzy o projekcie potrafi wdrożyć system od zera i go utrzymać.
+Jak system działa w środku: [DOKUMENTACJA-TECHNICZNA.md](DOKUMENTACJA-TECHNICZNA.md).
 Wszystko, co trzeba, jest w tym repo, arkuszu Google i trzech kontach: GitHub (`ssuew-it`),
 Vercel (zespół `ssuew-it`, projekt `ssuew-academy`), Google Cloud (projekt `ssuacademy`).
 
@@ -10,7 +11,7 @@ Vercel (zespół `ssuew-it`, projekt `ssuew-academy`), Google Cloud (projekt `ss
 |---|---|---|
 | Kod | GitHub `ssuew-it/ssuacademy`, gałąź `main` | Każdy push na `main` wdraża się na Vercel |
 | Aplikacja | Vercel, projekt `ssuew-academy` (https://ssuew-academy.vercel.app) | Strony, Server Actions, cron przypomnień |
-| Dane | Arkusz Google (ID w `SPREADSHEET_ID`) | 20 zakładek, schemat w `src/lib/repo/schema.ts` |
+| Dane | Arkusz Google (ID w `SPREADSHEET_ID`) | 21 zakładek, schemat w `src/lib/repo/schema.ts` |
 | Dostęp do arkusza | Konto serwisowe `ssuacademy-sheets@ssuacademy.iam.gserviceaccount.com` | Na Vercel przez Workload Identity Federation (bez klucza) |
 | Logowanie | Klient OAuth w GCP (`AUTH_GOOGLE_ID/SECRET`) | Tylko `@samorzad.ue.wroc.pl` |
 | Maile | Apps Script `docs/mail-relay.gs` na koncie `kontakt@` | Przypomnienia wychodzą ze skrzynki instytucjonalnej |
@@ -39,8 +40,8 @@ Nigdy nie commituj `.env.local` ani kluczy.
 3. **OAuth**: APIs & Services → Credentials → klient typu Web. Dozwolone URI przekierowania: `https://<domena>/api/auth/callback/google` (i `http://localhost:3000/api/auth/callback/google` lokalnie).
 4. **Arkusz**: `npm run setup:sheet -- --superadmin adres@samorzad.ue.wroc.pl`, potem `npm run seed:sheet` (kompetencje i questy Promocji; rubryki i scenariusze wklej ręcznie, zob. `docs/tresci-promocja/README.md`). `setup:sheet` jest idempotentny: po aktualizacji aplikacji dodaje brakujące zakładki, np. `Odznaki` (etap 4a). Uruchom go przed wdrożeniem wersji z odznakami, inaczej strona główna i karta nie wczytają zakładki `Odznaki`.
 5. **Vercel**: zaimportuj repo, ustaw zmienne z sekcji 2, wdróż z `main`.
-6. **Członkowie**: uzupełnij zakładkę `Członkowie` (e-mail, imię, Komisja, rola, ścieżka, `aktywny=TRUE`). Osobie z kilku Komisji wpisz je po przecinku, np. `PROMOCJA, HR`. Pierwsza jest główna. Każda Komisja ma osobne questy, kartę, deklaracje i ankietę, a punkty i seria są wspólne. Questy odblokowują się po kolei, bez limitu dziennego. Rola reviewera działa tylko w głównej Komisji.
-   Oceniać może dowolna liczba osób. Członek Zarządu ma rolę `REVIEWER`, a osoba oddelegowana `UCZESTNIK, ZASTEPCA_REVIEWERA`. Osoba oddelegowana ocenia quest dopiero po oddaniu własnego rozwiązania, nie widzi nazwisk ani strony „Sprawdź treści”. Każde zgłoszenie ocenia jedna osoba. Zanim dodasz pierwszą osobę oddelegowaną, ustaw `wersja_klauzuli` na `v2` lub nowszą (klauzula mówi wtedy uczestnikom, kto czyta odpowiedzi).
+6. **Członkowie**: uczestników dopisuje Członek Zarządu w aplikacji („Osoby w Komisji”). Członków Zarządu wpisz w arkuszu, bo ich ról aplikacja nie zmienia. Możesz też uzupełnić całą zakładkę `Członkowie` (e-mail, imię, Komisja, rola, ścieżka, `aktywny=TRUE`). Osobie z kilku Komisji wpisz je po przecinku, np. `PROMOCJA, HR`. Pierwsza jest główna. Każda Komisja ma osobne questy, kartę, deklaracje i ankietę, a punkty i seria są wspólne. Questy odblokowują się po kolei, bez limitu dziennego. Rola reviewera działa tylko w głównej Komisji.
+   Oceniać może dowolna liczba osób. Członek Zarządu ma rolę `REVIEWER`, a jeśli sam też ma rozwiązywać questy (np. na testach wewnętrznych), `REVIEWER, UCZESTNIK`. Osoba oddelegowana `UCZESTNIK, ZASTEPCA_REVIEWERA`. Osoba oddelegowana ocenia quest dopiero po oddaniu własnego rozwiązania, nie widzi nazwisk ani stron „Sprawdź treści” i „Heatmapa”. Każde zgłoszenie ocenia jedna osoba. Zanim dodasz pierwszą osobę oddelegowaną, ustaw `wersja_klauzuli` na `v2` lub nowszą (klauzula mówi wtedy uczestnikom, kto czyta odpowiedzi).
 
 ### Wdrażanie
 
@@ -50,8 +51,8 @@ Vercel Authentication w projekcie musi być wyłączone (Settings → Deployment
 
 ## 4. Rok akademicki / nowy semestr
 
-1. W `Konfiguracja` zmień `semestr`, `deadline` (RRRR-MM-DD) i, jeśli zmienia się treść klauzuli, `wersja_klauzuli` (uczestnicy zaakceptują ją ponownie).
-2. Zaktualizuj `Członkowie` (dodaj nowych, `aktywny=FALSE` dla odchodzących).
+1. W `Konfiguracja` zmień `semestr` i, jeśli zmienia się treść klauzuli, `wersja_klauzuli` (uczestnicy zaakceptują ją ponownie). Termin ustaw w aplikacji: „Termin i poczta”.
+2. Zaktualizuj listę osób: w aplikacji („Osoby w Komisji”), a Członków Zarządu w arkuszu. Odchodzący dostają `aktywny=FALSE`, wierszy nie kasuj.
 3. Wyniki starego semestru zostają w arkuszu (kolumna `semestr` je rozdziela), więc nic nie trzeba kasować, żeby zacząć nowy.
 
 ## 5. Przypomnienia
@@ -61,7 +62,22 @@ Cron Vercel (`vercel.json`) wywołuje codziennie o 7:00 UTC `/api/cron/reminders
 - Reviewerzy: mail, gdy są zgłoszenia nieocenione od ponad 5 dni (nie częściej niż co 5 dni).
 - Wysłane przypomnienia zapisują się w `Log` (akcja `REMINDER:*`), więc nic nie wychodzi dwa razy.
 
-Maile wysyła przekaźnik na koncie `kontakt@`: wdrożenie krok po kroku jest w nagłówku `docs/mail-relay.gs`.
+### Podłączenie skrzynki
+
+Maile wysyła przekaźnik, czyli mały skrypt na koncie `kontakt@`. Robi się to raz:
+
+1. Zaloguj się na `kontakt@` i wejdź na script.google.com → Nowy projekt. Wklej całą zawartość `docs/mail-relay.gs` i zapisz.
+2. Ustawienia projektu (koło zębate) → Właściwości skryptu → dodaj `SECRET`. Wartość to długi losowy ciąg, np. z menedżera haseł. Nie wysyłaj go mailem ani czatem.
+3. W edytorze wybierz funkcję `testSend`, kliknij Uruchom i zgódź się na wysyłanie maili. Na `kontakt@` powinna przyjść wiadomość.
+4. Wdróż → Nowe wdrożenie → Aplikacja internetowa. Wykonuj jako: Ja. Kto ma dostęp: Wszyscy. Skopiuj adres kończący się na `/exec`.
+5. Vercel → projekt `ssuew-academy` → Settings → Environment Variables (Production): `MAIL_RELAY_URL` = adres z kroku 4, `MAIL_RELAY_SECRET` = ten sam ciąg co `SECRET`. Sprawdź, czy są też `CRON_SECRET` i `APP_URL`.
+6. Vercel → Deployments → ostatnie wdrożenie → Redeploy.
+7. W aplikacji otwórz „Termin i poczta” i wyślij wiadomość próbną. Przyjdzie na Twój adres.
+
+Po zmianie kodu skryptu zrób nową wersję istniejącego wdrożenia (Wdróż → Zarządzaj wdrożeniami → Edytuj), wtedy adres się nie zmieni.
+
+### Sprawdzanie z wiersza poleceń
+
 Bez `MAIL_RELAY_URL` i `MAIL_RELAY_SECRET` cron nic nie wysyła (odpowiada `dryRun: true`).
 Ręczne wywołanie (bash): `curl -H "Authorization: Bearer $CRON_SECRET" https://<domena>/api/cron/reminders`.
 W PowerShellu `curl` to alias `Invoke-WebRequest`, więc: `Invoke-RestMethod -Uri "https://<domena>/api/cron/reminders" -Headers @{ Authorization = "Bearer <CRON_SECRET>" }` (pole `dryRun` ma być `False`).
@@ -84,7 +100,7 @@ System nie kasuje danych sam (zakładki są tylko dopisywane). Po kadencji:
 1. `npm run retention` pokazuje, ile danych osobowych jest w którym semestrze.
 2. Zrób roboczą kopię arkusza (Plik → Utwórz kopię) na wypadek pomyłki. Usuń ją po zakończeniu, bo zawiera pełne dane.
 3. W wierszach zakończonej kadencji wyczyść:
-   - `email` w zakładkach `Zgłoszenia`, `Deklaracje`, `WynikiKompetencji`, `Zdarzenia`, `Odznaki` i `Log` oraz `reviewer_email` w `Oceny`,
+   - `email` w zakładkach `Zgłoszenia`, `Deklaracje`, `WynikiKompetencji`, `Zdarzenia`, `Odznaki`, `Uwagi` i `Log` oraz `reviewer_email` w `Oceny`,
    - `odpowiedź` w `Zgłoszenia` i `komentarz` w `Oceny`: tekst i linki do Canvy lub Dysku mogą wskazywać autora,
    - `co_zmienić` w `Ankieta`, jeśli komentarz zdradza, kto go napisał.
 4. Z `Członkowie` usuń osoby, których nie ma już w Samorządzie.
@@ -121,7 +137,7 @@ Szkic: moduł lub lekcja z `aktywny` = FALSE jest niewidoczny dla uczestników, 
 
 Strona `/content` pokazuje zadania jednej Komisji (także wyłączone) z wariantami, kluczem i kryteriami oraz wszystkie moduły nauki. Przy każdej pozycji można kliknąć „Zatwierdzam” albo „Do poprawy”.
 
-- **Kto ma dostęp:** osoba z rolą `REVIEWER` w swojej głównej Komisji i superadmin. Kto ma rolę `UCZESTNIK`, nie wejdzie, nawet jako zastępca reviewera, bo zobaczyłby klucz do własnych zadań.
+- **Kto ma dostęp:** osoba z rolą `REVIEWER` w swojej głównej Komisji i superadmin. Uczestnik nie wejdzie, nawet jako zastępca reviewera, bo zobaczyłby klucz do własnych zadań. Członek Zarządu z rolą `REVIEWER, UCZESTNIK` zachowuje dostęp.
 - **Gdzie są uwagi:** w zakładce `Uwagi`. Powstaje sama przy pierwszym zapisie. Liczy się ostatnia decyzja każdej osoby, a jedno „do poprawy” wygrywa z zatwierdzeniami innych. Superadmin widzi na górze strony otwarte uwagi ze wszystkich Komisji.
 - **Pytania do Komisji:** dodaj wiersz z `czego_dotyczy` = `committee:HR` i `decyzja` = `PYTANIE`. Pokaże się nad zadaniami tej Komisji.
 - Zatwierdzenie niczego nie włącza. Widoczność nadal ustawia kolumna `aktywny`.
@@ -133,7 +149,7 @@ Strona `/content` pokazuje zadania jednej Komisji (także wyłączone) z wariant
 | "Brak dostępu" po zalogowaniu | Czy e-mail jest w `Członkowie` z `aktywny=TRUE` i właściwą rolą. Odmowy widać w zakładce `Log` |
 | Strona zgłasza błąd po stronie serwera | Vercel → Logs. Najczęściej brak zmiennej środowiskowej albo arkusz niedostępny dla konta serwisowego |
 | Logowanie odrzuca konto | Czy konto ma domenę `@samorzad.ue.wroc.pl` i czy URI przekierowania jest w kliencie OAuth |
-| Brak przypomnień | `curl` z sekcji 5 pokaże `planned/sent/failed`. `dryRun: true` = brak zmiennych przekaźnika |
+| Brak przypomnień | „Termin i poczta”: czy termin jest ustawiony, a skrzynka podłączona. `curl` z sekcji 5 pokaże `planned/sent/failed`. `dryRun: true` = brak zmiennych przekaźnika |
 | Limit Google Sheets API | Odczyty są cache'owane 15 s. Przy ~100–200 osobach limit nie powinien być problemem |
 
 ### Ostrzeżenie „Arkusz wymaga poprawki”

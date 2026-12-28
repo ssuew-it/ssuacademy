@@ -6,7 +6,7 @@ product
 
 ## Users
 
-Członkowie 6 Komisji Samorządu Studentów UEW (uczestnicy), ich reviewerzy (członkowie Zarządu lub zastępcy) i superadmin. Studenci działający społecznie, często po zajęciach, na telefonie. Zadanie na ekranie: jeden quest dziennie, odpowiedź, ocena pewności, zobaczenie postępu. Reviewer w tym czasie ocenia zgłoszenia według rubryki.
+Członkowie 6 Komisji Samorządu Studentów UEW (uczestnicy), ich reviewerzy (członkowie Zarządu lub zastępcy) i superadmin. Studenci działający społecznie, często po zajęciach, na telefonie. Zadanie na ekranie: jeden quest naraz (bez limitu dziennego), odpowiedź, ocena pewności, zobaczenie postępu. Reviewer w tym czasie ocenia zgłoszenia według rubryki.
 
 ## Product Purpose
 

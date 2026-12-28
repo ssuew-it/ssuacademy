@@ -1,3 +1,4 @@
+import type { PoseId } from "../mascot-assets.ts";
 import type { StreakResult } from "./streak.ts";
 
 // Reguły grywalizacji. Wszystko jest funkcją zdarzeń (tabela Zdarzenia, tylko
@@ -76,7 +77,7 @@ export function questLocks(params: {
   return result;
 }
 
-export type Pose = "wita" | "mysli" | "swietuje" | "wspiera" | "spi" | "olsnienie";
+export type Pose = PoseId;
 
 /** Co mówi maskotka. Ton: luzacki, studencki, nigdy egzaminacyjny ani karzący. */
 export function guideLine(ctx: {

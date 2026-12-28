@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { submitSurveyAction } from "@/app/actions";
+import { CalmError } from "@/components/calm-error";
+import { SendingNote } from "@/components/sending-note";
 import { Mascot } from "@/components/mascot";
 import { withCommittee } from "@/lib/content/committees";
 import type { TimeFit } from "@/lib/services/pilot";
@@ -64,11 +66,8 @@ export function SurveyForm({ committee }: { committee?: string }) {
           onChange={(e) => setComment(e.target.value)}
         />
       </label>
-      {error && (
-        <p role="alert" className="rounded-2xl border-2 border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-900">
-          {error}
-        </p>
-      )}
+      {error && <CalmError text={error} />}
+      {pending && <SendingNote label="Wysyłam Twoje odpowiedzi…" />}
       <button className="btn" disabled={pending || rating === null || timeFit === null} onClick={send}>
         {pending ? "Wysyłam…" : "Wyślij"}
       </button>
