@@ -89,3 +89,15 @@ describe("przypomnienia dla reviewerów", () => {
     expect((await planReminders(repo(), at("2026-12-04"))).some((x) => x.to === REV)).toBe(false);
   });
 });
+
+describe("przypomnienia dla oddelegowanego recenzenta", () => {
+  it("liczy tylko questy, które sam już oddał", async () => {
+    const r = repo();
+    await r.append("members", { email: "delegat@samorzad.ue.wroc.pl", committee: "PROMOCJA", roles: "UCZESTNIK,ZASTEPCA_REVIEWERA", active: "TRUE" });
+    const mail = async () =>
+      (await planReminders(r, at("2027-01-10"))).find((m) => m.to.startsWith("delegat") && m.action === "REMINDER:REVIEW");
+    expect(await mail()).toBeUndefined();
+    await r.append("submissions", { id: "s3", email: "delegat@samorzad.ue.wroc.pl", questId: "P-A", semester: "2026/27L", submittedAt: "2026-12-03T10:00:00Z" });
+    expect((await mail())?.subject).toContain("1 zgłoszenie czeka");
+  });
+});

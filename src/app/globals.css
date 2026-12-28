@@ -204,14 +204,21 @@ body {
     box-shadow: 0 0 0 14px rgb(255 206 38 / 0);
   }
 }
-@keyframes confetti-fall {
+/* Deszcz po oddaniu questa: tor (spadanie) i kawałek (kołysanie) to dwa elementy. */
+@keyframes rain-fall {
   from {
-    transform: translateY(-20px) rotate(0deg);
-    opacity: 1;
+    transform: translateY(-15vh);
   }
   to {
-    transform: translateY(260px) rotate(540deg);
-    opacity: 0;
+    transform: translateY(110vh);
+  }
+}
+@keyframes rain-sway {
+  from {
+    transform: translateX(-18px) rotate(var(--tilt)) rotateY(0deg);
+  }
+  to {
+    transform: translateX(18px) rotate(calc(var(--tilt) * -1)) rotateY(50deg);
   }
 }
 /* Karty podsumowania po queście: wjeżdżają jedna po drugiej. */
@@ -433,8 +440,11 @@ body {
 .pulse-ring {
   animation: pulse-ring 1.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
 }
-.confetti {
-  animation: confetti-fall 1.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+.rain-track {
+  animation: rain-fall linear both;
+}
+.rain-piece {
+  animation: rain-sway 0.8s ease-in-out infinite alternate;
 }
 @media (prefers-reduced-motion: reduce) {
   .sky-shape,
@@ -450,10 +460,11 @@ body {
   .pop-in,
   .slide-up,
   .pulse-ring,
-  .confetti {
+  .rain-track,
+  .rain-piece {
     animation: none;
   }
-  .confetti,
+  .rain-track,
   .points-star,
   .mascot-prev {
     display: none;

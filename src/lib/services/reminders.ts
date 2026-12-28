@@ -84,6 +84,11 @@ export async function planReminders(repo: Repository, now = new Date(), appUrl =
         dayDiff(dayKey(l.timestamp), today) < REVIEW_AFTER_DAYS,
     );
     if (recent) continue;
+    // Oddelegowany uczestnik ocenia tylko questy, które sam oddał (patrz review.ts).
+    const own = new Set(
+      submissions.filter((s) => s.email.toLowerCase() === email && s.semester === semester).map((s) => s.questId),
+    );
+    const mayReview = (questId: string) => !r.includes("UCZESTNIK") || own.has(questId);
     const waiting = submissions.filter((s) => {
       const q = quests.find((x) => x.id === s.questId);
       return (
@@ -92,6 +97,7 @@ export async function planReminders(repo: Repository, now = new Date(), appUrl =
         s.semester === semester &&
         s.email.toLowerCase() !== email &&
         !rated.has(s.id) &&
+        mayReview(s.questId) &&
         dayDiff(dayKey(s.submittedAt), today) >= REVIEW_AFTER_DAYS
       );
     }).length;

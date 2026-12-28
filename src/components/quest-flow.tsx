@@ -7,8 +7,10 @@ import { CheckPanel } from "@/components/check-panel";
 import { Guide } from "@/components/guide";
 import { LinkedText } from "@/components/linked-text";
 import { Mascot, type Pose } from "@/components/mascot";
+import { QuestRain } from "@/components/quest-rain";
 import { QuestRecap } from "@/components/quest-recap";
 import { withCommittee } from "@/lib/content/committees";
+import { writingMood } from "@/lib/content/writing-mood";
 import { browserStorage, clearDraft, loadDraft, saveDraft } from "@/lib/draft";
 import { addPendingPoints } from "@/lib/points-flight";
 import type { QuestView } from "@/lib/services/participant";
@@ -52,6 +54,14 @@ function QuestForm({ quest, storageKey, inBrowser }: { quest: QuestView; storage
   } | null>(null);
   const home = withCommittee("/", quest.committee);
   const [pending, startTransition] = useTransition();
+  const mood = writingMood({
+    needsText: quest.parts.includes("TEKST"),
+    needsLink: quest.parts.includes("LINK"),
+    needsChoice: quest.parts.includes("WYBÓR"),
+    text,
+    link,
+    choice,
+  });
 
   useEffect(() => {
     if (step === "done" || confidence === null) return;
@@ -91,12 +101,12 @@ function QuestForm({ quest, storageKey, inBrowser }: { quest: QuestView; storage
     return (
       <>
         <div className="pop-in relative flex flex-col items-center gap-5 overflow-hidden pb-80 text-center">
-          <Confetti />
           <Mascot pose="swietuje" size={200} priority animated />
           <h2 className="text-3xl font-extrabold">Quest oddany!</h2>
           <QuestRecap submitted={result.submitted} total={result.total} streakDays={result.streakDays} />
         </div>
         {/* Poza .pop-in: transformowany rodzic zmieniłby układ position: fixed. */}
+        <QuestRain committee={quest.committee} />
         <CheckPanel
           points={result.points}
           awaitingReview={quest.gradingMode.toUpperCase() === "RUBRYKA"}
@@ -251,6 +261,8 @@ function QuestForm({ quest, storageKey, inBrowser }: { quest: QuestView; storage
             </label>
           )}
 
+          <Guide animated size={88} pose={mood.pose} text={mood.text} />
+
           {store && (
             <p className="text-xs text-muted">
               {draft?.started ? "Wczytaliśmy Twój szkic. " : ""}Szkic zapisuje się na tym urządzeniu, możesz wrócić później.
@@ -269,27 +281,6 @@ function QuestForm({ quest, storageKey, inBrowser }: { quest: QuestView; storage
         </>
       )}
 
-    </div>
-  );
-}
-
-const CONFETTI = ["#ffce26", "#1b3550", "#e8590c", "#1f7a3d", "#2b6cb0"];
-
-// Dekoracja (aria-hidden), wyłączana przy prefers-reduced-motion.
-function Confetti() {
-  return (
-    <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-64">
-      {Array.from({ length: 18 }, (_, i) => (
-        <span
-          key={i}
-          className="confetti absolute top-0 h-3 w-2 rounded-sm"
-          style={{
-            left: `${(i * 37) % 100}%`,
-            background: CONFETTI[i % CONFETTI.length],
-            animationDelay: `${(i % 6) * 90}ms`,
-          }}
-        />
-      ))}
     </div>
   );
 }

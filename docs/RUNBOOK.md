@@ -40,6 +40,7 @@ Nigdy nie commituj `.env.local` ani kluczy.
 4. **Arkusz**: `npm run setup:sheet -- --superadmin adres@samorzad.ue.wroc.pl`, potem `npm run seed:sheet` (kompetencje i questy Promocji; rubryki i scenariusze wklej ręcznie, zob. `docs/tresci-promocja/README.md`). `setup:sheet` jest idempotentny: po aktualizacji aplikacji dodaje brakujące zakładki, np. `Odznaki` (etap 4a). Uruchom go przed wdrożeniem wersji z odznakami, inaczej strona główna i karta nie wczytają zakładki `Odznaki`.
 5. **Vercel**: zaimportuj repo, ustaw zmienne z sekcji 2, wdróż z `main`.
 6. **Członkowie**: uzupełnij zakładkę `Członkowie` (e-mail, imię, Komisja, rola, ścieżka, `aktywny=TRUE`). Osobie z kilku Komisji wpisz je po przecinku, np. `PROMOCJA, HR`. Pierwsza jest główna. Każda Komisja ma osobne questy, kartę, deklaracje i ankietę, a punkty i seria są wspólne. Questy odblokowują się po kolei, bez limitu dziennego. Rola reviewera działa tylko w głównej Komisji.
+   Oceniać może dowolna liczba osób. Członek Zarządu ma rolę `REVIEWER`, a osoba oddelegowana `UCZESTNIK, ZASTEPCA_REVIEWERA`. Osoba oddelegowana ocenia quest dopiero po oddaniu własnego rozwiązania, nie widzi nazwisk ani strony „Sprawdź treści”. Każde zgłoszenie ocenia jedna osoba. Zanim dodasz pierwszą osobę oddelegowaną, ustaw `wersja_klauzuli` na `v2` lub nowszą (klauzula mówi wtedy uczestnikom, kto czyta odpowiedzi).
 
 ### Wdrażanie
 
