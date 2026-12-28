@@ -197,7 +197,7 @@ export interface LessonView {
   lesson: Lesson;
   /** Lekcja już kiedyś ukończona: powtórka bez punktów. */
   repeat: boolean;
-  /** Podgląd superadmina: nic nie zapisujemy. */
+  /** Podgląd superadmina lub Członka Zarządu: nic nie zapisujemy. */
   preview: boolean;
 }
 
@@ -208,8 +208,8 @@ export async function getLesson(
   opts: { preview?: boolean } = {},
   now = new Date(),
 ): Promise<LessonView> {
-  const actor = await authorize(repo, email, opts.preview ? { role: "superadmin" } : { role: "learner" }, `lesson:${lessonId}`);
-  // Podgląd superadmina obejmuje też szkice (nieaktywne moduły i lekcje).
+  const actor = await authorize(repo, email, opts.preview ? { role: "content" } : { role: "learner" }, `lesson:${lessonId}`);
+  // Podgląd obejmuje też szkice (nieaktywne moduły i lekcje).
   const state = await loadLearnerState(repo, actor, { includeInactive: !!opts.preview });
   const mod = state.catalog.modules.find((m) => m.lessons.some((l) => l.id === lessonId));
   const lesson = mod?.lessons.find((l) => l.id === lessonId);

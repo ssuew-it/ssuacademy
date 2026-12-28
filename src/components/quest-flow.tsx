@@ -5,6 +5,7 @@ import { useEffect, useState, useSyncExternalStore, useTransition } from "react"
 import { submitQuestAction } from "@/app/actions";
 import { CheckPanel } from "@/components/check-panel";
 import { Guide } from "@/components/guide";
+import { LinkedText } from "@/components/linked-text";
 import { Mascot, type Pose } from "@/components/mascot";
 import { QuestRecap } from "@/components/quest-recap";
 import { withCommittee } from "@/lib/content/committees";
@@ -22,19 +23,6 @@ const CONFIDENCE = [
 
 const primary = "btn";
 const field = "field";
-
-// Adresy w poleceniu jako klikalne linki. Nowa karta, żeby nie wychodzić z questa.
-function withLinks(text: string) {
-  return text.split(/(https?:\/\/\S+)/).map((part, i) =>
-    i % 2 === 1 ? (
-      <a key={i} href={part} target="_blank" rel="noreferrer" className="break-all font-semibold underline underline-offset-4">
-        {part}
-      </a>
-    ) : (
-      part
-    ),
-  );
-}
 
 const noSubscription = () => () => {};
 
@@ -193,7 +181,7 @@ function QuestForm({ quest, storageKey, inBrowser }: { quest: QuestView; storage
           <section className="card flex max-w-prose flex-col gap-3 p-5 text-base leading-relaxed">
             {quest.prompt.split("\n\n").map((p, i) => (
               <p key={i} className="break-words">
-                {withLinks(p)}
+                <LinkedText text={p} />
               </p>
             ))}
           </section>
@@ -204,7 +192,7 @@ function QuestForm({ quest, storageKey, inBrowser }: { quest: QuestView; storage
                 Materiał do zadania
               </h2>
               <p className="whitespace-pre-line break-words rounded-2xl rounded-tl-sm border-2 border-brand/25 bg-brand-soft p-5 leading-relaxed">
-                {withLinks(quest.scenario)}
+                <LinkedText text={quest.scenario} />
               </p>
               <p className="text-xs text-muted">Szczegóły wymyśliliśmy na potrzeby zadania.</p>
             </section>

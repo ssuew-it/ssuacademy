@@ -25,6 +25,11 @@ export function ParticipantDashboard({
         </Link>
       )}
       {isSuperadmin && (
+        <Link href="/content" className="text-center text-sm font-semibold text-muted underline underline-offset-4">
+          Sprawdź treści
+        </Link>
+      )}
+      {isSuperadmin && (
         <Link href="/admin/progress" className="text-center text-sm font-semibold text-muted underline underline-offset-4">
           Postęp pilotażu
         </Link>

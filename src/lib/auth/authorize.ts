@@ -20,6 +20,8 @@ export type Requirement =
   | { role: "learner" } // każde konto z domeny Samorządu (domenę pilnuje logowanie)
   | { role: "participant" }
   | { role: "reviewer"; committee: Committee }
+  /** Sprawdzanie treści przed startem. Bez `committee`: moduły nauki i strona zbiorcza. */
+  | { role: "content"; committee?: Committee }
   | { role: "superadmin" };
 
 export interface Actor {
@@ -111,6 +113,13 @@ export function decide(actor: Actor, req: Requirement): Decision {
       return actor.reviewerOf.includes(req.committee)
         ? { ok: true }
         : { ok: false, reason: "not_reviewer_of_committee" };
+    case "content":
+      if (actor.isSuperadmin) return { ok: true };
+      // Uczestnik (także zastępca reviewera) zobaczyłby warianty i klucz do własnych questów.
+      if (actor.isParticipant) return { ok: false, reason: "participant_cannot_see_content" };
+      return (req.committee ? actor.reviewerOf.includes(req.committee) : actor.reviewerOf.length > 0)
+        ? { ok: true }
+        : { ok: false, reason: "not_content_reviewer" };
     case "participant":
       return actor.isParticipant ? { ok: true } : { ok: false, reason: "not_participant" };
   }
@@ -161,7 +170,7 @@ export async function authorize(
       repo,
       actor.email,
       `DENIED:${req.role}:${decision.reason}`,
-      objectLabel || ("committee" in req ? req.committee : ""),
+      objectLabel || ("committee" in req && req.committee) || "",
     );
     throw new ForbiddenError(decision.reason);
   }

@@ -66,7 +66,7 @@ export function LessonPlayer({
 
   const step = lesson.steps[index];
   const total = lesson.steps.length;
-  const backHref = preview ? "/admin/modules" : `/learn/${encodeURIComponent(moduleId)}`;
+  const backHref = preview ? "/content#moduly" : `/learn/${encodeURIComponent(moduleId)}`;
 
   function check() {
     if (picked === null) return;

@@ -224,6 +224,19 @@ export const TABS = {
       comment: "co_zmienić",
     },
   },
+  // Uwagi Członków Zarządu do treści. Tylko dopisywane: liczy się ostatnia decyzja osoby.
+  // `target`: quest:ID, lesson:ID, competencies:KOMISJA albo committee:KOMISJA (pytania).
+  contentNotes: {
+    sheet: "Uwagi",
+    columns: {
+      id: "id",
+      at: "kiedy",
+      email: "email",
+      target: "czego_dotyczy",
+      verdict: "decyzja",
+      text: "uwaga",
+    },
+  },
   log: {
     sheet: "Log",
     columns: {
