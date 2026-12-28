@@ -38,7 +38,7 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
     if (err instanceof UserError) {
       return (
         <div className="flex flex-col items-center gap-4 pt-10 text-center">
-          <Mascot pose="mysli" size={160} />
+          <Mascot pose="mysli" size={160} animated />
           <p>{err.message}</p>
           <Link href="/learn" className="font-semibold underline underline-offset-4">
             Wróć do modułów

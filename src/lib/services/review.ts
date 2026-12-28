@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { z } from "zod";
 import {
   COMMITTEES,
@@ -15,7 +16,9 @@ import { loadScenarios } from "./scenarios.ts";
 //  - reviewer widzi wyłącznie zgłoszenia swojej Komisji (superadmin: dowolnej),
 //  - ocena jest ANONIMOWA: kolejka i widok oceny nie zawierają e-maila ani nazwiska,
 //  - nazwiska odsłaniają się dopiero, gdy cała partia (quest) jest oceniona,
-//  - nie można oceniać własnych zgłoszeń ani oceniać dwa razy.
+//  - nie można oceniać własnych zgłoszeń ani oceniać dwa razy,
+//  - w Komisji może oceniać wiele osób. Oddelegowany uczestnik ocenia quest dopiero po
+//    oddaniu własnego rozwiązania i nigdy nie widzi nazwisk (to koledzy z jego Komisji).
 
 const isTrue = (v: string) => ["true", "tak", "1"].includes(v.trim().toLowerCase());
 
@@ -67,6 +70,30 @@ function ratedIds(ratings: Row<"ratings">[]): Set<string> {
   return new Set(ratings.map((r) => r.submissionId));
 }
 
+/** Oddelegowany recenzent, który sam robi questy tej Komisji. */
+const isDelegate = (actor: Actor) => actor.isParticipant && !actor.isSuperadmin;
+
+/** Czy osoba musi najpierw oddać własne rozwiązanie, bo widok oceny pokazuje klucz. */
+function mustSubmitFirst(actor: Actor, data: Awaited<ReturnType<typeof load>>, questId: string): boolean {
+  return (
+    isDelegate(actor) &&
+    !data.submissions.some(
+      (s) => s.questId === questId && s.semester === data.semester && s.email.toLowerCase() === actor.email,
+    )
+  );
+}
+
+const SUBMIT_FIRST = "Najpierw oddaj własne rozwiązanie tego questa. Potem ocenisz prace innych.";
+
+/**
+ * Kolejność stała dla osoby, ale inna u każdej: dwie osoby oceniające naraz rzadko trafią
+ * na to samo zgłoszenie. Nie zależy od czasu, więc nie zdradza autora.
+ */
+function personalOrder(actor: Actor): (a: { id: string }, b: { id: string }) => number {
+  const key = (id: string) => createHash("sha256").update(`${actor.email}|${id}`).digest("hex");
+  return (a, b) => key(a.id).localeCompare(key(b.id));
+}
+
 export interface AnonSubmission {
   id: string;
   code: string;
@@ -79,11 +106,15 @@ export interface QueueGroup {
   pending: AnonSubmission[];
   rated: number;
   batchComplete: boolean;
+  /** Oddelegowany recenzent nie oddał jeszcze własnego rozwiązania. */
+  locked: boolean;
 }
 
 export interface ReviewQueue {
   committee: Committee;
   isSuperadmin: boolean;
+  /** Czy po ocenieniu partii ta osoba zobaczy nazwiska. */
+  seesNames: boolean;
   groups: QueueGroup[];
 }
 
@@ -105,23 +136,23 @@ export async function getReviewQueue(
     const subs = data.submissions.filter(
       (s) => s.questId === q.id && s.semester === data.semester && s.email.toLowerCase() !== actor.email,
     );
-    // Kolejność po losowym UUID, a nie po czasie, żeby nie dało się wnioskować o autorze.
-    const pending = subs
-      .filter((s) => !done.has(s.id))
-      .sort((a, b) => a.id.localeCompare(b.id))
-      .map((s) => ({ id: s.id, code: anonCode(s.id) }));
-    const rated = subs.length - pending.length;
+    const waiting = subs.filter((s) => !done.has(s.id));
+    const locked = mustSubmitFirst(actor, data, q.id);
+    const pending = locked
+      ? []
+      : waiting.sort(personalOrder(actor)).map((s) => ({ id: s.id, code: anonCode(s.id) }));
     return {
       questId: q.id,
       title: q.title,
       order: Number(q.order),
       pending,
-      rated,
-      batchComplete: subs.length > 0 && pending.length === 0,
+      rated: subs.length - waiting.length,
+      batchComplete: subs.length > 0 && waiting.length === 0,
+      locked,
     };
   });
 
-  return { committee, isSuperadmin: actor.isSuperadmin, groups };
+  return { committee, isSuperadmin: actor.isSuperadmin, seesNames: !isDelegate(actor), groups };
 }
 
 export interface CriterionView {
@@ -199,6 +230,7 @@ export async function getSubmissionForReview(
   if (submission.email.toLowerCase() === actor.email) {
     throw new UserError("Własnych zgłoszeń nie oceniasz. Zrobi to ktoś inny.");
   }
+  if (mustSubmitFirst(actor, data, quest.id)) throw new UserError(SUBMIT_FIRST);
   if (ratedIds(data.ratings).has(submission.id)) {
     throw new UserError("To zgłoszenie jest już ocenione.");
   }
@@ -244,6 +276,7 @@ export async function saveRatings(
 
   const { data, submission, quest, committee, actor } = await locate(repo, email, submissionId);
   if (submission.email.toLowerCase() === actor.email) throw new UserError("Własnych zgłoszeń nie oceniasz.");
+  if (mustSubmitFirst(actor, data, quest.id)) throw new UserError(SUBMIT_FIRST);
   if (ratedIds(data.ratings).has(submission.id)) throw new UserError("To zgłoszenie jest już ocenione.");
 
   const criteria = criteriaFor(data.rubrics, quest.id);
@@ -269,11 +302,12 @@ export async function saveRatings(
 
   // Następne do oceny w tej Komisji (najpierw ten sam quest).
   const done = new Set([...ratedIds(data.ratings), submission.id]);
+  const byPerson = personalOrder(actor);
   const pool = data.submissions
     .filter((s) => s.semester === data.semester && s.email.toLowerCase() !== actor.email && !done.has(s.id))
     .map((s) => ({ s, q: data.quests.find((q) => q.id === s.questId) }))
-    .filter((x) => x.q && x.q.committee.toUpperCase() === committee)
-    .sort((a, b) => Number(a.q!.id !== quest.id) - Number(b.q!.id !== quest.id) || a.s.id.localeCompare(b.s.id));
+    .filter((x) => x.q && x.q.committee.toUpperCase() === committee && !mustSubmitFirst(actor, data, x.q.id))
+    .sort((a, b) => Number(a.q!.id !== quest.id) - Number(b.q!.id !== quest.id) || byPerson(a.s, b.s));
   return { nextSubmissionId: pool[0]?.s.id ?? null };
 }
 
@@ -288,7 +322,8 @@ export interface RevealedRow {
 
 /**
  * Odsłonięcie autorów: tylko dla questów, w których WSZYSTKIE cudze zgłoszenia są
- * ocenione. W partii niekompletnej nazwiska pozostają ukryte.
+ * ocenione. W partii niekompletnej nazwiska pozostają ukryte. Oddelegowany uczestnik
+ * nie dostaje ich wcale, bo oceniał kolegów ze swojej Komisji.
  */
 export async function getRevealed(
   repo: Repository,
@@ -296,6 +331,7 @@ export async function getRevealed(
   committeeParam?: string,
 ): Promise<RevealedRow[]> {
   const { actor, committee } = await resolveReviewScope(repo, email, committeeParam);
+  if (isDelegate(actor)) return [];
   const data = await load(repo);
   const done = ratedIds(data.ratings);
   const out: RevealedRow[] = [];

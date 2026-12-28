@@ -54,7 +54,9 @@ async function ReviewContent({ searchParams }: { searchParams: Promise<{ k?: str
         </Link>
         <h1 className="mt-2 text-3xl font-extrabold tracking-tight">Ocenianie: {queue.committee}</h1>
         <p className="text-sm text-muted">
-          Oceniasz anonimowo. Nazwiska odsłonią się, gdy cała partia questa będzie oceniona.
+          {queue.seesNames
+            ? "Oceniasz anonimowo. Nazwiska odsłonią się, gdy cała partia questa będzie oceniona."
+            : "Oceniasz anonimowo. Nazwiska autorów i wyniki zobaczy tylko Członek Zarządu."}
         </p>
       </header>
 
@@ -81,7 +83,7 @@ async function ReviewContent({ searchParams }: { searchParams: Promise<{ k?: str
         </nav>
       )}
 
-      {pendingTotal === 0 && (
+      {pendingTotal === 0 && !queue.groups.some((g) => g.locked) && (
         <div className="flex flex-col items-center gap-3 card p-6 text-center">
           <Mascot pose="spi" size={120} />
           <p className="text-sm text-muted">Kolejka pusta. Nic nie czeka na ocenę, odpocznij.</p>
@@ -105,7 +107,7 @@ function Group({ g }: { g: QueueGroup }) {
           {g.order}. {g.title}
         </h2>
         <span className="text-xs text-muted">
-          do oceny: {g.pending.length} · ocenione: {g.rated}
+          {g.locked ? "zablokowane" : `do oceny: ${g.pending.length} · ocenione: ${g.rated}`}
         </span>
       </div>
       {g.pending.length > 0 ? (
@@ -123,7 +125,11 @@ function Group({ g }: { g: QueueGroup }) {
         </ul>
       ) : (
         <p className="text-sm text-muted">
-          {g.batchComplete ? "Partia oceniona." : "Brak zgłoszeń."}
+          {g.locked
+            ? "Najpierw oddaj własne rozwiązanie tego questa. Potem ocenisz prace innych."
+            : g.batchComplete
+              ? "Partia oceniona."
+              : "Brak zgłoszeń."}
         </p>
       )}
     </section>

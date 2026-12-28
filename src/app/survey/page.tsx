@@ -37,7 +37,7 @@ async function Content({ searchParams }: { searchParams: Search }) {
   if (state !== "open") {
     return (
       <div className="flex flex-col items-center gap-4 pt-10 text-center">
-        <Mascot pose={state === "done" ? "swietuje" : "mysli"} size={160} />
+        <Mascot pose={state === "done" ? "swietuje" : "mysli"} size={160} animated />
         <p>{state === "done" ? "Ankieta jest już wypełniona. Dzięki!" : "Ankieta otworzy się po ostatnim queście."}</p>
         <Link href="/" className="font-semibold underline underline-offset-4">
           Wróć do listy

@@ -52,7 +52,7 @@ async function Content({
 function Blocked({ text }: { text: string }) {
   return (
     <div className="flex flex-col items-center gap-4 pt-10 text-center">
-      <Mascot pose="mysli" size={160} />
+      <Mascot pose="mysli" size={160} animated />
       <p>{text}</p>
       <Link href="/learn" className="font-semibold underline underline-offset-4">
         Wróć do modułów
