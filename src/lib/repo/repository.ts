@@ -2,11 +2,18 @@ import type { HeaderIssue } from "./headers.ts";
 import type { Row, TabKey } from "./schema.ts";
 import { TABS } from "./schema.ts";
 
+export type EditableTab = "members" | "config";
+
 // Abstrakcja nad magazynem danych. Dziś Google Sheets, w testach pamięć.
 // Dzięki temu można wymienić magazyn bez zmiany logiki biznesowej.
 export interface Repository {
   readAll<T extends TabKey>(tab: T): Promise<Row<T>[]>;
   append<T extends TabKey>(tab: T, row: Partial<Row<T>>): Promise<void>;
+  /**
+   * Zmienia wskazane pola we wszystkich pasujących wierszach i zwraca ich liczbę. Tylko dla
+   * Członków i Konfiguracji: reszta danych jest dopisywana, a nie poprawiana.
+   */
+  update<T extends EditableTab>(tab: T, match: (row: Row<T>) => boolean, patch: Partial<Row<T>>): Promise<number>;
   /** Tworzy brakujące zakładki i nagłówki. Nigdy nie nadpisuje danych. Zwraca, co zrobiono z każdą. */
   ensureTabs(tabs: TabKey[]): Promise<Partial<Record<TabKey, "created" | "headers" | "exists">>>;
   /** Zepsute nagłówki w arkuszu, do ostrzeżenia administratora. */
@@ -51,5 +58,11 @@ export class MemoryRepository implements Repository {
     const rows = this.data.get(tab) ?? [];
     rows.push({ ...emptyRow(tab), ...row } as Record<string, string>);
     this.data.set(tab, rows);
+  }
+
+  async update<T extends EditableTab>(tab: T, match: (row: Row<T>) => boolean, patch: Partial<Row<T>>): Promise<number> {
+    const hits = (this.data.get(tab) ?? []).filter((r) => match({ ...r } as Row<T>));
+    for (const r of hits) Object.assign(r, patch);
+    return hits.length;
   }
 }

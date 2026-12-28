@@ -3,8 +3,11 @@ import { describe, expect, it } from "vitest";
 import { POSE_IDS, loopSrc, staticSrc } from "../src/lib/mascot-assets.ts";
 
 describe("zasoby maskotki", () => {
-  it("zna sześć póz Nastukana", () => {
-    expect([...POSE_IDS].sort()).toEqual(["mysli", "olsnienie", "spi", "swietuje", "wita", "wspiera"]);
+  it("zna pozy podstawowe, sceny czekania i sceny Komisji", () => {
+    expect([...POSE_IDS].sort()).toEqual([
+      "administracja", "czeka", "dijk", "finanse", "hej", "hr", "kz", "mysli", "oddech", "olsnienie",
+      "promocja", "spi", "swietuje", "wita", "wspiera", "wysyla",
+    ]);
   });
 
   it("ścieżki wskazują na public/mascot", () => {

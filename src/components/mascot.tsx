@@ -8,7 +8,7 @@ import {
   readLastVisit,
   writeLastVisit,
 } from "@/lib/mascot-behavior";
-import { loopSrc, staticSrc } from "@/lib/mascot-assets";
+import { loopSrc, staticSrc, type PoseId } from "@/lib/mascot-assets";
 
 // Pozy Nastukana. Statyczne pliki w public/mascot generuje `npm run mascot` ze źródeł
 // w design/mascot-v3/poses, a pętle klatkowe leżą w public/mascot/loops (zob. mascot-assets.ts).
@@ -20,9 +20,19 @@ export const POSES = {
   wspiera: "Nastukan pokazuje kciuk w górę",
   spi: "Nastukan śpi",
   olsnienie: "Nastukan ma pomysł",
-} as const;
+  czeka: "Nastukan czeka przy klepsydrze",
+  wysyla: "Nastukan puszcza papierowy samolot",
+  oddech: "Nastukan bierze spokojny oddech przy kubku herbaty",
+  hej: "Nastukan macha obok budzika",
+  promocja: "Nastukan świętuje z megafonem i zdjęciami",
+  kz: "Nastukan świętuje wśród latających kopert",
+  dijk: "Nastukan świętuje z książkami i biretem",
+  hr: "Nastukan świętuje z ludźmi i sercami",
+  finanse: "Nastukan podrzuca banknoty",
+  administracja: "Nastukan żongluje kartkami",
+} as const satisfies Record<PoseId, string>;
 
-export type Pose = keyof typeof POSES;
+export type Pose = PoseId;
 
 type Props = {
   pose: Pose;

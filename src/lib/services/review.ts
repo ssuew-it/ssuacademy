@@ -71,7 +71,7 @@ function ratedIds(ratings: Row<"ratings">[]): Set<string> {
 }
 
 /** Oddelegowany recenzent, który sam robi questy tej Komisji. */
-const isDelegate = (actor: Actor) => actor.isParticipant && !actor.isSuperadmin;
+const isDelegate = (actor: Actor) => actor.isParticipant && !actor.isLead && !actor.isSuperadmin;
 
 /** Czy osoba musi najpierw oddać własne rozwiązanie, bo widok oceny pokazuje klucz. */
 function mustSubmitFirst(actor: Actor, data: Awaited<ReturnType<typeof load>>, questId: string): boolean {

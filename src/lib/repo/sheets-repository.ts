@@ -1,5 +1,5 @@
 import type { sheets_v4 } from "googleapis";
-import type { Repository } from "./repository.ts";
+import type { EditableTab, Repository } from "./repository.ts";
 import { SheetHeaderError, inspectHeader, type HeaderIssue } from "./headers.ts";
 import { TABS, headersOf, type Row, type TabKey } from "./schema.ts";
 
@@ -27,7 +27,7 @@ export interface SnapshotStore {
 
 // Repozytorium na Google Sheets. Odczyt całej zakładki jednym wywołaniem plus
 // krótki cache w pamięci, bo limit API to ok. 60 odczytów/min/użytkownika.
-// Zapis to wyłącznie append (atomowy po stronie Google), brak aktualizacji w miejscu.
+// Zapis to append (atomowy po stronie Google). Wyjątek: update() w Członkach i Konfiguracji.
 export class SheetsRepository implements Repository {
   private cache = new Map<TabKey, { at: number; rows: Record<string, string>[] }>();
   private lastGood = new Map<TabKey, { json: string; rows: Rows }>();
@@ -213,9 +213,15 @@ export class SheetsRepository implements Repository {
 
   async append<T extends TabKey>(tab: T, row: Partial<Row<T>>): Promise<void> {
     const def = TABS[tab];
-    const values = Object.keys(def.columns).map(
-      (key) => (row as Record<string, string>)[key] ?? "",
-    );
+    const cells = row as Record<string, string>;
+    let values = Object.keys(def.columns).map((key) => cells[key] ?? "");
+    // Członków i konfigurację ludzie edytują ręcznie i mogą przestawić kolumny, więc tu
+    // trzymamy się nagłówków z arkusza. Pozostałe zakładki pilnuje ostrzeżenie o kolejności.
+    if (MEMORY_ONLY_TABS.has(tab)) {
+      const { header, indexByKey } = await this.fetchForWrite(tab);
+      values = Array.from({ length: header.length }, () => "");
+      for (const [key, i] of Object.entries(indexByKey)) values[i] = cells[key] ?? "";
+    }
     await this.sheets.spreadsheets.values.append({
       spreadsheetId: this.spreadsheetId,
       range: `'${def.sheet}'`,
@@ -224,6 +230,48 @@ export class SheetsRepository implements Repository {
       requestBody: { values: [values] },
     });
     this.cache.delete(tab);
+  }
+
+  // Numer wiersza bierzemy ze świeżego odczytu, a zapisujemy tylko zmienione komórki, żeby nie
+  // cofnąć cudzej poprawki w sąsiedniej kolumnie. Zostaje krótkie okno między odczytem a zapisem,
+  // w którym ktoś mógłby posortować arkusz; przy kilku edycjach dziennie to akceptujemy.
+  async update<T extends EditableTab>(tab: T, match: (row: Row<T>) => boolean, patch: Partial<Row<T>>): Promise<number> {
+    const { indexByKey, body } = await this.fetchForWrite(tab);
+    const data: { range: string; values: string[][] }[] = [];
+    let hits = 0;
+    body.forEach((cells, i) => {
+      if (!cells.some((c) => c !== "")) return;
+      const row = Object.fromEntries(Object.entries(indexByKey).map(([key, col]) => [key, cells[col] ?? ""]));
+      if (!match(row as Row<T>)) return;
+      hits++;
+      for (const [key, value] of Object.entries(patch as Record<string, string>)) {
+        if (row[key] === value) continue;
+        // Żadna zakładka nie ma więcej niż 26 kolumn, więc wystarczy jedna litera.
+        const cell = `${String.fromCharCode(65 + indexByKey[key])}${i + 2}`;
+        data.push({ range: `'${TABS[tab].sheet}'!${cell}`, values: [[value]] });
+      }
+    });
+    if (data.length) {
+      await this.sheets.spreadsheets.values.batchUpdate({
+        spreadsheetId: this.spreadsheetId,
+        requestBody: { valueInputOption: "RAW", data },
+      });
+    }
+    this.cache.delete(tab);
+    return hits;
+  }
+
+  /** Świeży odczyt przed zapisem. Przy brakującej kolumnie przerywa, zamiast zgadywać, gdzie pisać. */
+  private async fetchForWrite(tab: TabKey) {
+    const res = await this.sheets.spreadsheets.values.get({
+      spreadsheetId: this.spreadsheetId,
+      range: `'${TABS[tab].sheet}'`,
+      valueRenderOption: "FORMATTED_VALUE",
+    });
+    const [header = [], ...body] = (res.data.values ?? []) as string[][];
+    const { indexByKey, missing } = inspectHeader(tab, header);
+    if (missing.length) throw new SheetHeaderError(TABS[tab].sheet, missing);
+    return { header, body, indexByKey };
   }
 }
 

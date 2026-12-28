@@ -418,6 +418,21 @@ body {
   box-shadow: 0 2px 0 0 var(--accent-deep);
   animation: dot-hop 1.1s ease-in-out infinite;
 }
+/* Kolejne zdania na ekranie ładowania. Progi jak w src/lib/content/waiting.ts. Zostają też
+   przy ograniczonym ruchu, bo to pojawienie się tekstu, a nie animacja. */
+.late-1,
+.late-2 {
+  visibility: hidden;
+  animation: late-show 0s linear 4s forwards;
+}
+.late-2 {
+  animation-delay: 10s;
+}
+@keyframes late-show {
+  to {
+    visibility: visible;
+  }
+}
 .loading-dots i:nth-child(2) {
   animation-delay: 0.15s;
 }

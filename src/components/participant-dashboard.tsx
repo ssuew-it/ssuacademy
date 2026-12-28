@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { CommitteeSwitch } from "@/components/committee-switch";
+import { StaffLinks, type StaffAccess } from "@/components/staff-links";
 import { Guide } from "@/components/guide";
 import { Onboarding } from "@/components/onboarding";
 import { ParticipantShell } from "@/components/participant-shell";
@@ -9,34 +10,12 @@ import { shellStatsOf, type Dashboard, type QuestView } from "@/lib/services/par
 
 export function ParticipantDashboard({
   data,
-  canReview = false,
-  isSuperadmin = false,
+  staff,
 }: {
   data: Dashboard;
-  canReview?: boolean;
-  isSuperadmin?: boolean;
+  staff: StaffAccess;
 }) {
   const firstName = data.fullName.split(" ")[0];
-  const staffLinks = (
-    <>
-      {canReview && (
-        <Link href="/review" className="text-center text-sm font-semibold text-muted underline underline-offset-4">
-          Przejdź do oceniania
-        </Link>
-      )}
-      {isSuperadmin && (
-        <Link href="/content" className="text-center text-sm font-semibold text-muted underline underline-offset-4">
-          Sprawdź treści
-        </Link>
-      )}
-      {isSuperadmin && (
-        <Link href="/admin/progress" className="text-center text-sm font-semibold text-muted underline underline-offset-4">
-          Postęp pilotażu
-        </Link>
-      )}
-    </>
-  );
-
   if (!data.consented) {
     return (
       <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-5 px-4 pb-10 pt-3">
@@ -45,7 +24,7 @@ export function ParticipantDashboard({
           welcome={welcomeText(data.committees, data.estimatedMinutes)}
           returning={data.returning}
         />
-        {staffLinks}
+        <StaffLinks access={staff} />
       </main>
     );
   }
@@ -56,13 +35,14 @@ export function ParticipantDashboard({
         <header>
           <p className="text-sm text-muted">SSU Academy · {data.semester}</p>
           <h1 className="text-3xl font-extrabold tracking-tight">Cześć, {firstName}!</h1>
+          {data.deadline && <p className="mt-1 text-sm font-semibold">{data.deadline}</p>}
         </header>
 
         <Guide pose={data.guide.pose} text={data.guide.text} animated idleSleep welcomeBack />
 
         <Quests data={data} />
 
-        {staffLinks}
+        <StaffLinks access={staff} />
       </ParticipantShell>
     </main>
   );

@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { saveDeclarationsAction } from "@/app/actions";
+import { CalmError } from "@/components/calm-error";
+import { SendingNote } from "@/components/sending-note";
 import type { DeclarationItem } from "@/lib/services/development";
 
 const primary = "btn";
@@ -90,11 +92,8 @@ export function DeclarationsForm({ items, homeHref }: { items: DeclarationItem[]
           </label>
         </fieldset>
       ))}
-      {error && (
-        <p role="alert" className="rounded-2xl border-2 border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-900">
-          {error}
-        </p>
-      )}
+      {error && <CalmError text={error} />}
+      {pending && <SendingNote label="Zapisuję Twoje deklaracje…" />}
       <button className={primary} disabled={!complete || pending} onClick={save}>
         {pending ? "Zapisuję…" : "Zapisz deklaracje"}
       </button>

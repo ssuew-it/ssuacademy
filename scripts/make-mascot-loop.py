@@ -4,7 +4,9 @@
 2. szukanie punktów (i, j), w których klatka j+1 jest najbardziej podobna do i,
    z podobną prędkością ruchu (żeby nie było zająknięcia),
 3. krótkie przenikanie (crossfade) ostatnich klatek w klatki tuż przed i.
-Użycie: python -I make_loop.py <in.mp4> <out.webp> [rozmiar=360] [krok=2] [min_s=1.6]
+Użycie: python -I make-mascot-loop.py <in.mp4> <out.webp> [rozmiar=360] [krok=2] [min_s=1.6]
+MASCOT_PINGPONG=1: zamiast 2 i 3 klatki idą do przodu i z powrotem. Dobre dla ruchu, który nie
+wraca do początku (oddech, machanie), bo przenikanie dałoby wtedy podwójny kontur.
 """
 import sys, os
 import cv2
@@ -85,6 +87,18 @@ for t in range(i, j + 1):
     seq.append(r)
 
 sel = seq[::step]
+if os.environ.get("MASCOT_PINGPONG"):
+    fwd = rgba[2:n - 2:step]
+    sel = fwd + fwd[-2:0:-1]
+    seq = sel
+
+# Rekwizyty wylatują poza kadr, więc brzegi (poza dolnym) wygaszamy, żeby nie było ostrego cięcia.
+h, w = sel[0].shape[:2]
+m = max(1, round(w * 0.04))
+edge = np.minimum(1, np.minimum(np.arange(w), np.arange(w)[::-1]) / m)
+top = np.minimum(1, np.arange(h) / m)
+fade = (edge[None, :] * top[:, None]).astype(np.float32)
+sel = [np.dstack([r[:, :, :3], r[:, :, 3] * fade]) for r in sel]
 imgs = [Image.fromarray(np.clip(r, 0, 255).astype(np.uint8), "RGBA").resize((size, size), Image.LANCZOS) for r in sel]
 dur = int(round(1000 * step / fps))
 imgs[0].save(dst, save_all=True, append_images=imgs[1:], duration=dur, loop=0, quality=int(os.environ.get("MASCOT_Q", "68")), method=4)

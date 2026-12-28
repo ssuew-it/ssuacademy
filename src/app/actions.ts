@@ -16,6 +16,9 @@ import { markBadgesSeen } from "@/lib/services/badges";
 import { completeLesson, setupModuleTabs, type CompleteInput, type CompleteResult } from "@/lib/services/learn";
 import { saveDeclarations, type DeclarationsInput } from "@/lib/services/development";
 import { saveContentNote, type ContentNoteInput } from "@/lib/services/content-review";
+import { addMember, removeMember, setReviewHelper, type AddMemberInput, type MemberRef } from "@/lib/services/members";
+import { createRelayMailer } from "@/lib/services/reminders";
+import { saveDeadline, sendTestMail, type DeadlineInput } from "@/lib/services/settings";
 import { submitSurvey, type SurveyInput } from "@/lib/services/pilot";
 import { saveRatings, type RatingsInput } from "@/lib/services/review";
 import type { Pose } from "@/lib/domain/gamification";
@@ -164,4 +167,54 @@ export async function setupModuleTabsAction(): Promise<void> {
   }
   revalidatePath("/admin/modules");
   redirect(target);
+}
+
+export type SimpleResult = { ok: true } | { ok: false; error: string };
+
+/** Wspólne tłumaczenie błędów dla akcji Zarządu. Autoryzacja siedzi w serwisach. */
+async function guarded<T extends object>(name: string, run: () => Promise<T>): Promise<({ ok: true } & T) | { ok: false; error: string }> {
+  try {
+    return { ok: true, ...(await run()) };
+  } catch (err) {
+    if (err instanceof UserError) return { ok: false, error: err.message };
+    if (err instanceof ForbiddenError) return { ok: false, error: "Brak dostępu do tej akcji." };
+    console.error(`[${name}]`, err);
+    return { ok: false, error: "Coś poszło nie tak po naszej stronie. Spróbuj za chwilę." };
+  }
+}
+
+export async function addMemberAction(input: AddMemberInput): Promise<SimpleResult> {
+  return guarded("addMemberAction", async () => {
+    await addMember(getRepository(), await getSessionEmail(), input);
+    revalidatePath("/members");
+    return {};
+  });
+}
+
+export async function removeMemberAction(input: MemberRef): Promise<SimpleResult> {
+  return guarded("removeMemberAction", async () => {
+    await removeMember(getRepository(), await getSessionEmail(), input);
+    revalidatePath("/members");
+    return {};
+  });
+}
+
+export async function setReviewHelperAction(input: MemberRef & { on: boolean }): Promise<SimpleResult> {
+  return guarded("setReviewHelperAction", async () => {
+    await setReviewHelper(getRepository(), await getSessionEmail(), input);
+    revalidatePath("/members");
+    return {};
+  });
+}
+
+export async function saveDeadlineAction(input: DeadlineInput): Promise<SimpleResult> {
+  return guarded("saveDeadlineAction", async () => {
+    await saveDeadline(getRepository(), await getSessionEmail(), input);
+    revalidatePath("/admin/settings");
+    return {};
+  });
+}
+
+export async function sendTestMailAction(): Promise<{ ok: true; to: string } | { ok: false; error: string }> {
+  return guarded("sendTestMailAction", async () => sendTestMail(getRepository(), await getSessionEmail(), createRelayMailer()));
 }

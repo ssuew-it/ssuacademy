@@ -7,7 +7,8 @@ import { LoginHero } from "@/components/login-hero";
 import { Mascot, type Pose } from "@/components/mascot";
 import { ParticipantDashboard } from "@/components/participant-dashboard";
 import { SheetWarning } from "@/components/sheet-warning";
-import { authorize, decide, loadActor } from "@/lib/auth/authorize";
+import { StaffLinks, staffAccess } from "@/components/staff-links";
+import { authorize, loadActor } from "@/lib/auth/authorize";
 import { getRepository } from "@/lib/repo";
 import { getSessionEmail } from "@/lib/session";
 import { getBadges } from "@/lib/services/badges";
@@ -68,6 +69,8 @@ async function HomeContent({ searchParams }: { searchParams: Search }) {
   const repo = getRepository();
   const actor = await loadActor(repo, email);
 
+  const staff = staffAccess(actor);
+
   const warning = actor.isSuperadmin && (
     <Suspense fallback={null}>
       <SheetWarning repo={repo} />
@@ -77,7 +80,6 @@ async function HomeContent({ searchParams }: { searchParams: Search }) {
   if (actor.isParticipant) {
     const { k } = await searchParams;
     const data = await getDashboard(repo, email, new Date(), k);
-    const canReview = actor.isSuperadmin || actor.reviewerOf.length > 0;
     // Pop-in odznak tylko po zgodzie (przed nią ekran startowy ma być spokojny).
     const unseen = data.consented
       ? (await getBadges(repo, email)).badges.filter((b) => b.unseen)
@@ -85,14 +87,13 @@ async function HomeContent({ searchParams }: { searchParams: Search }) {
     return (
       <>
         {warning && <div className="px-4 pt-4">{warning}</div>}
-        <ParticipantDashboard data={data} canReview={canReview} isSuperadmin={actor.isSuperadmin} />
+        <ParticipantDashboard data={data} staff={staff} />
         <BadgePopup key={unseen.map((b) => b.id).join()} unseen={unseen.map(({ id, name, hint, icon }) => ({ id, name, hint, icon }))} />
       </>
     );
   }
 
   if (actor.isSuperadmin || actor.reviewerOf.length > 0) {
-    const canCheckContent = decide(actor, { role: "content" }).ok;
     const roles = [
       actor.isSuperadmin ? "administrator" : null,
       actor.reviewerOf.length ? `reviewer (${actor.reviewerOf.join(", ")})` : null,
@@ -102,25 +103,10 @@ async function HomeContent({ searchParams }: { searchParams: Search }) {
         <h1 className="text-2xl font-bold">Cześć, {actor.member?.fullName || actor.email}!</h1>
         <p className="text-muted">Twoja rola: {roles.join(" · ")}</p>
         {warning}
-        {canCheckContent && (
-          <Link href="/content" className={buttonClass}>
-            Sprawdź treści
-          </Link>
-        )}
-        <Link href="/review" className={canCheckContent ? "btn-quiet" : buttonClass}>
-          Przejdź do oceniania
-        </Link>
+        <StaffLinks access={staff} />
         <Link href="/learn" className="btn-quiet">
           Moduły nauki
         </Link>
-        <Link href="/heatmap" className="btn-quiet">
-          Heatmapa Komisji
-        </Link>
-        {actor.isSuperadmin && (
-          <Link href="/admin/progress" className="btn-quiet">
-            Postęp pilotażu
-          </Link>
-        )}
         <SignOut />
       </Shell>
     );

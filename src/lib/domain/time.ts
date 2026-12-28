@@ -30,3 +30,22 @@ export function dayDiff(a: string, b: string): number {
   const ms = Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`);
   return Math.round(ms / 86_400_000);
 }
+
+const longDate = new Intl.DateTimeFormat("pl-PL", { timeZone: "UTC", day: "numeric", month: "long" });
+
+/** Istniejąca data w formacie YYYY-MM-DD (odrzuca np. 30 lutego). */
+export function isDateKey(v: string): boolean {
+  const ms = /^\d{4}-\d{2}-\d{2}$/.test(v) ? Date.parse(`${v}T00:00:00Z`) : NaN;
+  return !Number.isNaN(ms) && new Date(ms).toISOString().slice(0, 10) === v;
+}
+
+/** Termin questów słowami. Po terminie aplikacja nie blokuje oddawania, więc mówimy to wprost. */
+export function deadlineLine(deadline: string, today: string): string | null {
+  if (!isDateKey(deadline)) return null;
+  const left = dayDiff(today, deadline);
+  const date = longDate.format(new Date(`${deadline}T00:00:00Z`));
+  if (left < 0) return `Termin minął ${date}. Nadal możesz oddać questy.`;
+  if (left === 0) return "Termin mija dziś";
+  const few = left % 10 >= 2 && left % 10 <= 4 && !(left % 100 >= 12 && left % 100 <= 14);
+  return `Termin: ${date}, ${left === 1 ? "został 1 dzień" : `${few ? "zostały" : "zostało"} ${left} dni`}`;
+}

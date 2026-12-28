@@ -3,13 +3,17 @@
 import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore, useTransition } from "react";
 import { submitQuestAction } from "@/app/actions";
+import { CalmError } from "@/components/calm-error";
 import { CheckPanel } from "@/components/check-panel";
 import { Guide } from "@/components/guide";
 import { LinkedText } from "@/components/linked-text";
 import { Mascot, type Pose } from "@/components/mascot";
 import { QuestRain } from "@/components/quest-rain";
 import { QuestRecap } from "@/components/quest-recap";
+import { SendingNote } from "@/components/sending-note";
+import { useAttention } from "@/components/use-attention";
 import { withCommittee } from "@/lib/content/committees";
+import { celebrationPose } from "@/lib/content/quest-rain";
 import { writingMood } from "@/lib/content/writing-mood";
 import { browserStorage, clearDraft, loadDraft, saveDraft } from "@/lib/draft";
 import { addPendingPoints } from "@/lib/points-flight";
@@ -63,6 +67,8 @@ function QuestForm({ quest, storageKey, inBrowser }: { quest: QuestView; storage
     choice,
   });
 
+  const attention = useAttention(step === "answer" && !pending, !!(text.trim() || link.trim() || choice));
+
   useEffect(() => {
     if (step === "done" || confidence === null) return;
     saveDraft(store, storageKey, { confidence, started: step === "answer", text, link, choice });
@@ -101,7 +107,7 @@ function QuestForm({ quest, storageKey, inBrowser }: { quest: QuestView; storage
     return (
       <>
         <div className="pop-in relative flex flex-col items-center gap-5 overflow-hidden pb-80 text-center">
-          <Mascot pose="swietuje" size={200} priority animated />
+          <Mascot pose={celebrationPose(quest.committee)} size={240} priority animated />
           <h2 className="text-3xl font-extrabold">Quest oddany!</h2>
           <QuestRecap submitted={result.submitted} total={result.total} streakDays={result.streakDays} />
         </div>
@@ -261,7 +267,11 @@ function QuestForm({ quest, storageKey, inBrowser }: { quest: QuestView; storage
             </label>
           )}
 
-          <Guide animated size={88} pose={mood.pose} text={mood.text} />
+          {pending ? (
+            <SendingNote label="Wysyłam Twoją odpowiedź…" />
+          ) : (
+            <Guide animated size={attention ? 110 : 88} pose={(attention ?? mood).pose} text={(attention ?? mood).text} />
+          )}
 
           {store && (
             <p className="text-xs text-muted">
@@ -269,11 +279,7 @@ function QuestForm({ quest, storageKey, inBrowser }: { quest: QuestView; storage
             </p>
           )}
 
-          {error && (
-            <p role="alert" className="rounded-2xl border-2 border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-900">
-              {error}
-            </p>
-          )}
+          {error && <CalmError text={error} />}
 
           <button className={primary} disabled={pending} onClick={submit}>
             {pending ? "Wysyłam…" : "Oddaj quest"}

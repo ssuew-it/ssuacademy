@@ -22,6 +22,8 @@ export type Requirement =
   | { role: "reviewer"; committee: Committee }
   /** Sprawdzanie treści przed startem. Bez `committee`: moduły nauki i strona zbiorcza. */
   | { role: "content"; committee?: Committee }
+  /** Lista osób w Komisji: Członek Zarządu w swojej, superadmin w każdej. */
+  | { role: "roster"; committee: Committee }
   | { role: "superadmin" };
 
 export interface Actor {
@@ -32,6 +34,8 @@ export interface Actor {
   committees: string[];
   /** Tylko główna Komisja: dopisanie kolejnej nie daje wglądu w cudze prace. */
   reviewerOf: Committee[];
+  /** Rola REVIEWER (Członek Zarządu), a nie samo oddelegowanie do oceniania. */
+  isLead: boolean;
   isSuperadmin: boolean;
 }
 
@@ -65,8 +69,8 @@ function asCommittee(v: string): Committee | null {
 }
 
 // Role w kolumnie `rola` (lista po przecinku): UCZESTNIK, REVIEWER, ZASTEPCA_REVIEWERA.
-// Członek Zarządu nie jest uczestnikiem. Zastępca jest zwykle uczestnikiem
-// i jednocześnie reviewerem swojej Komisji.
+// Członek Zarządu ma REVIEWER, a na testach wewnętrznych także UCZESTNIK: rozwiązuje questy,
+// ale zachowuje wgląd w treści i nazwiska. Zastępca to uczestnik oddelegowany do oceniania.
 export function resolveActor(
   email: string,
   members: Row<"members">[],
@@ -95,6 +99,7 @@ export function resolveActor(
     isParticipant: roles.includes("UCZESTNIK"),
     committees,
     reviewerOf,
+    isLead: reviewerOf.length > 0 && roles.includes("REVIEWER"),
     isSuperadmin,
   };
 }
@@ -116,10 +121,14 @@ export function decide(actor: Actor, req: Requirement): Decision {
     case "content":
       if (actor.isSuperadmin) return { ok: true };
       // Uczestnik (także zastępca reviewera) zobaczyłby warianty i klucz do własnych questów.
-      if (actor.isParticipant) return { ok: false, reason: "participant_cannot_see_content" };
+      if (actor.isParticipant && !actor.isLead) return { ok: false, reason: "participant_cannot_see_content" };
       return (req.committee ? actor.reviewerOf.includes(req.committee) : actor.reviewerOf.length > 0)
         ? { ok: true }
         : { ok: false, reason: "not_content_reviewer" };
+    case "roster":
+      return actor.isSuperadmin || (actor.isLead && actor.reviewerOf.includes(req.committee))
+        ? { ok: true }
+        : { ok: false, reason: "not_lead_of_committee" };
     case "participant":
       return actor.isParticipant ? { ok: true } : { ok: false, reason: "not_participant" };
   }
