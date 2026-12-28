@@ -2,9 +2,11 @@
 
 Platforma rozwoju Samorządu Studentów UEW. Pierwszy moduł to Matryca Kompetencji:
 praktyczne questy zamiast samooceny, karta rozwoju dla uczestnika, heatmapa dla Komisji.
-Projekt GCP: `ssuacademy`. Maskotka-przewodnik: **Nastukan** (wersja 2, styl przyjaznej
-aplikacji edukacyjnej). Źródła póz: `design/mascot-v2`, lekkie WebP: `public/mascot` (`npm run mascot`).
+Projekt GCP: `ssuacademy`. Maskotka-przewodnik: **Nastukan**.
+Źródła póz: `design/mascot-v3`, lekkie WebP: `public/mascot` (`npm run mascot`).
 Pełna specyfikacja: `SPEC-matryca-kompetencji.md` (v0.1). Test następcy jest nadrzędnym filtrem decyzji.
+
+**Dokumentacja:** [techniczna](docs/DOKUMENTACJA-TECHNICZNA.md) (jak system działa), [runbook](docs/RUNBOOK.md) (jak go wdrożyć i utrzymać).
 
 ## Stack i decyzje (odstępstwa od SPEC v0.1)
 
@@ -20,7 +22,7 @@ Pełna specyfikacja: `SPEC-matryca-kompetencji.md` (v0.1). Test następcy jest n
 ## Role
 
 - `uczestnik`: wiersz w `Członkowie` z rolą `UCZESTNIK`. Może należeć do kilku Komisji, wpisanych po przecinku.
-- `reviewer`: Członek Zarządu (`REVIEWER`) lub zastępca (`ZASTEPCA_REVIEWERA`), tylko główna (pierwsza wpisana) Komisja. Członek Zarządu nie jest uczestnikiem.
+- `reviewer`: Członek Zarządu (`REVIEWER`) lub zastępca (`ZASTEPCA_REVIEWERA`), tylko główna (pierwsza wpisana) Komisja. Członek Zarządu może mieć też rolę `UCZESTNIK`.
 - `superadmin`: lista w zakładce `Konfiguracja`.
 
 ## Uruchomienie lokalne
@@ -35,6 +37,6 @@ npm test && npm run typecheck
 
 ## Status
 
-Fazy 1–5 zrobione: schemat arkusza i `authorize()`, questy z grywalizacją, ocenianie, karta rozwoju,
-deklaracje i heatmapa, przypomnienia i retencja. Brakuje treści merytorycznych (patrz `[PLACEHOLDER]`
-w `src/lib/seed`) oraz quizu wiedzy ogólnej. Etap 5a: silnik modułów nauki (lekcje z arkusza, `/learn`, `/admin/modules`). Wdrożenie, zmienne środowiskowe i utrzymanie: `docs/RUNBOOK.md`.
+Działa: questy z losowaniem wariantów, ocenianie (także przez osoby oddelegowane), karta rozwoju, deklaracje,
+heatmapa, moduły nauki, sprawdzanie treści przez Zarząd, lista osób i termin z aplikacji, ankieta, przypomnienia.
+Trwają testy wewnętrzne z Członkami Zarządu przed pilotażem. Quiz wiedzy ogólnej jest odłożony.

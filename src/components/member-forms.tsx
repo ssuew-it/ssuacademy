@@ -134,7 +134,7 @@ export function MemberActions({
       {confirming ? (
         <div className="flex flex-col gap-2 rounded-2xl bg-brand-soft p-3">
           <p className="text-sm font-semibold">
-            Usunąć {name} z tej Komisji? Oddane questy i oceny zostaną zapisane, a osobę można dopisać ponownie.
+            Usuwasz z tej Komisji: {name}. Oddane questy i oceny zostaną zapisane, a osobę można dopisać ponownie.
           </p>
           <div className="flex flex-wrap gap-2">
             <button className={`${small} text-red-900`} disabled={pending} onClick={() => run(() => removeMemberAction({ email, committee }))}>

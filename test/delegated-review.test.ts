@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { MemoryRepository } from "../src/lib/repo/repository.ts";
 import { PROMOCJA_QUESTS } from "../src/lib/seed/promocja.ts";
 import { PROMOCJA_RUBRICS } from "../src/lib/seed/rubrics.ts";
+import { ForbiddenError } from "../src/lib/auth/authorize.ts";
+import { getHeatmap } from "../src/lib/services/development.ts";
 import { getRevealed, getReviewQueue, getSubmissionForReview, saveRatings } from "../src/lib/services/review.ts";
 
 const BOARD = "zarzad@samorzad.ue.wroc.pl";
@@ -50,6 +52,11 @@ const group = async (r: MemoryRepository, email: string, questId = "P-A") =>
   (await getReviewQueue(r, email)).groups.find((g) => g.questId === questId)!;
 
 describe("oddelegowany recenzent, który sam jest uczestnikiem", () => {
+  it("nie otworzy heatmapy z wynikami Komisji, a Członek Zarządu tak", async () => {
+    await expect(getHeatmap(repo(), DELEGATE)).rejects.toBeInstanceOf(ForbiddenError);
+    await expect(getHeatmap(repo(), BOARD)).resolves.toMatchObject({ committee: "PROMOCJA" });
+  });
+
   it("nie dostaje zgłoszeń z questa, którego sam nie oddał", async () => {
     const g = await group(repo(), DELEGATE);
     expect(g.locked).toBe(true);

@@ -3,6 +3,7 @@ import { z } from "zod";
 import {
   COMMITTEES,
   authorize,
+  decide,
   loadActor,
   type Actor,
   type Committee,
@@ -115,6 +116,8 @@ export interface ReviewQueue {
   isSuperadmin: boolean;
   /** Czy po ocenieniu partii ta osoba zobaczy nazwiska. */
   seesNames: boolean;
+  /** Wyniki zbiorcze Komisji: Członek Zarządu i superadmin. */
+  seesHeatmap: boolean;
   groups: QueueGroup[];
 }
 
@@ -152,7 +155,13 @@ export async function getReviewQueue(
     };
   });
 
-  return { committee, isSuperadmin: actor.isSuperadmin, seesNames: !isDelegate(actor), groups };
+  return {
+    committee,
+    isSuperadmin: actor.isSuperadmin,
+    seesNames: !isDelegate(actor),
+    seesHeatmap: decide(actor, { role: "roster", committee }).ok,
+    groups,
+  };
 }
 
 export interface CriterionView {
