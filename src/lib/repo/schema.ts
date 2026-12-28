@@ -53,6 +53,9 @@ export const TABS = {
       gradingMode: "tryb_oceny",
       competencyIds: "kompetencje_ids",
       active: "aktywny",
+      // Zdjęcie z Dysku, film z YouTube albo inny link. Kolumny opcjonalne (OPTIONAL_COLUMNS).
+      material: "materiał",
+      materialAlt: "opis_materiału",
     },
   },
   // Pula wariantów do losowania. Notatka jest tylko dla oceniających.
@@ -65,6 +68,8 @@ export const TABS = {
       message: "wiadomość",
       reviewNote: "notatka_dla_oceniających",
       active: "aktywny",
+      material: "materiał",
+      materialAlt: "opis_materiału",
     },
   },
   rubrics: {
@@ -249,6 +254,12 @@ export const TABS = {
 } as const;
 
 export type TabKey = keyof typeof TABS;
+
+/** Kolumny dodane później. Arkusz bez nich działa, a wartości są puste. Zawsze na końcu zakładki. */
+export const OPTIONAL_COLUMNS: Partial<Record<TabKey, readonly string[]>> = {
+  quests: ["material", "materialAlt"],
+  scenarios: ["material", "materialAlt"],
+};
 export type Row<T extends TabKey> = {
   [K in keyof (typeof TABS)[T]["columns"]]: string;
 };

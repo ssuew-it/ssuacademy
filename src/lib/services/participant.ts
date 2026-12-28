@@ -15,6 +15,7 @@ import {
 import { dayKey, deadlineLine } from "../domain/time.ts";
 import type { Repository } from "../repo/repository.ts";
 import type { Row } from "../repo/schema.ts";
+import { materialSrc, toMaterial, type Material } from "../domain/materials.ts";
 import { SCENARIO_EVENT, assignedScenario, ensureScenario, loadScenarios } from "./scenarios.ts";
 
 /** Błąd, którego komunikat wolno pokazać użytkownikowi. */
@@ -42,6 +43,9 @@ export interface QuestView {
   committee: string;
   /** Wylosowana wiadomość do zadania. Tylko w widoku otwartego questa, bez notatki dla oceniających. */
   scenario?: string;
+  /** Zdjęcie, film albo link przy poleceniu; null, gdy miejsce jest puste. */
+  material: Material | null;
+  scenarioMaterial?: Material | null;
 }
 
 export interface CommitteeTab {
@@ -85,7 +89,7 @@ function parseParts(raw: string): AnswerPart[] {
     .filter((p): p is AnswerPart => (allowed as string[]).includes(p));
 }
 
-function currentConfig(config: Row<"config">[]) {
+export function currentConfig(config: Row<"config">[]) {
   const row = config[0];
   return {
     semester: row?.semester || "bieżący",
@@ -174,6 +178,7 @@ function toView(q: Row<"quests">, lock: QuestLock, reviewed = false): QuestView 
     order: Number(q.order),
     title: q.title,
     prompt: q.prompt,
+    material: toMaterial(q.material, q.materialAlt, materialSrc("quest", q.id)),
     parts: parseParts(q.answerType),
     options: q.options ? q.options.split("|").map((o) => o.trim()).filter(Boolean) : [],
     minutes: Number(q.minutes) || 0,
@@ -298,7 +303,9 @@ export async function getQuest(
   if (!dash.consented || quest.lock.state !== "open") return quest;
   const who = { email: email!.trim().toLowerCase(), questId, semester: dash.semester };
   const scenario = await ensureScenario(repo, who, now);
-  return scenario ? { ...quest, scenario: scenario.message } : quest;
+  if (!scenario) return quest;
+  const scenarioMaterial = toMaterial(scenario.material, scenario.materialAlt, materialSrc("scenario", scenario.id));
+  return { ...quest, scenario: scenario.message, scenarioMaterial };
 }
 
 const submitSchema = z.object({

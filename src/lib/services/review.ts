@@ -11,6 +11,7 @@ import {
 import type { Repository } from "../repo/repository.ts";
 import type { Row } from "../repo/schema.ts";
 import { UserError } from "./participant.ts";
+import { materialSrc, toMaterial, type Material } from "../domain/materials.ts";
 import { loadScenarios } from "./scenarios.ts";
 
 // Ocenianie (SPEC sekcja 4 i 9). Zasady:
@@ -175,9 +176,9 @@ export interface ReviewSubmission {
   id: string;
   code: string;
   committee: Committee;
-  quest: { id: string; title: string; prompt: string };
+  quest: { id: string; title: string; prompt: string; material: Material | null };
   /** Wylosowany wariant zadania z notatką dla oceniających; null, gdy quest nie ma puli. */
-  scenario: { project: string; message: string; reviewNote: string } | null;
+  scenario: { project: string; message: string; reviewNote: string; material: Material | null } | null;
   answer: { text?: string; link?: string; choice?: string };
   criteria: CriterionView[];
 }
@@ -249,11 +250,21 @@ export async function getSubmissionForReview(
     id: submission.id,
     code: anonCode(submission.id),
     committee,
-    quest: { id: quest.id, title: quest.title, prompt: quest.prompt },
+    quest: {
+      id: quest.id,
+      title: quest.title,
+      prompt: quest.prompt,
+      material: toMaterial(quest.material, quest.materialAlt, materialSrc("quest", quest.id)),
+    },
     // Celowo bez e-maila, nazwiska i czasu oddania.
     answer,
     scenario: scenario
-      ? { project: scenario.project, message: scenario.message, reviewNote: scenario.reviewNote }
+      ? {
+          project: scenario.project,
+          message: scenario.message,
+          reviewNote: scenario.reviewNote,
+          material: toMaterial(scenario.material, scenario.materialAlt, materialSrc("scenario", scenario.id)),
+        }
       : null,
     criteria: criteriaFor(data.rubrics, quest.id),
   };

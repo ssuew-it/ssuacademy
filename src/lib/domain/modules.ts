@@ -1,4 +1,5 @@
 import type { Row } from "../repo/schema.ts";
+import { parseNumber } from "./step-answers.ts";
 import { parseCodeTests, splitCode, type CodeTest } from "./code-runner.ts";
 
 // Silnik modułów: czysta logika treści. Moduły, lekcje i kroki to dane z arkusza,
@@ -17,7 +18,19 @@ export type Step =
       correct: number | null;
       explanation: string;
     }
-  | { kind: "code"; title: string; body: string; starter: string; solution: string; tests: CodeTest[]; explanation: string };
+  | { kind: "code"; title: string; body: string; starter: string; solution: string; tests: CodeTest[]; explanation: string }
+  | { kind: "multi"; title: string; body: string; options: string[]; correct: number[]; explanation: string }
+  /** `items` w dobrej kolejności. Ekran pokazuje je potasowane (shuffledIndexes). */
+  | { kind: "order"; title: string; body: string; items: string[]; explanation: string }
+  | { kind: "match"; title: string; body: string; items: { text: string; target: number }[]; targets: string[]; explanation: string }
+  /** Luki to `___` w treści, `correct` to indeksy wyrazów z `bank`. */
+  | { kind: "gaps"; title: string; body: string; bank: string[]; correct: number[]; explanation: string }
+  | { kind: "number"; title: string; body: string; unit: string; correct: number; tolerance: number; explanation: string }
+  | { kind: "input"; title: string; body: string; accepted: string[]; explanation: string }
+  /** Dokument albo kod, w którym zaznacza się błędne linijki. */
+  | { kind: "spot"; title: string; body: string; lines: string[]; correct: number[]; explanation: string }
+  /** Własna odpowiedź bez oceny: wzór i lista kontrolna do samodzielnego porównania. */
+  | { kind: "open"; title: string; body: string; checklist: string[]; sample: string; explanation: string };
 
 export interface Lesson {
   id: string;
@@ -28,7 +41,7 @@ export interface Lesson {
   steps: Step[];
   /** false: szkic widoczny tylko w podglądzie superadmina. */
   active: boolean;
-  /** Liczba kroków z oceną (WYBÓR, PRAWDA_FAŁSZ, SCENARIUSZ z kluczem, KOD). */
+  /** Liczba kroków z oceną: wszystko poza KARTĄ, TEKSTEM i SCENARIUSZEM bez klucza. */
   questions: number;
 }
 
@@ -56,6 +69,18 @@ export interface Catalog {
 const isTrue = (v: string) => ["true", "tak", "1", "yes"].includes(v.trim().toLowerCase());
 const num = (v: string, fallback = 0) => (Number.isFinite(Number(v)) && v.trim() !== "" ? Number(v) : fallback);
 const splitOptions = (v: string) => v.split("|").map((o) => o.trim()).filter(Boolean);
+
+/** Opcje po jednej w linii (kod, dokument, dłuższe zdania) albo rozdzielone `|`. Wcięcia zostają. */
+const splitLines = (v: string) => (/\n/.test(v.trim()) ? v.replace(/\r\n/g, "\n").split("\n").map((l) => l.trimEnd()).filter((l) => l.trim()) : splitOptions(v));
+
+/** Lista numerów od 1 jako indeksy od 0; null, gdy coś jest poza zakresem. */
+function parseNumbers(raw: string, max: number): number[] | null {
+  const parts = raw.split(",").map((p) => p.trim()).filter(Boolean).map(Number);
+  return parts.length && parts.every((n) => Number.isInteger(n) && n >= 1 && n <= max) ? parts.map((n) => n - 1) : null;
+}
+
+const unique = (list: number[]) => new Set(list).size === list.length;
+const texts = (row: Row<"steps">) => ({ title: row.title.trim(), body: row.body.trim(), explanation: row.explanation.trim() });
 
 type ParseResult = { step: Step } | { errors: string[] };
 
@@ -154,10 +179,87 @@ export const STEP_TYPES: Record<string, (row: Row<"steps">) => ParseResult> = {
       },
     };
   },
+  WIELE(row) {
+    const options = splitLines(row.options);
+    const correct = parseNumbers(row.correct, options.length);
+    const errors: string[] = [];
+    if (!row.body.trim()) errors.push("pytanie bez treści");
+    if (options.length < 2) errors.push("potrzeba co najmniej 2 opcji");
+    if (!correct || !unique(correct)) errors.push("`poprawna` to numery opcji po przecinku, np. 1,3");
+    if (errors.length || !correct) return { errors };
+    return { step: { kind: "multi", ...texts(row), options, correct: correct.sort((a, b) => a - b) } };
+  },
+  KOLEJNOŚĆ(row) {
+    const items = splitLines(row.options);
+    const errors: string[] = [];
+    if (!row.body.trim()) errors.push("zadanie bez treści");
+    if (new Set(items).size < 3) errors.push("`opcje` to co najmniej 3 różne elementy w dobrej kolejności");
+    if (errors.length) return { errors };
+    return { step: { kind: "order", ...texts(row), items } };
+  },
+  DOPASUJ(row) {
+    const pairs = splitLines(row.options).map((o) => {
+      const [text, ...rest] = o.split("::");
+      return { text: text.trim(), target: rest.join("::").trim() };
+    });
+    const targets = [...new Set(pairs.map((p) => p.target))];
+    const errors: string[] = [];
+    if (!row.body.trim()) errors.push("zadanie bez treści");
+    if (pairs.length < 2 || pairs.some((p) => !p.text || !p.target)) errors.push("`opcje` to pary `element::kategoria`, co najmniej 2");
+    else if (targets.length < 2) errors.push("potrzeba co najmniej 2 różnych kategorii");
+    if (errors.length) return { errors };
+    return { step: { kind: "match", ...texts(row), targets, items: pairs.map((p) => ({ text: p.text, target: targets.indexOf(p.target) })) } };
+  },
+  LUKI(row) {
+    const bank = splitLines(row.options).map((o) => o.trim());
+    const correct = parseNumbers(row.correct, bank.length);
+    const gaps = row.body.split("___").length - 1;
+    const errors: string[] = [];
+    if (!gaps) errors.push("w treści nie ma luki `___`");
+    if (bank.length < 2) errors.push("potrzeba co najmniej 2 wyrazów do wyboru");
+    if (!correct || !unique(correct) || correct.length !== gaps) errors.push("`poprawna` to numery wyrazów dla kolejnych luk, np. 2,1");
+    if (errors.length || !correct) return { errors };
+    return { step: { kind: "gaps", ...texts(row), bank, correct } };
+  },
+  LICZBA(row) {
+    const [value, tolerance = "0"] = row.correct.split("±");
+    const correct = parseNumber(value);
+    const margin = parseNumber(tolerance);
+    const errors: string[] = [];
+    if (!row.body.trim()) errors.push("zadanie bez treści");
+    if (correct === null || margin === null) errors.push("`poprawna` musi być liczbą, np. 1230,50 albo 33,3 ± 0,1");
+    if (errors.length || correct === null || margin === null) return { errors };
+    return { step: { kind: "number", ...texts(row), unit: row.options.trim(), correct, tolerance: margin } };
+  },
+  WPISZ(row) {
+    const accepted = splitOptions(row.correct);
+    const errors: string[] = [];
+    if (!row.body.trim()) errors.push("pytanie bez treści");
+    if (!accepted.length) errors.push("`poprawna` to przyjmowane odpowiedzi rozdzielone |");
+    if (errors.length) return { errors };
+    return { step: { kind: "input", ...texts(row), accepted } };
+  },
+  ZNAJDŹ(row) {
+    const lines = splitLines(row.options);
+    const correct = parseNumbers(row.correct, lines.length);
+    const errors: string[] = [];
+    if (!row.body.trim()) errors.push("zadanie bez treści");
+    if (lines.length < 3) errors.push("`opcje` to dokument, co najmniej 3 linie");
+    if (!correct || !unique(correct)) errors.push("`poprawna` to numery błędnych linii (bez pustych), np. 2,4");
+    if (errors.length || !correct) return { errors };
+    return { step: { kind: "spot", ...texts(row), lines, correct: correct.sort((a, b) => a - b) } };
+  },
+  TEKST(row) {
+    const errors: string[] = [];
+    if (!row.body.trim()) errors.push("zadanie bez treści");
+    if (!row.correct.trim()) errors.push("`poprawna` to przykładowa odpowiedź");
+    if (errors.length) return { errors };
+    return { step: { kind: "open", ...texts(row), checklist: splitLines(row.options), sample: row.correct.trim() } };
+  },
 };
 
 export function isQuestion(step: Step): boolean {
-  return step.kind === "code" || step.kind === "choice" || step.kind === "truefalse" || (step.kind === "scenario" && step.correct !== null);
+  return step.kind !== "card" && step.kind !== "open" && (step.kind !== "scenario" || step.correct !== null);
 }
 
 /**

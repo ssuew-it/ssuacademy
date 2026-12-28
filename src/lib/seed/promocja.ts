@@ -106,6 +106,8 @@ export const DEMO_SCENARIOS: Partial<Row<"scenarios">>[] = [
     message: "hej, w czwartek 18 lutego o 18:00 robimy planszówki dla studentów w klubie na kampusie. wstęp wolny, gry są na miejscu, można przyjść bez ekipy. zapisy przez formularz, link w bio",
     reviewNote: "Tu oceniający widzi notatkę do wariantu.",
     active: "TRUE",
+    material: "/mascot/mysli.webp",
+    materialAlt: "Nastukan myśli (zdjęcie demo)",
   },
   {
     id: "DEMO-B",
@@ -114,6 +116,8 @@ export const DEMO_SCENARIOS: Partial<Row<"scenarios">>[] = [
     message: "od 1 do 12 marca można oddać używane książki i kupić inne od starszych lat. cenę ustala sprzedający, nie bierzemy prowizji. punkt działa w dni robocze 10:00–14:00",
     reviewNote: "Tu oceniający widzi notatkę do wariantu.",
     active: "TRUE",
+    material: "https://youtu.be/jNQXAC9IVRw",
+    materialAlt: "Film demo",
   },
   {
     id: "DEMO-D",

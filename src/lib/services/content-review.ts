@@ -1,3 +1,4 @@
+import { materialSlot, materialSrc, type MaterialSlot } from "../domain/materials.ts";
 import { z } from "zod";
 import { COMMITTEES, authorize, normalizeEmail, type Actor, type Committee } from "../auth/authorize.ts";
 import { committeeName } from "../content/committees.ts";
@@ -35,13 +36,14 @@ export interface QuestContent {
   id: string;
   title: string;
   prompt: string;
+  material: MaterialSlot;
   minutes: number;
   answerType: string;
   options: string[];
   active: boolean;
   competencies: string[];
   criteria: CriterionView[];
-  scenarios: { id: string; project: string; message: string; reviewNote: string; active: boolean }[];
+  scenarios: { id: string; project: string; message: string; reviewNote: string; active: boolean; material: MaterialSlot }[];
   review: ReviewState;
 }
 
@@ -146,6 +148,7 @@ export async function getContentReview(
       id: q.id,
       title: q.title,
       prompt: q.prompt,
+      material: materialSlot(q.material, q.materialAlt, materialSrc("quest", q.id)),
       minutes: Number(q.minutes) || 0,
       answerType: q.answerType,
       options: q.options.split("|").map((o) => o.trim()).filter(Boolean),
@@ -155,7 +158,14 @@ export async function getContentReview(
       criteria: criteriaFor(rubrics, q.id),
       scenarios: scenarios
         .filter((s) => s.questId === q.id)
-        .map((s) => ({ id: s.id, project: s.project, message: s.message, reviewNote: s.reviewNote, active: isTrue(s.active) })),
+        .map((s) => ({
+          id: s.id,
+          project: s.project,
+          message: s.message,
+          reviewNote: s.reviewNote,
+          active: isTrue(s.active),
+          material: materialSlot(s.material, s.materialAlt, materialSrc("scenario", s.id)),
+        })),
       review: notes.stateOf(`quest:${q.id}`),
     }));
 
