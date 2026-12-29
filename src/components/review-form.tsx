@@ -1,5 +1,6 @@
 "use client";
 
+import { MaterialView } from "@/components/material-view";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -58,6 +59,7 @@ export function ReviewForm({ submission }: { submission: ReviewSubmission }) {
           {submission.quest.prompt.split("\n\n").map((p, i) => (
             <p key={i}>{p}</p>
           ))}
+          {submission.quest.material && <MaterialView material={submission.quest.material} />}
         </div>
       </details>
 
@@ -65,6 +67,7 @@ export function ReviewForm({ submission }: { submission: ReviewSubmission }) {
         <section className="card flex flex-col gap-3 p-4 text-sm leading-relaxed">
           <h2 className="font-semibold">Wylosowany wariant: {submission.scenario.project}</h2>
           <p className="whitespace-pre-line break-words text-muted">{submission.scenario.message}</p>
+          {submission.scenario.material && <MaterialView material={submission.scenario.material} />}
           {submission.scenario.reviewNote && (
             <p className="whitespace-pre-line break-words rounded-xl bg-accent/20 px-3 py-2">
               <span className="font-semibold">Na co zwrócić uwagę: </span>

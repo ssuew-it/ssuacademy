@@ -1,9 +1,10 @@
 import { getVercelOidcToken } from "@vercel/oidc";
 import { ExternalAccountClient } from "google-auth-library";
-import { google, type sheets_v4 } from "googleapis";
+import { google, type drive_v3, type sheets_v4 } from "googleapis";
 import { withRetry } from "./retry.ts";
 
-const SCOPES = ["https://www.googleapis.com/auth/spreadsheets"];
+const SHEETS_SCOPE = "https://www.googleapis.com/auth/spreadsheets";
+const DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.readonly";
 
 type Claims = { aud?: string; sub?: string; iat?: number; exp?: number };
 function claimsOf(token: string): Claims {
@@ -28,13 +29,13 @@ async function subjectToken(wifAudience: string): Promise<string> {
   return token;
 }
 
-// Autoryzacja do Google Sheets. Kolejność:
+// Autoryzacja do Google. Kolejność:
 // 1. GCP_WIF_AUDIENCE + GCP_SERVICE_ACCOUNT_EMAIL: produkcja na Vercel. Token OIDC
 //    Vercela jest wymieniany na krótkotrwały dostęp konta serwisowego (Workload
 //    Identity Federation), więc w zmiennych środowiskowych nie ma klucza JSON.
 // 2. GOOGLE_SERVICE_ACCOUNT_JSON: lokalny rozwój, klucz konta serwisowego.
 // 3. Application Default Credentials (np. gcloud auth application-default login).
-export function createSheetsClient(): sheets_v4.Sheets {
+function googleAuth(scopes: string[]) {
   const audience = process.env.GCP_WIF_AUDIENCE;
   const serviceAccount = process.env.GCP_SERVICE_ACCOUNT_EMAIL;
   if (audience && serviceAccount) {
@@ -45,7 +46,7 @@ export function createSheetsClient(): sheets_v4.Sheets {
       token_url: "https://sts.googleapis.com/v1/token",
       service_account_impersonation_url: `https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/${serviceAccount}:generateAccessToken`,
       subject_token_supplier: { getSubjectToken: () => subjectToken(audience) },
-      scopes: SCOPES,
+      scopes,
     });
     if (!client) throw new Error("Nieprawidłowa konfiguracja Workload Identity Federation");
     // Wymiana tokenu w STS Google bywa sporadycznie odrzucana (invalid_grant), głównie tuż
@@ -64,15 +65,23 @@ export function createSheetsClient(): sheets_v4.Sheets {
         throw e;
       }
     };
-    return google.sheets({ version: "v4", auth: client });
+    return client;
   }
 
   const json = process.env.GOOGLE_SERVICE_ACCOUNT_JSON;
-  const auth = new google.auth.GoogleAuth({
-    scopes: SCOPES,
+  return new google.auth.GoogleAuth({
+    scopes,
     ...(json ? { credentials: JSON.parse(json) } : {}),
   });
-  return google.sheets({ version: "v4", auth });
+}
+
+export function createSheetsClient(): sheets_v4.Sheets {
+  return google.sheets({ version: "v4", auth: googleAuth([SHEETS_SCOPE]) });
+}
+
+/** Tylko odczyt: zdjęcia do zadań z folderu udostępnionego kontu aplikacji. */
+export function createDriveClient(): drive_v3.Drive {
+  return google.drive({ version: "v3", auth: googleAuth([DRIVE_SCOPE]) });
 }
 
 export function requireSpreadsheetId(): string {

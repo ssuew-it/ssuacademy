@@ -3,6 +3,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ContentCheck, VerdictBadge } from "@/components/content-check";
 import { LinkedText } from "@/components/linked-text";
+import { MaterialView } from "@/components/material-view";
+import type { MaterialSlot } from "@/lib/domain/materials";
 import { LoadingState } from "@/components/loading-state";
 import { COMMITTEES, ForbiddenError } from "@/lib/auth/authorize";
 import { committeeName } from "@/lib/content/committees";
@@ -205,6 +207,10 @@ function Quest({ quest: q }: { quest: QuestContent }) {
           )}
         </Part>
 
+        <Part title="Zdjęcie lub film">
+          <Slot slot={q.material} />
+        </Part>
+
         {q.scenarios.length > 0 && (
           <Part title={`Warianty: ${q.scenarios.length}`}>
             <p className="mb-2 text-muted">Każda osoba losuje jeden.</p>
@@ -217,6 +223,7 @@ function Quest({ quest: q }: { quest: QuestContent }) {
                   <p className="whitespace-pre-line break-words rounded-2xl bg-brand-soft px-4 py-3">
                     <LinkedText text={s.message} />
                   </p>
+                  {s.material.state !== "empty" && <Slot slot={s.material} />}
                   {s.reviewNote && (
                     <p className="whitespace-pre-line break-words rounded-2xl bg-accent/20 px-4 py-3">
                       <span className="font-bold">Klucz dla oceniających: </span>
@@ -256,6 +263,29 @@ function Quest({ quest: q }: { quest: QuestContent }) {
         <ContentCheck target={`quest:${q.id}`} label={q.title} review={q.review} />
       </div>
     </details>
+  );
+}
+
+/** Miejsce na materiał. Puste widzi tylko osoba sprawdzająca treści, uczestnik nie widzi nic. */
+function Slot({ slot }: { slot: MaterialSlot }) {
+  if (slot.state === "empty")
+    return (
+      <p className="rounded-2xl border-2 border-dashed border-line px-4 py-3 text-muted">
+        Na razie pusto i uczestnicy tego miejsca nie widzą. Masz pomysł na zdjęcie albo krótki film? Wklej link w uwadze
+        pod zadaniem i napisz, co na nim widać.
+      </p>
+    );
+  if (slot.state === "invalid")
+    return (
+      <p className="break-words rounded-2xl border-2 border-accent-deep bg-[#fff6d6] px-4 py-3">
+        Tego wpisu nie da się pokazać: {slot.raw}. W arkuszu ma być cały link zaczynający się od https://.
+      </p>
+    );
+  return (
+    <div className="flex flex-col gap-2">
+      <MaterialView material={slot.material} />
+      {slot.needsDescription && <p className="text-muted">Brakuje opisu dla osób, które nie widzą obrazu.</p>}
+    </div>
   );
 }
 

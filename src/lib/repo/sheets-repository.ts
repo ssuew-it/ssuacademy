@@ -94,7 +94,7 @@ export class SheetsRepository implements Repository {
 
     const rows = body
       .filter((cells) => cells.some((c) => c !== ""))
-      .map((cells) => Object.fromEntries(Object.entries(indexByKey).map(([key, i]) => [key, cells[i] ?? ""])));
+      .map((cells) => Object.fromEntries(Object.keys(TABS[tab].columns).map((key) => [key, cells[indexByKey[key]] ?? ""])));
     if (!repaired.length) await this.saveGood(tab, rows);
     return rows;
   }

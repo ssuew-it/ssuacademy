@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CODE_LINE_LIMIT, parseCodeTests, runnerDocument, splitCode, WORKER_SOURCE, type RunResult } from "../src/lib/domain/code-runner.ts";
+import { CODE_LINE_LIMIT, CODE_TIMEOUT_MS, parseCodeTests, runnerDocument, splitCode, WORKER_SOURCE, type RunResult } from "../src/lib/domain/code-runner.ts";
 import { introFor } from "../src/lib/domain/lesson-reactions.ts";
 import { buildCatalog } from "../src/lib/domain/modules.ts";
 import { emptyRow } from "../src/lib/repo/repository.ts";
@@ -72,6 +72,43 @@ describe("worker z kodem uczestnika", () => {
 });
 
 describe("runnerDocument", () => {
+  /** Skrypt ramki z podstawioną przeglądarką: zegar i worker sterowane z testu. */
+  function frame() {
+    const script = runnerDocument().match(/<script>([\s\S]*)<\/script>/)![1];
+    const sent: { error: string | null }[] = [];
+    const timers = new Map<number, { run: () => void; ms: number }>();
+    const worker = { posted: [] as unknown[], onmessage: null as null | ((e: { data: unknown }) => void), postMessage(m: unknown) { this.posted.push(m); }, terminate() {} };
+    const parent = { postMessage: (m: { error: string | null }) => sent.push(m) };
+    const window: { parent: unknown; onmessage?: (e: unknown) => void } = { parent };
+    let next = 0;
+    new Function("window", "Worker", "URL", "Blob", "setTimeout", "clearTimeout", script)(
+      window,
+      function () { return worker; },
+      { createObjectURL: () => "blob:" },
+      class {},
+      (run: () => void, ms: number) => (timers.set(++next, { run, ms }), next),
+      (id: number) => timers.delete(id),
+    );
+    window.onmessage!({ source: parent, data: { id: 1, code: "x", tests: [] } });
+    return { sent, timers, worker };
+  }
+
+  it("nie obwinia kodu, gdy to przeglądarka wolno się przygotowuje", () => {
+    const f = frame();
+    expect(f.worker.posted).toHaveLength(0);
+    for (const t of [...f.timers.values()]) t.run();
+    expect(f.sent[0].error).not.toContain("pętla");
+  });
+
+  it("liczy czas działania dopiero od startu kodu", () => {
+    const f = frame();
+    f.worker.onmessage!({ data: { ready: true } });
+    expect(f.worker.posted).toHaveLength(1);
+    expect([...f.timers.values()].map((t) => t.ms)).toEqual([CODE_TIMEOUT_MS]);
+    for (const t of [...f.timers.values()]) t.run();
+    expect(f.sent[0].error).toContain("pętla");
+  });
+
   it("odcina sieć i nie da się z niego wyjść znacznikiem script", () => {
     const html = runnerDocument();
     expect(html).toContain("default-src 'none'");

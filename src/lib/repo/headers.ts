@@ -1,4 +1,4 @@
-import { TABS, headersOf, type TabKey } from "./schema.ts";
+import { OPTIONAL_COLUMNS, TABS, headersOf, type TabKey } from "./schema.ts";
 
 export type HeaderCheck = {
   /** Klucz w kodzie -> numer kolumny w arkuszu (od 0). */
@@ -31,6 +31,7 @@ export class SheetHeaderError extends Error {
 export function inspectHeader(tab: TabKey, header: string[]): HeaderCheck {
   const keys = Object.keys(TABS[tab].columns);
   const names = headersOf(tab);
+  const optional = new Set(OPTIONAL_COLUMNS[tab] ?? []);
   const cells = header.map((h) => String(h).trim());
 
   const indexByKey: Record<string, number> = {};
@@ -44,12 +45,12 @@ export function inspectHeader(tab: TabKey, header: string[]): HeaderCheck {
   });
 
   const inOrder = keys.every((key, pos) => indexByKey[key] === undefined || indexByKey[key] === pos);
-  const canRepair = inOrder && used.size * 2 > keys.length;
+  const canRepair = inOrder && used.size * 2 > keys.length - optional.size;
 
   const repaired: HeaderCheck["repaired"] = [];
   const missing: string[] = [];
   keys.forEach((key, pos) => {
-    if (indexByKey[key] !== undefined) return;
+    if (indexByKey[key] !== undefined || optional.has(key)) return;
     if (canRepair) {
       indexByKey[key] = pos;
       repaired.push({ header: names[pos], found: cells[pos] ?? "", index: pos });

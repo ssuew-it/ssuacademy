@@ -128,8 +128,18 @@ Treść modułów wpisuje superadmin w arkuszu. Po `npm run setup:sheet` istniej
 | PRAWDA_FAŁSZ | `treść` | PRAWDA lub FAŁSZ |
 | SCENARIUSZ | `treść`, `opcje` w formie `działanie::komentarz` | numer najlepszej opcji albo puste (każda opcja akceptowalna) |
 | KOD | `treść`, `opcje`: kod startowy, linia `===`, przykładowe rozwiązanie (JavaScript) | testy, każdy w osobnej linii: `suma(2, 3) => 5` (tekst w wyniku w cudzysłowie) |
+| WIELE | `treść`, `opcje` | numery dobrych opcji: `1,3` |
+| KOLEJNOŚĆ | `treść`, `opcje` w dobrej kolejności, co najmniej 3 (aplikacja sama je potasuje) | puste |
+| DOPASUJ | `treść`, `opcje` w formie `element::kategoria` | puste |
+| LUKI | `treść` z lukami `___` (także we fragmencie kodu), `opcje`: wyrazy do wyboru | numer wyrazu dla każdej luki po kolei: `2,1` |
+| LICZBA | `treść`, `opcje`: jednostka, np. `zł` (może być puste) | wynik: `1230,50` albo z tolerancją `33,3 ± 0,1` |
+| WPISZ | `treść` | przyjmowane odpowiedzi rozdzielone `\|` (wielkość liter i cudzysłów bez znaczenia) |
+| ZNAJDŹ | `treść`, `opcje`: dokument albo kod, co najmniej 3 linie | numery błędnych linii, puste nie liczą się do numeracji: `2,5` |
+| TEKST | `treść`, `opcje`: lista kontrolna | przykładowa odpowiedź. Krok bez oceny, a tekst uczestnika nigdzie się nie zapisuje |
 
-Fragment kodu w `treść` zacznij i zakończ linią z trzema grawisami, bez pustych linii w środku. Kod uczestnika działa tylko w jego przeglądarce, w odizolowanej ramce bez dostępu do sieci i sesji, najwyżej 2 sekundy. Nieudane testy nic nie kosztują, a podejrzenie rozwiązania liczy się jako jedna pomyłka.
+W typach od WIELE w dół opcje możesz wpisać po jednej w linii (Alt+Enter w komórce) albo rozdzielić znakiem `|`. Kod i dłuższe zdania wpisuj w liniach. Wypunktowanie w `treść` to linie zaczynające się od `- `, oddzielone od reszty pustą linią.
+
+Fragment kodu w `treść` zacznij i zakończ linią z trzema grawisami, bez pustych linii w środku. Kod uczestnika działa tylko w jego przeglądarce, w odizolowanej ramce bez dostępu do sieci i sesji, najwyżej 2 sekundy od startu kodu. Nieudane testy nic nie kosztują, a podejrzenie rozwiązania liczy się jako jedna pomyłka.
 
 Szkic: moduł lub lekcja z `aktywny` = FALSE jest niewidoczny dla uczestników, ale superadmin widzi go i podgląda na `/admin/modules`. Gotowy szablon do wklejenia: `docs/szablon-modulu/`. Sprawdzenie: `/admin/modules` (tylko superadmin) pokazuje błędy, ostrzeżenia i podgląd lekcji bez zapisu postępu. Lekcja z błędem jest ukryta przed uczestnikami. Zmiany widać po ok. 15 s (cache odczytów). Lekcje w module odblokowują się po kolei. Ukończenie pierwszy raz daje 15 punktów (zdarzenie `LESSON_DONE`), powtórki bez punktów. Serduszka to energia na nowe lekcje: zapas 3, jedno wraca co 8 godzin, pierwsze ukończenie lekcji zużywa jedno, błędy w pytaniach nic nie kosztują, powtórki są za darmo (stałe `MAX_HEARTS` i `HEART_REGEN_MS` w `src/lib/domain/hearts.ts`). Stan wynika ze zdarzeń `LESSON_DONE`, więc nie ma nowych zakładek. Matryca nie używa serduszek. Zakładki modułów mogą być puste: aplikacja działa bez nich.
 
@@ -142,6 +152,25 @@ Strona `/content` pokazuje zadania jednej Komisji (także wyłączone) z wariant
 - **Pytania do Komisji:** dodaj wiersz z `czego_dotyczy` = `committee:HR` i `decyzja` = `PYTANIE`. Pokaże się nad zadaniami tej Komisji.
 - Zatwierdzenie niczego nie włącza. Widoczność nadal ustawia kolumna `aktywny`.
 
+## 6c. Zdjęcia i filmy w zadaniach
+
+Zakładki `Questy` i `Scenariusze` mają na końcu dwie kolumny: `materiał` (link) i `opis_materiału`. Materiał w Quescie widzą wszyscy, a w Scenariuszu tylko osoby, które wylosowały ten wariant. Puste pole jest w porządku: uczestnik nic nie zobaczy, a Członek Zarządu przeczyta na `/content`, że miejsce czeka.
+
+| Co wkleić | Co zobaczy uczestnik |
+|---|---|
+| Link do zdjęcia na Dysku Google (`drive.google.com/file/d/…`) | Zdjęcie w treści zadania |
+| Link do YouTube, także Shorts | Film odtwarzany w aplikacji. Może być niepubliczny, ale nie prywatny |
+| Inny link `https://` | Przycisk otwierający nową kartę |
+
+**Raz, przed pierwszym zdjęciem z Dysku:**
+
+1. W Google Cloud, w projekcie aplikacji, włącz **Google Drive API**.
+2. Utwórz na Dysku folder na materiały i udostępnij go kontu serwisowemu aplikacji jako **Wyświetlający** (to samo konto, które ma dostęp do arkusza). Folder nie musi być publiczny.
+
+Zdjęcie: JPG, PNG, WebP albo GIF, najwyżej 4 MB. Zdjęcia z iPhone'a w formacie HEIC trzeba najpierw zapisać jako JPG. Filmu nie wgrywaj na Dysk, tylko na YouTube jako niepubliczny.
+
+W `opis_materiału` napisz, co widać. Przeczyta to osoba, która nie widzi obrazu. Zanim wkleisz zdjęcie z rozpoznawalnymi osobami, upewnij się, że zgodziły się na takie użycie.
+
 ## 7. Co robić, gdy coś nie działa
 
 | Objaw | Sprawdź |
@@ -150,6 +179,7 @@ Strona `/content` pokazuje zadania jednej Komisji (także wyłączone) z wariant
 | Strona zgłasza błąd po stronie serwera | Vercel → Logs. Najczęściej brak zmiennej środowiskowej albo arkusz niedostępny dla konta serwisowego |
 | Logowanie odrzuca konto | Czy konto ma domenę `@samorzad.ue.wroc.pl` i czy URI przekierowania jest w kliencie OAuth |
 | Brak przypomnień | „Termin i poczta”: czy termin jest ustawiony, a skrzynka podłączona. `curl` z sekcji 5 pokaże `planned/sent/failed`. `dryRun: true` = brak zmiennych przekaźnika |
+| Zamiast zdjęcia w zadaniu widać komunikat | Czy folder jest udostępniony kontu serwisowemu, czy Google Drive API jest włączone, czy plik to JPG, PNG, WebP lub GIF do 4 MB |
 | Limit Google Sheets API | Odczyty są cache'owane 15 s. Przy ~100–200 osobach limit nie powinien być problemem |
 
 ### Ostrzeżenie „Arkusz wymaga poprawki”

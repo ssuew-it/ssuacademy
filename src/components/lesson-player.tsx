@@ -6,12 +6,14 @@ import { completeLessonAction, type CompleteLessonActionResult } from "@/app/act
 import { CheckPanel } from "@/components/check-panel";
 import { CodeExercise } from "@/components/code-exercise";
 import { Guide } from "@/components/guide";
+import { StepInput } from "@/components/step-inputs";
 import { SendingNote } from "@/components/sending-note";
 import { CalmError } from "@/components/calm-error";
 import { Mascot } from "@/components/mascot";
 import { Heart } from "@/components/progress";
 import { introFor, reactionFor, type Reaction } from "@/lib/domain/lesson-reactions";
 import type { Lesson, Step } from "@/lib/domain/modules";
+import { evaluate, isComplete, type Answer, type Evaluation } from "@/lib/domain/step-answers";
 import { addPendingPoints } from "@/lib/points-flight";
 
 type Done = Extract<CompleteLessonActionResult, { ok: true }>;
@@ -19,10 +21,7 @@ type Done = Extract<CompleteLessonActionResult, { ok: true }>;
 const optionBase =
   "flex min-h-14 w-full cursor-pointer items-center gap-3 rounded-2xl border-2 px-4 py-3 text-left font-bold has-[:focus-visible]:outline has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--focus)]";
 
-interface Feedback {
-  good: boolean | null; // null: scenariusz bez klucza
-  text: string;
-  explanation: string;
+interface Feedback extends Evaluation {
   reaction: Reaction;
 }
 
@@ -39,7 +38,7 @@ export function LessonPlayer({
   preview: boolean;
 }) {
   const [index, setIndex] = useState(0);
-  const [picked, setPicked] = useState<number | null>(null);
+  const [answer, setAnswer] = useState<Answer | null>(null);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
   const [mistakes, setMistakes] = useState(0);
   /** Dobre odpowiedzi z rzędu (scenariusz bez klucza nie przerywa serii). */
@@ -58,7 +57,7 @@ export function LessonPlayer({
       if (!finished.current) return;
       finished.current = false;
       setIndex(0);
-      setPicked(null);
+      setAnswer(null);
       setFeedback(null);
       setMistakes(0);
       setRun(0);
@@ -71,22 +70,22 @@ export function LessonPlayer({
   const backHref = preview ? "/content#moduly" : `/learn/${encodeURIComponent(moduleId)}`;
 
   function check() {
-    if (picked === null) return;
-    settle(evaluate(step, picked));
+    if (answer === null || feedback || !isComplete(step, answer)) return;
+    settle(evaluate(step, answer));
   }
 
-  function settle(fb: Omit<Feedback, "reaction">) {
+  function settle(fb: Evaluation) {
     const nextRun = fb.good === true ? run + 1 : fb.good === false ? 0 : run;
     if (fb.good === false) setMistakes((m) => m + 1);
     setRun(nextRun);
-    setFeedback({ ...fb, reaction: reactionFor({ good: fb.good, run: nextRun, n: index }) });
+    setFeedback({ ...fb, reaction: reactionFor({ good: fb.good, run: nextRun, n: index, own: step.kind === "open" }) });
     // Fokus na "Dalej", żeby czytnik ekranu i klawiatura nie gubiły miejsca.
     requestAnimationFrame(() => nextRef.current?.focus());
   }
 
   function advance() {
     setFeedback(null);
-    setPicked(null);
+    setAnswer(null);
     if (index + 1 < total) {
       setIndex(index + 1);
       return;
@@ -161,16 +160,23 @@ export function LessonPlayer({
       <div key={index} className="pop-in flex flex-col gap-4">
         <Guide {...introFor({ kind: step.kind, index, total })} size={72} animated hopKey={index} />
         {step.title && <h1 className="text-2xl font-extrabold tracking-tight">{step.title}</h1>}
-        <section className="card flex flex-col gap-3 p-5 text-base leading-relaxed">
-          {step.body.split("\n\n").map((p, i) =>
-            p.startsWith("```") ? (
-              <pre key={i} className="overflow-x-auto rounded-xl bg-brand-soft p-3 text-sm"><code>{p.replace(/^```\n?|\n?```$/g, "")}</code></pre>
-            ) : (
-              <p key={i}>{p}</p>
-            ),
-          )}
-        </section>
-        <Answers step={step} picked={picked} locked={feedback !== null} onPick={setPicked} />
+        {step.kind !== "gaps" && (
+          <section className="card flex flex-col gap-3 p-5 text-base leading-relaxed">
+            {step.body.split("\n\n").map((p, i) =>
+              p.startsWith("```") ? (
+                <pre key={i} className="overflow-x-auto rounded-xl bg-brand-soft p-3 text-sm"><code>{p.replace(/^```\n?|\n?```$/g, "")}</code></pre>
+              ) : p.startsWith("- ") ? (
+                <ul key={i} className="flex list-disc flex-col gap-1 pl-5">
+                  {p.split("\n").map((item) => <li key={item}>{item.replace(/^- /, "")}</li>)}
+                </ul>
+              ) : (
+                <p key={i}>{p}</p>
+              ),
+            )}
+          </section>
+        )}
+        <Answers step={step} picked={typeof answer === "number" ? answer : null} locked={feedback !== null} onPick={setAnswer} />
+        <StepInput step={step} answer={answer} locked={feedback !== null} onAnswer={setAnswer} onSubmit={check} />
       </div>
 
       {/* Poza .pop-in, bo ma własny pasek na dole (position: fixed). */}
@@ -202,8 +208,8 @@ export function LessonPlayer({
                 {index + 1 === total ? "Zakończ" : "Dalej"}
               </button>
             ) : (
-              <button className="btn" onClick={check} disabled={picked === null}>
-                Sprawdź
+              <button className="btn" onClick={check} disabled={!isComplete(step, answer)}>
+                {step.kind === "open" ? "Porównaj ze wzorem" : "Sprawdź"}
               </button>
             )}
           </div>
@@ -211,32 +217,6 @@ export function LessonPlayer({
       )}
     </div>
   );
-}
-
-function evaluate(step: Step, picked: number): Omit<Feedback, "reaction"> {
-  if (step.kind === "choice") {
-    const good = picked === step.correct;
-    return {
-      good,
-      text: good ? "Dokładnie tak!" : `Prawie. Poprawna odpowiedź: ${step.options[step.correct]}`,
-      explanation: step.explanation,
-    };
-  }
-  if (step.kind === "truefalse") {
-    const good = (picked === 0) === step.correct;
-    return {
-      good,
-      text: good ? "Dokładnie tak!" : `Prawie. Poprawna odpowiedź: ${step.correct ? "Prawda" : "Fałsz"}`,
-      explanation: step.explanation,
-    };
-  }
-  if (step.kind === "scenario") {
-    const opt = step.options[picked];
-    const good = step.correct === null ? null : picked === step.correct;
-    const best = step.correct !== null && picked !== step.correct ? ` Najlepsza opcja: ${step.options[step.correct].text}` : "";
-    return { good, text: `${opt.feedback}${best}`, explanation: step.explanation };
-  }
-  return { good: null, text: "", explanation: "" };
 }
 
 function Answers({

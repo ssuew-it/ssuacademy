@@ -7,6 +7,7 @@ import { CalmError } from "@/components/calm-error";
 import { CheckPanel } from "@/components/check-panel";
 import { Guide } from "@/components/guide";
 import { LinkedText } from "@/components/linked-text";
+import { MaterialView } from "@/components/material-view";
 import { Mascot, type Pose } from "@/components/mascot";
 import { QuestRain } from "@/components/quest-rain";
 import { QuestRecap } from "@/components/quest-recap";
@@ -200,6 +201,7 @@ function QuestForm({ quest, storageKey, inBrowser }: { quest: QuestView; storage
                 <LinkedText text={p} />
               </p>
             ))}
+            {quest.material && <MaterialView material={quest.material} />}
           </section>
 
           {quest.scenario && (
@@ -210,6 +212,7 @@ function QuestForm({ quest, storageKey, inBrowser }: { quest: QuestView; storage
               <p className="whitespace-pre-line break-words rounded-2xl rounded-tl-sm border-2 border-brand/25 bg-brand-soft p-5 leading-relaxed">
                 <LinkedText text={quest.scenario} />
               </p>
+              {quest.scenarioMaterial && <MaterialView material={quest.scenarioMaterial} />}
               <p className="text-xs text-muted">Szczegóły wymyśliliśmy na potrzeby zadania.</p>
             </section>
           )}

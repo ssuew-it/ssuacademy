@@ -39,6 +39,8 @@ async function QuestContent({ params }: { params: Promise<{ id: string }> }) {
 
   if (!quest) return <Blocked text={message ?? "Nie znaleziono takiego questa."} />;
   const home = withCommittee("/", quest.committee);
+  // Z linku można trafić tu przed zgodą. Strona główna najpierw pokaże zasady.
+  if (quest.needsConsent) redirect(home);
   if (quest.lock.state === "done") return <Blocked home={home} text="Ten quest jest już oddany. Dobra robota!" />;
   if (quest.lock.state !== "open") return <Blocked home={home} text="Ten quest odblokuje się po poprzednim." />;
   // Skrót zamiast e-maila: klucz szkicu zostaje w przeglądarce, także na wspólnym komputerze.
