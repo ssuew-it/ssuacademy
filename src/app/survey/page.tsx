@@ -1,6 +1,6 @@
 import { Suspense } from "react";
-import Link from "next/link";
 import { redirect } from "next/navigation";
+import { BackLink } from "@/components/back-link";
 import { LoadingState } from "@/components/loading-state";
 import { Mascot } from "@/components/mascot";
 import { SurveyForm } from "@/components/survey-form";
@@ -39,9 +39,7 @@ async function Content({ searchParams }: { searchParams: Search }) {
       <div className="flex flex-col items-center gap-4 pt-10 text-center">
         <Mascot pose={state === "done" ? "swietuje" : "mysli"} size={160} animated />
         <p>{state === "done" ? "Ankieta jest już wypełniona. Dzięki!" : "Ankieta otworzy się po ostatnim queście."}</p>
-        <Link href="/" className="font-semibold underline underline-offset-4">
-          Wróć do listy
-        </Link>
+        <BackLink href="/">Wróć do listy</BackLink>
       </div>
     );
   }
@@ -49,9 +47,7 @@ async function Content({ searchParams }: { searchParams: Search }) {
   return (
     <>
       <header>
-        <Link href="/" className="text-sm text-muted underline underline-offset-4">
-          Strona główna
-        </Link>
+        <BackLink href="/">Strona główna</BackLink>
         <h1 className="mt-2 text-3xl font-extrabold tracking-tight">Jak było?</h1>
         <p className="text-sm text-muted">
           Trzy krótkie pytania. Odpowiedzi zapisujemy bez Twojego nazwiska, a na ich podstawie poprawimy questy.

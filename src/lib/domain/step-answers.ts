@@ -1,9 +1,19 @@
 import type { Step } from "./modules.ts";
+import { describeEntry, filledRows, postingTotals, toEntries, totalsByAccount, type PostingRow } from "./posting.ts";
+import { parseNumber } from "./numbers.ts";
+
+export { parseNumber };
 
 // Odpowiedzi na kroki lekcji: czy można już sprawdzić i czy jest dobrze. Czysta logika.
 
-/** Numer opcji, lista numerów (zestaw, kolejność albo przypisania; -1 = jeszcze puste) lub wpisany tekst. */
-export type Answer = number | number[] | string;
+/**
+ * Numer opcji, lista numerów (zestaw, kolejność albo przypisania; -1 = jeszcze puste),
+ * wpisany tekst, pozycje dekretu albo pola formularza.
+ */
+export type Answer = number | number[] | string | { rows: PostingRow[] } | { fields: string[] };
+
+export const rowsOf = (a: Answer | null): PostingRow[] => (a && typeof a === "object" && "rows" in a ? a.rows : []);
+export const fieldsOf = (a: Answer | null): string[] => (a && typeof a === "object" && "fields" in a ? a.fields : []);
 
 export interface Evaluation {
   /** null: bez oceny (scenariusz bez klucza, własny tekst). */
@@ -14,19 +24,21 @@ export interface Evaluation {
 
 export const OPEN_MIN_CHARS = 15;
 
-/** Liczba po polsku: spacje w tysiącach, przecinek, „zł” albo „%” na końcu. */
-export function parseNumber(raw: string): number | null {
-  let v = raw.replace(/\s/g, "").replace(/(zł|pln|%)$/i, "").replace("−", "-");
-  if (v.includes(",")) v = v.replace(/\./g, "").replace(",", ".");
-  return /^-?\d+(\.\d+)?$/.test(v) ? Number(v) : null;
-}
-
 const formatNumber = (n: number) => String(n).replace(".", ",");
 const plain = (v: string) => v.trim().replace(/^["'„”`]+|["'”`.]+$/g, "").replace(/\s+/g, " ").trim().toLowerCase();
 const sameSet = (a: number[], b: number[]) => a.length === b.length && a.every((n) => b.includes(n));
 
+/** Kwoty jako liczby („1 000,00 zł” = „1000”), reszta bez wielkości liter i spacji. */
+function sameField(given: string, expected: string): boolean {
+  const number = parseNumber(expected);
+  if (number !== null) return parseNumber(given) === number;
+  const squeeze = (v: string) => plain(v).replace(/\s/g, "");
+  return squeeze(given) === squeeze(expected);
+}
+
 /** Które pozycje listy są na swoim miejscu. Dla kroków ze składaniem odpowiedzi z kilku części. */
 export function hits(step: Step, answer: Answer | null): boolean[] {
+  if (step.kind === "form") return step.fields.map((f, i) => sameField(fieldsOf(answer)[i] ?? "", f.expected));
   if (!Array.isArray(answer)) return [];
   if (step.kind === "order") return step.items.map((text, i) => step.items[answer[i]] === text);
   if (step.kind === "match") return step.items.map((item, i) => answer[i] === item.target);
@@ -49,6 +61,13 @@ export function isComplete(step: Step, answer: Answer | null): boolean {
       return typeof answer === "string" && parseNumber(answer) !== null;
     case "input":
       return typeof answer === "string" && answer.trim() !== "";
+    case "posting": {
+      const rows = filledRows(rowsOf(answer));
+      const ready = rows.every((r) => r.account >= 0 && (parseNumber(r.amount) ?? 0) > 0);
+      return rows.length >= 2 && ready && postingTotals(rows).balanced;
+    }
+    case "form":
+      return step.fields.every((_, i) => !!fieldsOf(answer)[i]?.trim());
     case "open":
       return typeof answer === "string" && answer.trim().length >= OPEN_MIN_CHARS;
     default:
@@ -93,6 +112,20 @@ export function evaluate(step: Step, answer: Answer): Evaluation {
     }
     case "input":
       return verdict(step.accepted.some((a) => plain(a) === plain(answer as string)), `Poprawna odpowiedź: ${step.accepted[0]}`);
+    case "form": {
+      const list = hits(step, answer);
+      const ok = list.filter(Boolean).length;
+      return verdict(ok === list.length, `Dobrze wypełnione pola: ${ok} z ${list.length}.`);
+    }
+    case "posting": {
+      const given = totalsByAccount(toEntries(rowsOf(answer)));
+      const wanted = totalsByAccount(step.correct);
+      const matches = (list: typeof given) => list.length === wanted.length && wanted.every((w) => list.some((g) => g.side === w.side && g.account === w.account && g.amount === w.amount));
+      if (matches(given)) return verdict(true, "");
+      if (matches(given.map((g) => ({ ...g, side: g.side === "Wn" ? "Ma" : "Wn" })))) return verdict(false, "Konta i kwoty są dobre, tylko strony odwrotnie: zamień Wn z Ma.");
+      const missing = wanted.filter((w) => !given.some((g) => g.side === w.side && g.account === w.account && g.amount === w.amount));
+      return verdict(false, missing.length ? `Powinno być: ${missing.map((e) => describeEntry(e, step.accounts)).join("; ")}.` : "W zapisie jest o jedną pozycję za dużo.");
+    }
     case "open":
       return { good: null, text: "Porównaj swoją odpowiedź ze wzorem.", explanation };
     default:

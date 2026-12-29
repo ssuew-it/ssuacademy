@@ -1,6 +1,6 @@
 import { Suspense } from "react";
-import Link from "next/link";
 import { redirect } from "next/navigation";
+import { BackLink } from "@/components/back-link";
 import { LoadingState } from "@/components/loading-state";
 import { SheetWarning } from "@/components/sheet-warning";
 import { ForbiddenError } from "@/lib/auth/authorize";
@@ -33,9 +33,7 @@ async function Content() {
   return (
     <>
       <header className="flex flex-col gap-1">
-        <Link href="/" className="text-sm font-semibold text-muted underline underline-offset-4">
-          Strona główna
-        </Link>
+        <BackLink href="/">Strona główna</BackLink>
         <h1 className="text-3xl font-extrabold tracking-tight">Postęp pilotażu</h1>
         <p className="text-sm text-muted">
           Semestr {data.semester}. Cel: 80% osób z oddanymi wszystkimi questami. Widać tylko liczbę oddanych zadań, bez ocen.

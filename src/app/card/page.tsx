@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { BackLink } from "@/components/back-link";
 import { LoadingState } from "@/components/loading-state";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -73,9 +74,7 @@ async function Content({ searchParams }: { searchParams: Search }) {
   return (
     <ParticipantShell stats={stats} chrome={false}>
       <header>
-        <Link href={withCommittee("/", stats.committee ?? "")} className="text-sm text-muted underline underline-offset-4">
-          Strona główna
-        </Link>
+        <BackLink href={withCommittee("/", stats.committee ?? "")}>Strona główna</BackLink>
         <h1 className="mt-2 text-3xl font-extrabold tracking-tight">Twoja karta rozwoju</h1>
         <p className="text-sm text-muted">
           {card.fullName} · {card.semester}. Podpowiada, co Ci wychodzi, a co warto poćwiczyć. Widzisz ją

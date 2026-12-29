@@ -1,6 +1,6 @@
 import { Suspense } from "react";
-import Link from "next/link";
 import { redirect } from "next/navigation";
+import { BackLink } from "@/components/back-link";
 import { LoadingState } from "@/components/loading-state";
 import { DeadlineForm, TestMailButton } from "@/components/settings-forms";
 import { ForbiddenError } from "@/lib/auth/authorize";
@@ -38,9 +38,7 @@ async function Content() {
   return (
     <>
       <header className="flex flex-col gap-1">
-        <Link href="/" className="text-sm text-muted underline underline-offset-4">
-          Strona główna
-        </Link>
+        <BackLink href="/">Strona główna</BackLink>
         <h1 className="text-3xl font-extrabold tracking-tight">Ustawienia</h1>
         <p className="text-sm text-muted">Semestr {data.semester}. Zmiany działają w ciągu kilkunastu sekund.</p>
       </header>

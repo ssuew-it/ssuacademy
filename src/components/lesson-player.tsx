@@ -10,9 +10,11 @@ import { StepInput } from "@/components/step-inputs";
 import { SendingNote } from "@/components/sending-note";
 import { CalmError } from "@/components/calm-error";
 import { Mascot } from "@/components/mascot";
+import { MaterialView } from "@/components/material-view";
 import { Heart } from "@/components/progress";
 import { introFor, reactionFor, type Reaction } from "@/lib/domain/lesson-reactions";
 import type { Lesson, Step } from "@/lib/domain/modules";
+import { PageExercise, ScriptExercise } from "@/components/workshop";
 import { evaluate, isComplete, type Answer, type Evaluation } from "@/lib/domain/step-answers";
 import { addPendingPoints } from "@/lib/points-flight";
 
@@ -20,6 +22,8 @@ type Done = Extract<CompleteLessonActionResult, { ok: true }>;
 
 const optionBase =
   "flex min-h-14 w-full cursor-pointer items-center gap-3 rounded-2xl border-2 px-4 py-3 text-left font-bold has-[:focus-visible]:outline has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--focus)]";
+
+const CHECK_LABEL: Partial<Record<Step["kind"], string>> = { open: "Porównaj ze wzorem", posting: "Zaksięguj", form: "Zapisz dokument" };
 
 interface Feedback extends Evaluation {
   reaction: Reaction;
@@ -67,6 +71,9 @@ export function LessonPlayer({
 
   const step = lesson.steps[index];
   const total = lesson.steps.length;
+  const locked = feedback !== null;
+  /** Kroki z własnym przyciskiem na dole zamiast wspólnego „Sprawdź”. */
+  const ownBar = step.kind === "code" || step.kind === "script" || step.kind === "page";
   const backHref = preview ? "/content#moduly" : `/learn/${encodeURIComponent(moduleId)}`;
 
   function check() {
@@ -133,7 +140,7 @@ export function LessonPlayer({
   return (
     <div className="flex flex-1 flex-col gap-5 pb-72">
       <div className="flex items-center gap-3">
-        <Link href={backHref} aria-label="Wyjdź z lekcji" className="grid h-10 w-10 place-items-center rounded-full text-xl text-muted hover:bg-brand-soft">
+        <Link href={backHref} aria-label="Wyjdź z lekcji" className="btn-close">
           <span aria-hidden>✕</span>
         </Link>
         <div
@@ -175,8 +182,9 @@ export function LessonPlayer({
             )}
           </section>
         )}
-        <Answers step={step} picked={typeof answer === "number" ? answer : null} locked={feedback !== null} onPick={setAnswer} />
-        <StepInput step={step} answer={answer} locked={feedback !== null} onAnswer={setAnswer} onSubmit={check} />
+        {step.material && <MaterialView material={step.material} />}
+        <Answers step={step} picked={typeof answer === "number" ? answer : null} locked={locked} onPick={setAnswer} />
+        <StepInput step={step} answer={answer} locked={locked} onAnswer={setAnswer} onSubmit={check} />
       </div>
 
       {/* Poza .pop-in, bo ma własny pasek na dole (position: fixed). */}
@@ -184,7 +192,7 @@ export function LessonPlayer({
         <CodeExercise
           key={`kod-${index}`}
           step={step}
-          locked={feedback !== null}
+          locked={locked}
           onFinish={(solved) =>
             settle({
               good: solved,
@@ -195,11 +203,28 @@ export function LessonPlayer({
         />
       )}
 
+      {step.kind === "script" && (
+        <ScriptExercise
+          key={`skrypt-${index}`}
+          step={step}
+          locked={locked}
+          onFinish={(solved) => settle({ good: solved, text: solved ? "Działa! Skrypt robi to, co trzeba." : "Porównaj rozwiązanie ze swoim skryptem.", explanation: step.explanation })}
+        />
+      )}
+      {step.kind === "page" && (
+        <PageExercise
+          key={`strona-${index}`}
+          step={step}
+          locked={locked}
+          onFinish={(solved) => settle({ good: solved, text: solved ? "Strona ma wszystko, co trzeba!" : "Porównaj rozwiązanie ze swoim kodem.", explanation: step.explanation })}
+        />
+      )}
+
       {error && <CalmError text={error} />}
 
       {feedback ? (
         <FeedbackPanel fb={feedback} pending={pending} onNext={advance} nextRef={nextRef} last={index + 1 === total} />
-      ) : step.kind === "code" ? null : (
+      ) : ownBar ? null : (
         <div className="fixed inset-x-0 bottom-0 z-30 border-t-2 border-line bg-surface pb-[max(1rem,env(safe-area-inset-bottom))]">
           <div className="mx-auto max-w-md px-4 pt-4">
             {pending && <SendingNote label="Zapisuję ukończoną lekcję…" />}
@@ -209,7 +234,7 @@ export function LessonPlayer({
               </button>
             ) : (
               <button className="btn" onClick={check} disabled={!isComplete(step, answer)}>
-                {step.kind === "open" ? "Porównaj ze wzorem" : "Sprawdź"}
+                {CHECK_LABEL[step.kind] ?? "Sprawdź"}
               </button>
             )}
           </div>

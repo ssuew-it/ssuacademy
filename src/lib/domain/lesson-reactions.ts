@@ -37,6 +37,10 @@ const HINTS: Partial<Record<Step["kind"], Reaction>> = {
   number: { pose: "mysli", text: "Teraz liczymy. Kalkulator dozwolony." },
   input: { pose: "wita", text: "Tym razem wpisujesz odpowiedź samodzielnie." },
   spot: { pose: "mysli", text: "Coś tu nie gra. Znajdź to, zanim znajdzie ktoś inny." },
+  script: { pose: "mysli", text: "Piszesz skrypt i od razu go uruchamiasz. Klocki nad edytorem piszą kod za Ciebie." },
+  page: { pose: "mysli", text: "Budujesz stronę. Podgląd zmienia się razem z kodem." },
+  posting: { pose: "mysli", text: "Siadasz do programu księgowego. Suma Wn musi być równa sumie Ma." },
+  form: { pose: "mysli", text: "Przepisz dane z dokumentu. Program nie wyłapie pomyłki, więc patrz uważnie." },
   open: { pose: "wspiera", text: "Napisz po swojemu. Tu nie ma ocen." },
 };
 

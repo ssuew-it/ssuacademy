@@ -391,12 +391,20 @@ Odznaka raz pokazana zostaje na zawsze, nawet gdy reguła przestanie być spełn
 | `WPISZ` | Wpisuje krótką odpowiedź |
 | `ZNAJDŹ` | Zaznacza błędne linijki dokumentu lub kodu |
 | `TEKST` | Pisze własną odpowiedź i porównuje ją ze wzorem. Bez oceny i bez zapisu |
+| `SKRYPT` | Pisze skrypt, uruchamia go i widzi, co wypisał. Klocki wstawiają gotowy kod |
+| `STRONA` | Buduje stronę w HTML i CSS z podglądem na żywo |
+| `KSIĘGOWANIE` | Zapisuje operację w prostym programie: konto, strona Wn lub Ma, kwota |
+| `FORMULARZ` | Przepisuje dane z dokumentu do formularza |
 
-Ocenianie odpowiedzi jest w `domain/step-answers.ts`, a pola odpowiedzi w `components/step-inputs.tsx`. Wszystko działa stuknięciem i klawiaturą, bez przeciągania.
+Ocenianie odpowiedzi jest w `domain/step-answers.ts`, a pola odpowiedzi w `components/step-inputs.tsx`, `office-inputs.tsx` (księgowanie i formularz) i `workshop.tsx` (skrypt i strona). Rachunki dekretu są w `domain/posting.ts`. Wszystko działa stuknięciem i klawiaturą, bez przeciągania.
 
 Lekcje otwierają się po kolei. Powtórka nic nie kosztuje i nie daje punktów. Poprawne odpowiedzi trafiają do przeglądarki razem z lekcją, bo moduły służą nauce, a nie sprawdzaniu.
 
-**Krok `KOD`** działa wyłącznie w przeglądarce: Web Worker w ramce z `sandbox`, bez dostępu do sieci i sesji, z limitem 2 sekund. Czas liczy się od chwili, gdy worker jest gotowy, więc wolny telefon nie dostaje komunikatu o pętli bez końca. Serwer nigdy nie wykonuje kodu użytkownika.
+**Krok `KOD`** działa wyłącznie w przeglądarce: Web Worker w ramce z `sandbox`, bez dostępu do sieci i sesji, z limitem 2 sekund. Czas liczy się od chwili, gdy worker jest gotowy, więc wolny telefon nie dostaje komunikatu o pętli bez końca. Serwer nigdy nie wykonuje kodu użytkownika. `SKRYPT` używa tego samego mechanizmu (`use-code-runner.tsx`).
+
+**Krok `STRONA`** pokazuje podgląd w ramce z pustym `sandbox` i CSP, więc skrypty, formularze i sieć w niej nie działają. Wymagania sprawdza `checkPage()` na dokumencie z `DOMParser`, który niczego nie uruchamia.
+
+**Zdjęcie przy kroku** pochodzi z kolumn `materiał` i `opis_materiału`. Pliki z Dysku idą przez `/api/material/step/<lekcja>:<kolejność>`. Zobaczy je każda zalogowana osoba, a w szkicu lekcji tylko osoba sprawdzająca treści. Zły link nie ukrywa lekcji, tylko daje ostrzeżenie w `/admin/modules`.
 
 ## 12. Narzędzia Zarządu i administratora
 

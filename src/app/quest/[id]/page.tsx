@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { Suspense } from "react";
+import { BackLink } from "@/components/back-link";
 import { LoadingState } from "@/components/loading-state";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { QuestFlow } from "@/components/quest-flow";
 import { Mascot } from "@/components/mascot";
@@ -53,9 +53,7 @@ function Blocked({ text, home = "/" }: { text: string; home?: string }) {
     <div className="flex flex-col items-center gap-4 pt-10 text-center">
       <Mascot pose="mysli" size={160} animated />
       <p>{text}</p>
-      <Link href={home} className="font-semibold underline underline-offset-4">
-        Wróć do listy
-      </Link>
+      <BackLink href={home}>Wróć do listy</BackLink>
     </div>
   );
 }

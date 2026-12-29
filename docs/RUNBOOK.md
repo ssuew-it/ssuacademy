@@ -136,8 +136,18 @@ Treść modułów wpisuje superadmin w arkuszu. Po `npm run setup:sheet` istniej
 | WPISZ | `treść` | przyjmowane odpowiedzi rozdzielone `\|` (wielkość liter i cudzysłów bez znaczenia) |
 | ZNAJDŹ | `treść`, `opcje`: dokument albo kod, co najmniej 3 linie | numery błędnych linii, puste nie liczą się do numeracji: `2,5` |
 | TEKST | `treść`, `opcje`: lista kontrolna | przykładowa odpowiedź. Krok bez oceny, a tekst uczestnika nigdzie się nie zapisuje |
+| SKRYPT | `treść`, `opcje`: kod startowy, linia `===`, przykładowe rozwiązanie i, jeśli chcesz, druga linia `===` z klockami | co skrypt ma wypisać, linia po linii. `~tekst` znaczy: ten tekst ma być gdzieś w wyniku. Puste: wystarczy cokolwiek wypisać |
+| STRONA | `treść`, `opcje` jak w SKRYPT, tylko z kodem HTML i CSS | wymagania, każde w osobnej linii: `h1 => nagłówek`, `li x3 => trzy punkty`, `css:background => kolor tła` |
+| KSIĘGOWANIE | `treść`, `opcje`: plan kont, każde konto w osobnej linii: `402 Usługi obce` | zapis, każda pozycja w osobnej linii: `Wn 402 1000`. Suma Wn musi się równać sumie Ma |
+| FORMULARZ | `treść`, `opcje`: pola, każde w osobnej linii: `Do zapłaty::1230` albo lista z gwiazdką przy dobrej odpowiedzi: `Rodzaj::Materiały\|*Usługi obce` | puste |
 
-W typach od WIELE w dół opcje możesz wpisać po jednej w linii (Alt+Enter w komórce) albo rozdzielić znakiem `|`. Kod i dłuższe zdania wpisuj w liniach. Wypunktowanie w `treść` to linie zaczynające się od `- `, oddzielone od reszty pustą linią.
+Klocek w SKRYPT i STRONA to linia `Nazwa::kod`. Kolejne linie bez `::` należą do tego samego klocka. Uczestnik stuka nazwę, a kod wskakuje do edytora.
+
+**Zdjęcie przy pytaniu.** Zakładka `Kroki` może mieć na końcu kolumny `materiał` i `opis_materiału`, takie same jak w zadaniach (punkt 6c). Obrazki narysowane do lekcji leżą w aplikacji, więc wpisuje się ścieżkę, np. `/nauka/faktura-ulotki.svg`. W opisie podaj wszystkie dane potrzebne do odpowiedzi, bo osoba, która nie widzi obrazka, ma tylko ten opis.
+
+**Uwaga na daty.** Arkusz zamienia `1,2,4` na datę. Wpisz apostrof na początku: `'1,2,4`.
+
+W typach od WIELE do TEKST opcje możesz wpisać po jednej w linii (Alt+Enter w komórce) albo rozdzielić znakiem `|`. Kod i dłuższe zdania wpisuj w liniach. Wypunktowanie w `treść` to linie zaczynające się od `- `, oddzielone od reszty pustą linią.
 
 Fragment kodu w `treść` zacznij i zakończ linią z trzema grawisami, bez pustych linii w środku. Kod uczestnika działa tylko w jego przeglądarce, w odizolowanej ramce bez dostępu do sieci i sesji, najwyżej 2 sekundy od startu kodu. Nieudane testy nic nie kosztują, a podejrzenie rozwiązania liczy się jako jedna pomyłka.
 
@@ -154,7 +164,7 @@ Strona `/content` pokazuje zadania jednej Komisji (także wyłączone) z wariant
 
 ## 6c. Zdjęcia i filmy w zadaniach
 
-Zakładki `Questy` i `Scenariusze` mają na końcu dwie kolumny: `materiał` (link) i `opis_materiału`. Materiał w Quescie widzą wszyscy, a w Scenariuszu tylko osoby, które wylosowały ten wariant. Puste pole jest w porządku: uczestnik nic nie zobaczy, a Członek Zarządu przeczyta na `/content`, że miejsce czeka.
+Zakładki `Questy`, `Scenariusze` i `Kroki` mają na końcu dwie kolumny: `materiał` (link) i `opis_materiału`. Materiał w Quescie widzą wszyscy, a w Scenariuszu tylko osoby, które wylosowały ten wariant. Puste pole jest w porządku: uczestnik nic nie zobaczy, a Członek Zarządu przeczyta na `/content`, że miejsce czeka.
 
 | Co wkleić | Co zobaczy uczestnik |
 |---|---|
@@ -165,7 +175,7 @@ Zakładki `Questy` i `Scenariusze` mają na końcu dwie kolumny: `materiał` (li
 **Raz, przed pierwszym zdjęciem z Dysku:**
 
 1. W Google Cloud, w projekcie aplikacji, włącz **Google Drive API**.
-2. Utwórz na Dysku folder na materiały i udostępnij go kontu serwisowemu aplikacji jako **Wyświetlający** (to samo konto, które ma dostęp do arkusza). Folder nie musi być publiczny.
+2. Utwórz na Dysku folder na materiały i udostępnij go kontu serwisowemu aplikacji jako **Wyświetlający** (to samo konto, które ma dostęp do arkusza). Folder nie musi być publiczny. Jeśli konto dostało rolę wyżej, z folderu nadrzędnego, nie zmieniaj jej tutaj: zmiana obejmie też folder nadrzędny.
 
 Zdjęcie: JPG, PNG, WebP albo GIF, najwyżej 4 MB. Zdjęcia z iPhone'a w formacie HEIC trzeba najpierw zapisać jako JPG. Filmu nie wgrywaj na Dysk, tylko na YouTube jako niepubliczny.
 

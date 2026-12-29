@@ -145,6 +145,8 @@ export const TABS = {
       options: "opcje",
       correct: "poprawna",
       explanation: "wyjaśnienie",
+      material: "materiał",
+      materialAlt: "opis_materiału",
     },
   },
   submissions: {
@@ -259,6 +261,7 @@ export type TabKey = keyof typeof TABS;
 export const OPTIONAL_COLUMNS: Partial<Record<TabKey, readonly string[]>> = {
   quests: ["material", "materialAlt"],
   scenarios: ["material", "materialAlt"],
+  steps: ["material", "materialAlt"],
 };
 export type Row<T extends TabKey> = {
   [K in keyof (typeof TABS)[T]["columns"]]: string;

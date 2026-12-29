@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { OfficeForm, Posting } from "@/components/office-inputs";
 import type { Step } from "@/lib/domain/modules";
 import { hits, shuffledIndexes, type Answer } from "@/lib/domain/step-answers";
 
@@ -46,6 +47,10 @@ export function StepInput(p: { step: Step; answer: Answer | null; locked: boolea
       return <Field {...p} step={step} />;
     case "open":
       return <Open {...p} step={step} />;
+    case "posting":
+      return <Posting {...p} step={step} />;
+    case "form":
+      return <OfficeForm {...p} step={step} />;
     default:
       return null;
   }
