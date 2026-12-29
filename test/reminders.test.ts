@@ -41,6 +41,23 @@ describe("przypomnienia dla uczestników", () => {
     expect((await planReminders(r, at("2027-01-28"))).some((x) => x.to === BORYS)).toBe(false);
   });
 
+  it("odmienia liczebniki i podaje termin słowami", async () => {
+    const mail = async (day: string, quests: number) => {
+      const r = repo().seed(
+        "quests",
+        Array.from({ length: quests }, (_, i) => ({ id: `Q-${i}`, committee: "PROMOCJA", order: `${i}`, title: "x", active: "TRUE" })),
+      );
+      return (await planReminders(r, at(day))).find((x) => x.to === ANNA)!;
+    };
+    expect((await mail("2027-01-28", 2)).subject).toBe("SSU Academy: zostały 3 dni na questy");
+    expect((await mail("2027-01-24", 5)).subject).toBe("SSU Academy: zostało 7 dni na questy");
+    expect((await mail("2027-01-30", 1)).subject).toBe("SSU Academy: został 1 dzień na questy");
+    expect((await mail("2027-01-31", 1)).subject).toBe("SSU Academy: dziś ostatni dzień na questy");
+    expect((await mail("2027-01-28", 1)).body).toContain("Masz jeszcze 1 quest do oddania. Termin mija 31 stycznia.");
+    expect((await mail("2027-01-28", 2)).body).toContain("Masz jeszcze 2 questy do oddania. Termin mija 31 stycznia.");
+    expect((await mail("2027-01-28", 5)).body).toContain("Masz jeszcze 5 questów do oddania. Termin mija 31 stycznia.");
+  });
+
   it("po deadline'ie nie przypomina", async () => {
     expect((await planReminders(repo(), at("2027-02-02"))).filter((x) => x.to === ANNA)).toHaveLength(0);
   });
@@ -98,6 +115,21 @@ describe("przypomnienia dla oddelegowanego recenzenta", () => {
       (await planReminders(r, at("2027-01-10"))).find((m) => m.to.startsWith("delegat") && m.action === "REMINDER:REVIEW");
     expect(await mail()).toBeUndefined();
     await r.append("submissions", { id: "s3", email: "delegat@samorzad.ue.wroc.pl", questId: "P-A", semester: "2026/27L", submittedAt: "2026-12-03T10:00:00Z" });
-    expect((await mail())?.subject).toContain("1 zgłoszenie czeka");
+    expect((await mail())?.subject).toContain("1 praca czeka");
+  });
+});
+
+describe("przypomnienia dla oceniających", () => {
+  it.each([
+    [1, "SSU Academy: 1 praca czeka na ocenę"],
+    [2, "SSU Academy: 2 prace czekają na ocenę"],
+    [5, "SSU Academy: 5 prac czeka na ocenę"],
+  ])("odmienia liczbę prac: %i", async (n, subject) => {
+    const r = repo().seed(
+      "submissions",
+      Array.from({ length: n }, (_, i) => ({ id: `w${i}`, email: `o${i}@samorzad.ue.wroc.pl`, questId: "P-A", semester: "2026/27L", submittedAt: "2026-12-01T10:00:00Z" })),
+    );
+    const mail = (await planReminders(r, at("2027-01-10"))).find((x) => x.to === REV)!;
+    expect(mail.subject).toBe(subject);
   });
 });

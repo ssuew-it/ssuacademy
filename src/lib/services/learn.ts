@@ -296,10 +296,10 @@ export async function completeLesson(
   const perfect = lesson.questions > 0 && mistakes === 0;
 
   let guide: { pose: Pose; text: string };
-  if (repeat) guide = { pose: "wspiera", text: "Powtórka robi mistrza. Punkty były już za pierwszym razem, ale wiedza zostaje." };
-  else if (moduleDone) guide = { pose: "swietuje", text: "Cały moduł zaliczony! Ale z Ciebie kujon, i to w dobrym sensie." };
-  else if (perfect) guide = { pose: "olsnienie", text: "Bez jednej pomyłki! Pierwszy raz, a jakby ktoś ćwiczył." };
-  else guide = { pose: "wspiera", text: "Lekcja zaliczona. Pomyłki to część nauki, kolejna lekcja czeka." };
+  if (repeat) guide = { pose: "wspiera", text: "Odświeżone! Punkty za tę lekcję masz już z pierwszego razu." };
+  else if (moduleDone) guide = { pose: "swietuje", text: "Cały moduł za Tobą! Należy Ci się przerwa i coś słodkiego." };
+  else if (perfect) guide = { pose: "olsnienie", text: "Ani jednej pomyłki! Przyznaj się, to było ćwiczone." };
+  else guide = { pose: "wspiera", text: "Lekcja zaliczona! Jeśli coś jeszcze się miesza, zawsze możesz ją powtórzyć." };
 
   const hearts = heartsAt(repeat ? state.doneTimes : [...state.doneTimes, now.toISOString()], now);
   return { pointsEarned, repeat, moduleDone, nextLessonId, moduleId: mod.id, guide, hearts, rest: restText(hearts, now) };

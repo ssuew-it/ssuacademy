@@ -54,7 +54,7 @@ async function Content({ searchParams }: { searchParams: Promise<{ k?: string }>
         <h1 className="mt-2 text-3xl font-extrabold tracking-tight">Heatmapa: {map.committee}</h1>
         <p className="text-sm text-muted">
           {map.participants} uczestników. Widok zbiorczy, bez nazwisk, tylko tej Komisji. Wartości ukrywamy,
-          gdy dane ma mniej niż {map.minGroupSize} osoby. To mapa potrzeb szkoleniowych, nie ranking.
+          gdy dane ma mniej niż {map.minGroupSize} osoby. Mapa ma podpowiedzieć, jakie szkolenia się przydadzą.
         </p>
       </header>
 
@@ -124,8 +124,8 @@ async function Content({ searchParams }: { searchParams: Promise<{ k?: string }>
       ))}
 
       <p className="text-xs text-muted">
-        Zmierzone: średnia z ocen questów. Zadeklarowane: samoopis doświadczenia, bez weryfikacji. Obie
-        warstwy są osobne i nie wolno ich mieszać we wnioskach.
+        Zmierzone to średnia z ocen questów. Zadeklarowane to, co ludzie sami o sobie zaznaczyli i czego
+        nikt nie sprawdzał, więc nie łącz tych dwóch rzeczy we wnioskach.
       </p>
     </>
   );

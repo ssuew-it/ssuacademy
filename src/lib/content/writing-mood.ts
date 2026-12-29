@@ -18,6 +18,6 @@ export function writingMood(s: WritingState): { pose: Pose; text: string } {
   ].filter((p): p is string => p !== false);
   const filled = parts.filter((p) => p.trim()).length;
   if (filled === 0) return { pose: "mysli", text: "Przeczytaj polecenie dwa razy. Ja też tak robię." };
-  if (filled < parts.length) return { pose: "olsnienie", text: "Dobrze idzie! Zostało jeszcze coś do uzupełnienia." };
+  if (filled < parts.length) return { pose: "olsnienie", text: "Dobrze Ci idzie, tylko jeszcze coś zostało puste." };
   return { pose: "wspiera", text: "Wszystko wypełnione. Rzuć okiem ostatni raz i oddawaj!" };
 }

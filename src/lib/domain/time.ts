@@ -1,3 +1,5 @@
+import { plural } from "./plural.ts";
+
 // Doby liczymy w strefie Europe/Warsaw, bo seria dni
 // ma się zgadzać z zegarem uczestnika, a nie z UTC (serwery Vercel chodzą w UTC).
 const TZ = "Europe/Warsaw";
@@ -39,13 +41,15 @@ export function isDateKey(v: string): boolean {
   return !Number.isNaN(ms) && new Date(ms).toISOString().slice(0, 10) === v;
 }
 
+/** „31 stycznia” z klucza YYYY-MM-DD. */
+export const dateText = (key: string) => longDate.format(new Date(`${key}T00:00:00Z`));
+
 /** Termin questów słowami. Po terminie aplikacja nie blokuje oddawania, więc mówimy to wprost. */
 export function deadlineLine(deadline: string, today: string): string | null {
   if (!isDateKey(deadline)) return null;
   const left = dayDiff(today, deadline);
-  const date = longDate.format(new Date(`${deadline}T00:00:00Z`));
+  const date = dateText(deadline);
   if (left < 0) return `Termin minął ${date}. Nadal możesz oddać questy.`;
   if (left === 0) return "Termin mija dziś";
-  const few = left % 10 >= 2 && left % 10 <= 4 && !(left % 100 >= 12 && left % 100 <= 14);
-  return `Termin: ${date}, ${left === 1 ? "został 1 dzień" : `${few ? "zostały" : "zostało"} ${left} dni`}`;
+  return `Termin: ${date}, ${plural(left, "został", "zostały", "zostało")} ${left} ${left === 1 ? "dzień" : "dni"}`;
 }

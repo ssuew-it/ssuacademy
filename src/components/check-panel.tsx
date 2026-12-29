@@ -26,7 +26,7 @@ export function CheckPanel({
         <div>
           <p className="text-xl font-extrabold">+<CountUp value={points} /> punktów</p>
           {awaitingReview && (
-            <p className="text-sm font-semibold text-muted">Czeka na ocenę reviewera</p>
+            <p className="text-sm font-semibold text-muted">Teraz czeka na ocenę</p>
           )}
         </div>
         <Link href={href} className="btn">

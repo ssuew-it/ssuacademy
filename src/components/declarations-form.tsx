@@ -10,9 +10,9 @@ import type { DeclarationItem } from "@/lib/services/development";
 const primary = "btn";
 
 const OPTIONS = [
-  { value: "BRAK", label: "Brak", hint: "Jeszcze tego nie robiłem/am" },
-  { value: "PODSTAWY", label: "Podstawy", hint: "Robiłem/am to kilka razy" },
-  { value: "ZAAWANSOWANY", label: "Zaawansowany", hint: "Robię to regularnie, samodzielnie" },
+  { value: "BRAK", label: "Brak", hint: "Jeszcze nie było okazji" },
+  { value: "PODSTAWY", label: "Podstawy", hint: "Zdarzyło mi się kilka razy" },
+  { value: "ZAAWANSOWANY", label: "Zaawansowany", hint: "Robię to regularnie i bez pomocy" },
 ] as const;
 type Exp = (typeof OPTIONS)[number]["value"];
 

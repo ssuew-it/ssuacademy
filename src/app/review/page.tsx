@@ -85,7 +85,7 @@ async function ReviewContent({ searchParams }: { searchParams: Promise<{ k?: str
       {pendingTotal === 0 && !queue.groups.some((g) => g.locked) && (
         <div className="flex flex-col items-center gap-3 card p-6 text-center">
           <Mascot pose="spi" size={120} />
-          <p className="text-sm text-muted">Kolejka pusta. Nic nie czeka na ocenę, odpocznij.</p>
+          <p className="text-sm text-muted">Nic teraz nie czeka na ocenę. Możesz odpocząć.</p>
         </div>
       )}
 

@@ -342,7 +342,7 @@ export async function submitQuest(
   const data = parsed.data;
 
   const ctx = await loadParticipantContext(repo, actor, { questId: data.questId });
-  if (!ctx.consented) throw new UserError("Najpierw potwierdź, że rozumiesz, o co chodzi (ekran startowy).");
+  if (!ctx.consented) throw new UserError("Najpierw przeczytaj na ekranie startowym, co robimy z Twoimi danymi, i potwierdź to.");
 
   const quest = ctx.quests.find((q) => q.id === data.questId);
   if (!quest) throw new UserError("Nie znaleziono takiego questa.");

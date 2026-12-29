@@ -157,7 +157,7 @@ function QuestForm({ quest, storageKey, inBrowser }: { quest: QuestView; storage
             animated
             hopKey={confidence ?? 0}
             pose="mysli"
-            text="Zanim zajrzysz do zadania: na ile pewnie czujesz, że zrobisz to dobrze? Szczerość jest tu najlepszą strategią."
+            text="Zanim zajrzysz do zadania: jak myślisz, dobrze Ci pójdzie? Zaznacz szczerze, na karcie porównamy to z wynikiem."
           />
           <fieldset className="flex flex-col gap-2.5">
             <legend className="sr-only">Pewność przed zadaniem</legend>
@@ -213,7 +213,7 @@ function QuestForm({ quest, storageKey, inBrowser }: { quest: QuestView; storage
                 <LinkedText text={quest.scenario} />
               </p>
               {quest.scenarioMaterial && <MaterialView material={quest.scenarioMaterial} />}
-              <p className="text-xs text-muted">Szczegóły wymyśliliśmy na potrzeby zadania.</p>
+              <p className="text-xs text-muted">Szczegóły zmyśliliśmy na potrzeby zadania.</p>
             </section>
           )}
 

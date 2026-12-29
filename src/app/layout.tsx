@@ -16,7 +16,7 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "SSU Academy",
   description:
-    "Platforma rozwoju Samorządu Studentów UEW. Moduł startowy: Matryca Kompetencji z praktycznymi questami i kartą rozwoju.",
+    "Krótkie zadania i lekcje dla osób, które działają w Samorządzie Studentów UEW.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
