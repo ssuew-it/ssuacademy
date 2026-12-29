@@ -1,6 +1,6 @@
 import { Suspense } from "react";
-import Link from "next/link";
 import { redirect } from "next/navigation";
+import { BackLink } from "@/components/back-link";
 import { LessonPlayer } from "@/components/lesson-player";
 import { LoadingState } from "@/components/loading-state";
 import { Mascot } from "@/components/mascot";
@@ -54,9 +54,7 @@ function Blocked({ text }: { text: string }) {
     <div className="flex flex-col items-center gap-4 pt-10 text-center">
       <Mascot pose="mysli" size={160} animated />
       <p>{text}</p>
-      <Link href="/learn" className="font-semibold underline underline-offset-4">
-        Wróć do modułów
-      </Link>
+      <BackLink href="/learn">Wróć do modułów</BackLink>
     </div>
   );
 }

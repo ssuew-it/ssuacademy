@@ -57,6 +57,6 @@ export function materialSlot(raw: string | undefined, description: string | unde
   return material ? { state: "ok", material, needsDescription: !(description ?? "").trim() } : { state: "invalid", raw: raw! };
 }
 
-export type MaterialOwner = "quest" | "scenario";
+export type MaterialOwner = "quest" | "scenario" | "step";
 
 export const materialSrc = (owner: MaterialOwner, id: string) => `/api/material/${owner}/${encodeURIComponent(id)}`;

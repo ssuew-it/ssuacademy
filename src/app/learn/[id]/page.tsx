@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { BackLink } from "@/components/back-link";
 import { LoadingState } from "@/components/loading-state";
 import { Guide } from "@/components/guide";
 import { Mascot } from "@/components/mascot";
@@ -40,9 +41,7 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
         <div className="flex flex-col items-center gap-4 pt-10 text-center">
           <Mascot pose="mysli" size={160} animated />
           <p>{err.message}</p>
-          <Link href="/learn" className="font-semibold underline underline-offset-4">
-            Wróć do modułów
-          </Link>
+          <BackLink href="/learn">Wróć do modułów</BackLink>
         </div>
       );
     }
@@ -53,9 +52,7 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
   return (
     <ParticipantShell stats={data.stats} chrome={false} progressLabel="Postęp w modułach">
       <header>
-        <Link href="/learn" className="text-sm font-semibold text-muted underline underline-offset-4">
-          Nauka
-        </Link>
+        <BackLink href="/learn">Nauka</BackLink>
         <h1 className="text-3xl font-extrabold tracking-tight">{data.module.title}</h1>
         {data.module.description && <p className="text-muted">{data.module.description}</p>}
       </header>

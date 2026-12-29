@@ -1,11 +1,20 @@
 import type { Row } from "../repo/schema.ts";
 import { parseNumber } from "./step-answers.ts";
-import { parseCodeTests, splitCode, type CodeTest } from "./code-runner.ts";
+import { parseCodeTests, parsePageRules, splitCode, splitWorkshop, type CodeBlock, type CodeTest, type PageRule } from "./code-runner.ts";
+import { materialSrc, toMaterial, type Material } from "./materials.ts";
+import { parsePosting, type Account, type Entry } from "./posting.ts";
 
 // Silnik modułów: czysta logika treści. Moduły, lekcje i kroki to dane z arkusza,
 // a typ kroku to wpis w rejestrze STEP_TYPES (nowy typ nie rusza reszty silnika).
 
-export type Step =
+export interface FormField {
+  label: string;
+  /** Puste: pole do wpisania. */
+  options: string[];
+  expected: string;
+}
+
+type StepBody =
   | { kind: "card"; title: string; body: string }
   | { kind: "choice"; title: string; body: string; options: string[]; correct: number; explanation: string }
   | { kind: "truefalse"; title: string; body: string; correct: boolean; explanation: string }
@@ -30,7 +39,18 @@ export type Step =
   /** Dokument albo kod, w którym zaznacza się błędne linijki. */
   | { kind: "spot"; title: string; body: string; lines: string[]; correct: number[]; explanation: string }
   /** Własna odpowiedź bez oceny: wzór i lista kontrolna do samodzielnego porównania. */
-  | { kind: "open"; title: string; body: string; checklist: string[]; sample: string; explanation: string };
+  | { kind: "open"; title: string; body: string; checklist: string[]; sample: string; explanation: string }
+  /** Skrypt: uczestnik uruchamia kod i widzi, co wypisał. Pusty `output`: wystarczy cokolwiek wypisać. */
+  | { kind: "script"; title: string; body: string; starter: string; solution: string; blocks: CodeBlock[]; output: string[]; explanation: string }
+  /** Strona WWW z podglądem na żywo i listą wymagań. */
+  | { kind: "page"; title: string; body: string; starter: string; solution: string; blocks: CodeBlock[]; rules: PageRule[]; explanation: string }
+  /** Dekret w prostym programie księgowym. */
+  | { kind: "posting"; title: string; body: string; accounts: Account[]; correct: Entry[]; explanation: string }
+  /** Formularz z programu, wypełniany na podstawie dokumentu. */
+  | { kind: "form"; title: string; body: string; fields: FormField[]; explanation: string };
+
+/** `material`: zdjęcie, film albo link przy kroku. */
+export type Step = StepBody & { material?: Material };
 
 export interface Lesson {
   id: string;
@@ -66,7 +86,7 @@ export interface Catalog {
   issues: Issue[];
 }
 
-const isTrue = (v: string) => ["true", "tak", "1", "yes"].includes(v.trim().toLowerCase());
+export const isTrue = (v: string) => ["true", "tak", "1", "yes"].includes(v.trim().toLowerCase());
 const num = (v: string, fallback = 0) => (Number.isFinite(Number(v)) && v.trim() !== "" ? Number(v) : fallback);
 const splitOptions = (v: string) => v.split("|").map((o) => o.trim()).filter(Boolean);
 
@@ -81,6 +101,9 @@ function parseNumbers(raw: string, max: number): number[] | null {
 
 const unique = (list: number[]) => new Set(list).size === list.length;
 const texts = (row: Row<"steps">) => ({ title: row.title.trim(), body: row.body.trim(), explanation: row.explanation.trim() });
+
+/** Id kroku w adresie zdjęcia: kroki nie mają własnego id w arkuszu. */
+export const stepMaterialId = (row: Pick<Row<"steps">, "lessonId" | "order">) => `${row.lessonId}:${row.order.trim()}`;
 
 type ParseResult = { step: Step } | { errors: string[] };
 
@@ -256,6 +279,48 @@ export const STEP_TYPES: Record<string, (row: Row<"steps">) => ParseResult> = {
     if (errors.length) return { errors };
     return { step: { kind: "open", ...texts(row), checklist: splitLines(row.options), sample: row.correct.trim() } };
   },
+  SKRYPT(row) {
+    const errors: string[] = [];
+    if (!row.body.trim()) errors.push("zadanie bez treści");
+    const code = splitWorkshop(row.options);
+    if (!code.solution) errors.push("`opcje` to kod startowy, linia ===, przykładowe rozwiązanie i ewentualnie druga linia === z klockami");
+    if (errors.length) return { errors };
+    const output = row.correct.split(/\r?\n/).map((l) => l.trimEnd()).filter((l) => l.trim());
+    return { step: { kind: "script", ...texts(row), ...code, output } };
+  },
+  STRONA(row) {
+    const errors: string[] = [];
+    if (!row.body.trim()) errors.push("zadanie bez treści");
+    const code = splitWorkshop(row.options);
+    if (!code.solution) errors.push("`opcje` to kod startowy, linia ===, przykładowe rozwiązanie i ewentualnie druga linia === z klockami");
+    const parsed = parsePageRules(row.correct);
+    errors.push(...parsed.errors);
+    if (errors.length) return { errors };
+    return { step: { kind: "page", ...texts(row), ...code, rules: parsed.rules } };
+  },
+  KSIĘGOWANIE(row) {
+    const { accounts, correct, errors } = parsePosting(splitLines(row.options), row.correct);
+    if (!row.body.trim()) errors.push("zadanie bez treści");
+    if (errors.length) return { errors };
+    return { step: { kind: "posting", ...texts(row), accounts, correct } };
+  },
+  FORMULARZ(row) {
+    const errors: string[] = [];
+    if (!row.body.trim()) errors.push("zadanie bez treści");
+    const fields = row.options.split(/\r?\n/).filter((l) => l.trim()).map((line): FormField => {
+      const [label, ...rest] = line.split("::");
+      const value = rest.join("::").trim();
+      if (!value.includes("|")) return { label: label.trim(), options: [], expected: value };
+      const options = splitOptions(value);
+      const marked = options.filter((o) => o.startsWith("*"));
+      if (marked.length !== 1) errors.push(`pole "${label.trim()}": oznacz gwiazdką * jedną dobrą odpowiedź`);
+      return { label: label.trim(), options: options.map((o) => o.replace(/^\*/, "").trim()), expected: (marked[0] ?? "").slice(1).trim() };
+    });
+    if (fields.length < 2) errors.push("potrzeba co najmniej 2 pola, każde w osobnej linii");
+    if (fields.some((f) => !f.label || (!f.expected && !f.options.length))) errors.push("każde pole ma postać `nazwa::poprawna wartość`");
+    if (errors.length) return { errors };
+    return { step: { kind: "form", ...texts(row), fields } };
+  },
 };
 
 export function isQuestion(step: Step): boolean {
@@ -350,7 +415,12 @@ export function buildCatalog(
       if ("errors" in res) {
         for (const e of res.errors) err(ref(row), e);
         broken = true;
-      } else steps.push(res.step);
+      } else {
+        const material = toMaterial(row.material, row.materialAlt, materialSrc("step", stepMaterialId(row)));
+        if (material && !row.materialAlt?.trim()) warn(ref(row), "materiał nie ma opisu dla osób, które nie widzą obrazu");
+        if (!material && row.material?.trim()) warn(ref(row), "nie rozpoznaję linku w kolumnie materiał, krok pokaże się bez niego");
+        steps.push(material ? { ...res.step, material } : res.step);
+      }
     }
     if (broken) continue;
     const lesson: Lesson = {

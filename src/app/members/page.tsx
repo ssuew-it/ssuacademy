@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { BackLink } from "@/components/back-link";
 import { LoadingState } from "@/components/loading-state";
 import { AddMemberForm, MemberActions } from "@/components/member-forms";
 import { COMMITTEES, ForbiddenError } from "@/lib/auth/authorize";
@@ -37,9 +38,7 @@ async function Content({ searchParams }: { searchParams: Search }) {
   return (
     <>
       <header className="flex flex-col gap-2">
-        <Link href="/" className="text-sm text-muted underline underline-offset-4">
-          Strona główna
-        </Link>
+        <BackLink href="/">Strona główna</BackLink>
         <h1 className="text-3xl font-extrabold tracking-tight">Osoby: {committeeName(data.committee)}</h1>
         <p className="text-sm text-muted">
           Dopisana osoba może się od razu zalogować kontem Samorządu i robić questy tej Komisji. Aplikacja sama nie wysyła

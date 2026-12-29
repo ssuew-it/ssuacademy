@@ -16,6 +16,7 @@ export const DEMO_LESSONS: Partial<Row<"lessons">>[] = [
   { id: "DEMO-1", moduleId: "DEMO", order: "1", title: "Pierwsza lekcja", minutes: "3", active: "TRUE" },
   { id: "DEMO-2", moduleId: "DEMO", order: "2", title: "Scenariusz", minutes: "2", active: "TRUE" },
   { id: "DEMO-3", moduleId: "DEMO", order: "3", title: "Wszystkie rodzaje odpowiedzi", minutes: "5", active: "TRUE" },
+  { id: "DEMO-4", moduleId: "DEMO", order: "4", title: "Pracownia", minutes: "5", active: "TRUE" },
 ];
 
 export const DEMO_STEPS: Partial<Row<"steps">>[] = [
@@ -32,4 +33,8 @@ export const DEMO_STEPS: Partial<Row<"steps">>[] = [
   { lessonId: "DEMO-3", order: "6", type: "WPISZ", body: "Jakim słowem funkcja oddaje wynik?", correct: "return", explanation: "Po return funkcja kończy pracę." },
   { lessonId: "DEMO-3", order: "7", type: "ZNAJDŹ", body: "W rachunku jest jeden błąd.", options: "Rachunek 1/2027\nDwie kawy po 10 zł: 20 zł\nTrzy herbaty po 5 zł: 18 zł\nWoda: 4 zł", correct: "3", explanation: "3 razy 5 to 15." },
   { lessonId: "DEMO-3", order: "8", type: "TEKST", body: "Napisz jedno zdanie zaproszenia na planszówki.", options: "Jest dzień i godzina|Wiadomo, gdzie to jest", correct: "Wpadnij na planszówki w czwartek o 18:00 do klubu na kampusie.", explanation: "Krótko i z konkretem." },
+  { lessonId: "DEMO-4", order: "1", type: "SKRYPT", title: "Pierwszy skrypt", body: "Wypisz na ekranie: Hej!", options: "// tu wpisz kod\n===\nconsole.log(\"Hej!\");\n===\nWypisz tekst::console.log(\"\");", correct: "Hej!", explanation: "console.log wypisuje to, co ma w nawiasie." },
+  { lessonId: "DEMO-4", order: "2", type: "STRONA", title: "Pierwsza strona", body: "Dodaj nagłówek i dwa punkty listy.", options: "\n===\n<h1>Hej</h1>\n<ul>\n  <li>raz</li>\n  <li>dwa</li>\n</ul>\n===\nNagłówek::<h1></h1>\nLista::<ul>\n  <li></li>\n</ul>", correct: "h1 => nagłówek\nli x2 => dwa punkty listy", explanation: "Punkty stoją w środku listy." },
+  { lessonId: "DEMO-4", order: "3", type: "FORMULARZ", title: "Przepisz fakturę", body: "Wprowadź dokument do programu.", options: "Numer faktury::FV 12/03/2027\nDo zapłaty::1230\nRodzaj kosztu::Materiały|*Usługi obce", explanation: "Kwotę do zapłaty masz na dole.", material: "/nauka/faktura-ulotki.svg", materialAlt: "Faktura nr FV 12/03/2027 od Drukarni Kleks za druk i projekt ulotek. Netto 1 000 zł, VAT 230 zł, do zapłaty 1 230 zł." },
+  { lessonId: "DEMO-4", order: "4", type: "KSIĘGOWANIE", title: "Zaksięguj fakturę", body: "Usługa za 1 000 zł netto i 230 zł VAT, zapłata później.", options: "130 Bank\n202 Dostawcy\n221 VAT do odliczenia\n402 Usługi obce", correct: "Wn 402 1000\nWn 221 230\nMa 202 1230", explanation: "Koszt to netto, a dług wobec sprzedawcy to brutto." },
 ];

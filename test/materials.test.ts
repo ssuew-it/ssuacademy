@@ -91,6 +91,30 @@ describe("dostęp do pliku", () => {
   });
 });
 
+describe("zdjęcie w lekcji", () => {
+  const lessons = (active: string) =>
+    repo()
+      .seed("modules", [{ id: "M", title: "Moduł", active: "TRUE" }])
+      .seed("lessons", [{ id: "L", moduleId: "M", title: "Lekcja", active }])
+      .seed("steps", [{ lessonId: "L", order: "2", type: "PRAWDA_FAŁSZ", body: "?", correct: "PRAWDA", material: DRIVE }]);
+  it("widzi je każda zalogowana osoba, bo nauka jest dla całego Samorządu", async () => {
+    for (const e of ["u@x.pl", "admin@x.pl", "spoza-komisji@x.pl"]) expect(await findMaterialFile(lessons("TRUE"), e, "step", "L:2")).toBe(FILE);
+    await expect(findMaterialFile(lessons("TRUE"), null, "step", "L:2")).rejects.toThrow(ForbiddenError);
+  });
+  it("osoba oddelegowana do oceniania uczy się jak wszyscy, bez wglądu w szkice", async () => {
+    const as = (active: string) => lessons(active).seed("members", [{ email: "z@x.pl", committee: "PROMOCJA", roles: "UCZESTNIK, ZASTEPCA_REVIEWERA", active: "TRUE" }]);
+    expect(await findMaterialFile(as("TRUE"), "z@x.pl", "step", "L:2")).toBe(FILE);
+    expect(await findMaterialFile(as("FALSE"), "z@x.pl", "step", "L:2")).toBeNull();
+  });
+  it("w szkicu lekcji widzą je tylko osoby sprawdzające treści", async () => {
+    expect(await findMaterialFile(lessons("FALSE"), "r@x.pl", "step", "L:2")).toBe(FILE);
+    expect(await findMaterialFile(lessons("FALSE"), "u@x.pl", "step", "L:2")).toBeNull();
+  });
+  it("nieistniejący krok daje null", async () => {
+    expect(await findMaterialFile(lessons("TRUE"), "u@x.pl", "step", "L:9")).toBeNull();
+  });
+});
+
 describe("widoki", () => {
   it("uczestnik dostaje materiał zadania i wylosowanego wariantu", async () => {
     const q = await getQuest(repo(), "u@x.pl", "P-A");

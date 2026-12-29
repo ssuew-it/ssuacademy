@@ -1,7 +1,7 @@
 "use client";
 
+import { BackLink } from "@/components/back-link";
 import { MaterialView } from "@/components/material-view";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { saveRatingsAction } from "@/app/actions";
@@ -44,9 +44,7 @@ export function ReviewForm({ submission }: { submission: ReviewSubmission }) {
   return (
     <div className="flex flex-col gap-5">
       <div>
-        <Link href="/review" className="text-sm text-muted underline underline-offset-4">
-          Kolejka
-        </Link>
+        <BackLink href="/review">Kolejka</BackLink>
         <p className="mt-2 text-sm text-muted">
           {submission.committee} · {submission.quest.id} · zgłoszenie #{submission.code}
         </p>

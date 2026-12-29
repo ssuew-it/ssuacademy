@@ -1,6 +1,6 @@
 import { Suspense } from "react";
+import { BackLink } from "@/components/back-link";
 import { LoadingState } from "@/components/loading-state";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Mascot } from "@/components/mascot";
 import { ReviewForm } from "@/components/review-form";
@@ -40,9 +40,7 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
       <div className="flex flex-col items-center gap-4 pt-10 text-center">
         <Mascot pose="mysli" size={160} />
         <p>{message ?? "Nie znaleziono zgłoszenia."}</p>
-        <Link href="/review" className="font-semibold underline underline-offset-4">
-          Wróć do kolejki
-        </Link>
+        <BackLink href="/review">Wróć do kolejki</BackLink>
       </div>
     );
   }

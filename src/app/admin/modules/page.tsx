@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { setupModuleTabsAction } from "@/app/actions";
+import { BackLink } from "@/components/back-link";
 import { LoadingState } from "@/components/loading-state";
 import { ForbiddenError } from "@/lib/auth/authorize";
 import { getRepository } from "@/lib/repo";
@@ -37,9 +38,7 @@ async function Content({ searchParams }: { searchParams: Promise<{ setup?: strin
   return (
     <>
       <header className="flex flex-col gap-1">
-        <Link href="/learn" className="text-sm font-semibold text-muted underline underline-offset-4">
-          Nauka
-        </Link>
+        <BackLink href="/learn">Nauka</BackLink>
         <h1 className="text-3xl font-extrabold tracking-tight">Moduły: sprawdzenie treści</h1>
         <p className="text-sm text-muted">
           Treść edytujesz w arkuszu (zakładki Moduły, Lekcje, Kroki). Zmiany są widoczne po kilkunastu sekundach.

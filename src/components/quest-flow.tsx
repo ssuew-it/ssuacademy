@@ -128,7 +128,7 @@ function QuestForm({ quest, storageKey, inBrowser }: { quest: QuestView; storage
     <div className="flex flex-col gap-5">
       <div className="flex flex-col gap-3">
         <div className="flex items-center gap-3">
-          <Link href={home} aria-label="Wróć do listy questów" className="grid h-10 w-10 place-items-center rounded-full text-xl text-muted hover:bg-brand-soft">
+          <Link href={home} aria-label="Wróć do listy questów" className="btn-close">
             <span aria-hidden>✕</span>
           </Link>
           <div

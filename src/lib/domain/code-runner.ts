@@ -45,6 +45,99 @@ export function splitCode(raw: string): { starter: string; solution: string } {
   return { starter: starter.trimEnd(), solution: rest.join("===").trim() };
 }
 
+export interface CodeBlock {
+  label: string;
+  code: string;
+}
+
+/** Klocki do wstawiania: linia `Nazwa::kod`, a kolejne linie bez `::` należą do tego samego klocka. */
+export function splitBlocks(raw: string): CodeBlock[] {
+  const blocks: CodeBlock[] = [];
+  for (const line of raw.replace(/\r\n/g, "\n").split("\n")) {
+    const at = line.indexOf("::");
+    if (at > 0) blocks.push({ label: line.slice(0, at).trim(), code: line.slice(at + 2) });
+    else if (blocks.length) blocks[blocks.length - 1].code += `\n${line}`;
+  }
+  return blocks.map((b) => ({ ...b, code: b.code.trimEnd() }));
+}
+
+/** Kod startowy, wzór i klocki, rozdzielone liniami `===`. */
+export function splitWorkshop(raw: string): { starter: string; solution: string; blocks: CodeBlock[] } {
+  const [starter, solution = "", blocks = ""] = raw.replace(/\r\n/g, "\n").split(/^===[ \t]*$/m);
+  return { starter: starter.trimEnd(), solution: solution.trim(), blocks: splitBlocks(blocks.trim()) };
+}
+
+/**
+ * Czy skrypt wypisał to, co trzeba. Linie muszą się zgadzać co do jednej, chyba że wzór
+ * używa `~tekst`: wtedy wystarczy, że ten tekst jest gdzieś w wyniku.
+ */
+export function checkOutput(logs: string[], expected: string[]): boolean {
+  const lines = logs.join("\n").split("\n").map((l) => l.trimEnd()).filter((l) => l.trim());
+  if (expected.length === 0) return lines.length > 0;
+  if (!expected.some((e) => e.startsWith("~"))) return lines.length === expected.length && lines.every((l, i) => l === expected[i]);
+  const all = lines.join("\n").toLowerCase();
+  return expected.every((e) => (e.startsWith("~") ? all.includes(e.slice(1).trim().toLowerCase()) : lines.includes(e)));
+}
+
+/** Wymaganie wobec strony: znacznik (selektor CSS) albo właściwość w stylach. */
+export interface PageRule {
+  selector?: string;
+  css?: string;
+  min: number;
+  label: string;
+}
+
+/** Jedno wymaganie na linię: `h1 => nagłówek`, `li x3 => trzy punkty`, `css:color => kolor tekstu`. */
+export function parsePageRules(raw: string): { rules: PageRule[]; errors: string[] } {
+  const lines = raw.split("\n").map((l) => l.trim()).filter(Boolean);
+  if (lines.length === 0) return { rules: [], errors: ["`poprawna` to co najmniej jedno wymaganie, np. h1 => nagłówek"] };
+  const rules: PageRule[] = [];
+  const errors: string[] = [];
+  lines.forEach((line, i) => {
+    const at = line.lastIndexOf("=>");
+    const target = at < 0 ? "" : line.slice(0, at).trim();
+    const label = at < 0 ? "" : line.slice(at + 2).trim();
+    if (!target || !label) {
+      errors.push(`wymaganie ${i + 1}: wpisz znacznik => opis, np. h1 => nagłówek`);
+      return;
+    }
+    if (target.startsWith("css:")) rules.push({ css: target.slice(4).trim(), min: 1, label });
+    else {
+      const m = target.match(/^(.*?)(?:\s+x(\d+))?$/)!;
+      rules.push({ selector: m[1], min: Number(m[2] ?? 1), label });
+    }
+  });
+  return { rules, errors };
+}
+
+/** Tyle z dokumentu HTML potrzebuje sprawdzanie, żeby dało się je testować bez przeglądarki. */
+export interface PageLike {
+  querySelectorAll(selector: string): ArrayLike<{ textContent: string | null; tagName: string; getAttribute?(name: string): string | null }>;
+}
+
+const NO_TEXT_NEEDED = new Set(["IMG", "INPUT", "HR", "BR", "VIDEO", "SVG"]);
+
+export function checkPage(doc: PageLike, rules: PageRule[]): boolean[] {
+  return rules.map((rule) => {
+    try {
+      if (rule.css) {
+        const styles = Array.from(doc.querySelectorAll("style"), (e) => e.textContent ?? "");
+        const inline = Array.from(doc.querySelectorAll("[style]"), (e) => e.getAttribute?.("style") ?? "");
+        return new RegExp(`(^|[;{\\s])${rule.css}[\\w-]*\\s*:\\s*[^;}\\s]`, "i").test([...styles, ...inline].join(";"));
+      }
+      const filled = Array.from(doc.querySelectorAll(rule.selector!)).filter((e) => NO_TEXT_NEEDED.has(e.tagName.toUpperCase()) || e.textContent?.trim());
+      return filled.length >= rule.min;
+    } catch {
+      return false;
+    }
+  });
+}
+
+/** Podgląd strony uczestnika. Ramka ma pusty sandbox, a zasady poniżej odcinają też sieć. */
+export function previewDocument(html: string): string {
+  return `<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:"><style>body{font-family:system-ui,sans-serif;margin:16px;line-height:1.5}</style>${html}`;
+}
+
 export const WORKER_SOURCE = `
 self.onmessage = function (event) {
   var code = event.data.code;

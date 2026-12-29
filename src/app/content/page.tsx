@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { BackLink } from "@/components/back-link";
 import { ContentCheck, VerdictBadge } from "@/components/content-check";
 import { LinkedText } from "@/components/linked-text";
 import { MaterialView } from "@/components/material-view";
@@ -41,9 +42,7 @@ async function Content({ searchParams }: { searchParams: Search }) {
   return (
     <>
       <header className="flex flex-col gap-2">
-        <Link href="/" className="text-sm text-muted underline underline-offset-4">
-          Strona główna
-        </Link>
+        <BackLink href="/">Strona główna</BackLink>
         <h1 className="text-3xl font-extrabold tracking-tight">Sprawdź treści: {committeeName(data.committee)}</h1>
         <p className="text-sm text-muted">
           Przy każdej pozycji kliknij „Zatwierdzam” albo „Do poprawy”. Uczestnicy nie widzą tej strony ani Twoich uwag, a

@@ -8,7 +8,7 @@ const text = (status: number, body: string) => new Response(body, { status, head
 
 export async function GET(_req: Request, { params }: { params: Promise<{ owner: string; id: string }> }): Promise<Response> {
   const { owner, id } = await params;
-  if (owner !== "quest" && owner !== "scenario") return text(404, "Nie znaleziono");
+  if (owner !== "quest" && owner !== "scenario" && owner !== "step") return text(404, "Nie znaleziono");
   const email = await getSessionEmail();
 
   let fileId: string | null;
