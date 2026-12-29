@@ -1,6 +1,8 @@
 import { committeesOf } from "../auth/authorize.ts";
 import type { Repository } from "../repo/repository.ts";
-import { dayDiff, dayKey } from "../domain/time.ts";
+import { committeeName } from "../content/committees.ts";
+import { plural } from "../domain/plural.ts";
+import { dateText, dayDiff, dayKey } from "../domain/time.ts";
 
 // Przypomnienia (SPEC sekcja 7):
 //  - uczestnik bez ukończenia: mail przy T-7, T-3, T-1 dni do deadline'u,
@@ -62,8 +64,8 @@ export async function planReminders(repo: Repository, now = new Date(), appUrl =
       mails.push({
         to: email,
         action,
-        subject: `SSU Academy: zostało ${daysLeft === 0 ? "dziś" : daysLeft === 1 ? "1 dzień" : `${daysLeft} dni`} na questy`,
-        body: `Cześć${m.fullName ? " " + m.fullName.split(" ")[0] : ""}!\n\nZostało Ci jeszcze ${left} ${left === 1 ? "quest" : "questów"} do oddania (termin: ${deadline}). Każdy zajmuje kilkanaście minut i możesz zrobić wszystkie za jednym razem.${link}\n\nNastukan`,
+        subject: `SSU Academy: ${daysLeft === 0 ? "dziś ostatni dzień" : `${plural(daysLeft, "został", "zostały", "zostało")} ${daysLeft} ${daysLeft === 1 ? "dzień" : "dni"}`} na questy`,
+        body: `Cześć${m.fullName ? " " + m.fullName.split(" ")[0] : ""}!\n\nMasz jeszcze ${left} ${plural(left, "quest", "questy", "questów")} do oddania. Termin mija ${dateText(deadline!)}.\n\nJeden zajmuje kilkanaście minut, więc spokojnie zrobisz wszystko za jednym posiedzeniem.${link}\n\nNastukan`,
       });
     }
   }
@@ -105,8 +107,8 @@ export async function planReminders(repo: Repository, now = new Date(), appUrl =
     mails.push({
       to: email,
       action: "REMINDER:REVIEW",
-      subject: `SSU Academy: ${waiting} ${waiting === 1 ? "zgłoszenie czeka" : "zgłoszeń czeka"} na ocenę`,
-      body: `Cześć!\n\nW Twojej Komisji (${committee}) czeka na ocenę: ${waiting} (od ponad ${REVIEW_AFTER_DAYS} dni). Ocenianie jest anonimowe i zajmuje kilka minut na zgłoszenie.${link}\n\nNastukan`,
+      subject: `SSU Academy: ${waiting} ${plural(waiting, "praca czeka", "prace czekają", "prac czeka")} na ocenę`,
+      body: `Cześć!\n\nW Komisji ${committeeName(committee)} ${plural(waiting, "czeka", "czekają", "czeka")} na ocenę ${waiting} ${plural(waiting, "praca", "prace", "prac")}, i to już co najmniej ${REVIEW_AFTER_DAYS} dni. Nazwisk nie zobaczysz, a jedna ocena to kilka minut.${link}\n\nNastukan`,
     });
   }
   return mails;

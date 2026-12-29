@@ -17,7 +17,7 @@ const LAST = STEPS - 1;
 const QUEST_STEPS = [
   { title: "Mówisz, jak pewnie się czujesz", text: "Jedno kliknięcie, zanim zobaczysz zadanie." },
   { title: "Robisz krótkie zadanie", text: "Takie, jakie zdarza się w Twojej Komisji." },
-  { title: "Dostajesz ocenę", text: "Trafia na Twoją kartę rozwoju. Zobaczysz, co już umiesz, a co warto poćwiczyć." },
+  { title: "Dostajesz ocenę", text: "Trafia na Twoją kartę rozwoju. Z niej dowiesz się, co Ci już wychodzi, a co warto poćwiczyć." },
 ];
 
 const REWARDS = [
@@ -29,7 +29,7 @@ const REWARDS = [
   {
     icon: <Flame className="h-7 w-7 text-streak" />,
     title: "Seria",
-    text: "Rośnie z każdym kolejnym dniem, w którym coś zrobisz.",
+    text: "Zrób coś małego każdego dnia, a będzie rosła.",
   },
   {
     icon: <Snowflake className="h-7 w-7 text-brand" />,
@@ -96,7 +96,7 @@ export function Onboarding({ firstName, welcome, returning }: { firstName: strin
             <h1 ref={heading} tabIndex={-1} style={{ outline: "none" }} className={h1}>
               Jak wygląda quest
             </h1>
-            <Guide pose="mysli" text="Najlepiej zrób wszystkie questy za jednym razem. Jeśli coś Ci przerwie, szkic poczeka na tym urządzeniu." animated />
+            <Guide pose="mysli" text="Najwygodniej zrobić wszystkie questy za jednym razem. Jak ktoś Ci przerwie, szkic poczeka na tym urządzeniu." animated />
             <ol className="flex flex-col gap-3">
               {QUEST_STEPS.map((s, i) => (
                 <Item key={s.title} index={i} title={s.title} text={s.text}>
@@ -112,7 +112,7 @@ export function Onboarding({ firstName, welcome, returning }: { firstName: strin
             <h1 ref={heading} tabIndex={-1} style={{ outline: "none" }} className={h1}>
               Co zbierasz po drodze
             </h1>
-            <Guide pose="olsnienie" text="Nie ma tu rankingów. Nikt nie porównuje Cię z innymi." animated />
+            <Guide pose="olsnienie" text="Rankingu nie szukaj, bo go nie ma. Zbierasz dla siebie." animated />
             <ul className="flex flex-col gap-3">
               {REWARDS.map((r, i) => (
                 <Item key={r.title} index={i} title={r.title} text={r.text}>
@@ -130,7 +130,7 @@ export function Onboarding({ firstName, welcome, returning }: { firstName: strin
             </h1>
             <Guide
               pose="wspiera"
-              text={returning ? "Przeczytaj je, zanim wrócisz do questów. Twój postęp jest bezpieczny." : "Jeszcze tylko to, co dzieje się z Twoimi danymi."}
+              text={returning ? "Przeczytaj je, zanim wrócisz do questów. Twój postęp jest bezpieczny." : "Ostatnia rzecz: co się dzieje z Twoimi danymi."}
               animated
             />
             <ul className="card flex flex-col gap-2.5 p-5 text-sm leading-snug">

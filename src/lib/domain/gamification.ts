@@ -91,22 +91,22 @@ export function guideLine(ctx: {
   if (!consented) {
     return {
       pose: "wita",
-      text: "Cześć, jestem Nastukan! Kilka krótkich zadań i dostaniesz swoją kartę rozwoju. Bez stresu, to nie egzamin.",
+      text: "Cześć, jestem Nastukan! To nie egzamin. Zrobisz kilka krótkich zadań, a ja złożę z nich Twoją kartę rozwoju.",
     };
   }
   if (total === 0) {
-    return { pose: "spi", text: "Tu jeszcze nic nie ma, questy dopiero powstają. Zajrzyj za jakiś czas." };
+    return { pose: "spi", text: "Questy dla tej Komisji dopiero powstają, więc na razie drzemię. Zajrzyj za jakiś czas." };
   }
   if (submitted >= total) {
     return {
       pose: "swietuje",
-      text: "Wszystkie questy zrobione! Jesteś legendą. Karta rozwoju zaraz będzie gotowa.",
+      text: "To były wszystkie questy! Karta rozwoju wypełni się, gdy przyjdą oceny.",
     };
   }
   if (submitted === 0) {
     return {
       pose: "mysli",
-      text: "Zaczynamy od pierwszego questa. Spokojnie, nie ma tu złych odpowiedzi, jest tylko ciekawość.",
+      text: "Pierwszy quest jest już otwarty. Zrób sobie herbatę i zaczynamy.",
     };
   }
   if (streak.alive && streak.freezeUsed) {
@@ -120,6 +120,6 @@ export function guideLine(ctx: {
   }
   return {
     pose: "wspiera",
-    text: "Dobra robota! Kolejny quest już czeka.",
+    text: "Jeden z głowy! Następny jest już otwarty.",
   };
 }

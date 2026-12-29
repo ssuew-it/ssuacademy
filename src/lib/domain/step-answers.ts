@@ -56,11 +56,11 @@ export function isComplete(step: Step, answer: Answer | null): boolean {
   }
 }
 
-const YES = "Dokładnie tak!";
+const YES = "Zgadza się!";
 
 export function evaluate(step: Step, answer: Answer): Evaluation {
   const explanation = step.kind === "card" ? "" : step.explanation;
-  const verdict = (good: boolean, miss: string): Evaluation => ({ good, text: good ? YES : `Prawie. ${miss}`, explanation });
+  const verdict = (good: boolean, miss: string): Evaluation => ({ good, text: good ? YES : `Tym razem nie. ${miss}`, explanation });
 
   switch (step.kind) {
     case "choice":

@@ -25,9 +25,9 @@ import {
 const LEVEL_NAME: Record<number, string> = { 1: "Początkujący", 2: "Samodzielny", 3: "Mocny" };
 const EXP_NAME: Record<string, string> = { BRAK: "Brak", PODSTAWY: "Podstawy", ZAAWANSOWANY: "Zaawansowany" };
 const GAP_TEXT: Record<string, string> = {
-  BLIND_SPOT: "Byłeś/aś pewniejszy/a siebie, niż pokazał wynik. Warto to przećwiczyć.",
-  UNDERESTIMATE: "Poszło Ci lepiej, niż się spodziewałeś/aś. Możesz sobie bardziej ufać.",
-  CALIBRATED: "Twoja pewność dobrze pasuje do wyniku.",
+  BLIND_SPOT: "Zapowiadało się lepiej, niż wyszło. Warto to jeszcze przećwiczyć.",
+  UNDERESTIMATE: "Poszło Ci lepiej, niż się zapowiadało. Możesz bardziej w siebie wierzyć.",
+  CALIBRATED: "Dobrze wiesz, na co Cię tu stać.",
 };
 
 type Search = Promise<{ k?: string }>;
@@ -78,7 +78,7 @@ async function Content({ searchParams }: { searchParams: Search }) {
         </Link>
         <h1 className="mt-2 text-3xl font-extrabold tracking-tight">Twoja karta rozwoju</h1>
         <p className="text-sm text-muted">
-          {card.fullName} · {card.semester}. To nie ocena, tylko mapa tego, co warto rozwijać. Widzisz ją
+          {card.fullName} · {card.semester}. Podpowiada, co Ci wychodzi, a co warto poćwiczyć. Widzisz ją
           tylko Ty, Twój Członek Zarządu i administrator.
         </p>
       </header>
@@ -90,10 +90,10 @@ async function Content({ searchParams }: { searchParams: Search }) {
         pose={empty ? "mysli" : card.focus.length > 0 ? "wspiera" : "swietuje"}
         text={
           empty
-            ? "Karta wypełni się, gdy reviewer oceni Twoje questy. Zajrzyj tu po ocenie."
+            ? "Karta wypełni się, gdy ktoś oceni Twoje questy. Zajrzyj tu później."
             : card.focus.length > 0
               ? `Masz ${card.focus.length} ${card.focus.length === 1 ? "obszar" : "obszary"} do rozwoju. Zacznij od pierwszego.`
-              : "Świetnie Ci poszło. Nie widzę pilnych obszarów do poprawy."
+              : "Świetnie Ci poszło. Na razie nic tu pilnie nie wymaga poprawy."
         }
       />
 

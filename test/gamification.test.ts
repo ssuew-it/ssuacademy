@@ -69,7 +69,7 @@ describe("maskotka: ton i pozy", () => {
     expect(guideLine({ consented: true, submitted: 5, total: 5, streak }).pose).toBe("swietuje");
     const g = guideLine({ consented: true, submitted: 1, total: 5, streak });
     expect(g.pose).toBe("wspiera");
-    expect(g.text).toBe("Dobra robota! Kolejny quest już czeka.");
+    expect(g.text).toBe("Jeden z głowy! Następny jest już otwarty.");
   });
   it("w Komisji bez questów nie zaprasza do pierwszego questa", () => {
     const g = guideLine({ consented: true, submitted: 0, total: 0, streak });

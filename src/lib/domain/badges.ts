@@ -77,7 +77,7 @@ export const BADGES: BadgeDef[] = [
   {
     id: "first-rating",
     name: "Pierwsza ocena",
-    hint: "Reviewer ocenia Twoją pracę",
+    hint: "Dostań pierwszą ocenę swojej pracy",
     icon: "check",
     scope: "matryca",
     earned: (c) => c.ratedCount >= 1,

@@ -55,8 +55,8 @@ async function Content({ searchParams }: { searchParams: Search }) {
         </Link>
         <h1 className="mt-2 text-3xl font-extrabold tracking-tight">Co już potrafisz?</h1>
         <p className="text-sm text-muted">
-          Przy tych umiejętnościach nie dajemy questów. Zaznacz, jak oceniasz swoje doświadczenie. To
-          deklaracja, więc pokazujemy ją osobno od wyników z questów.
+          Tych umiejętności nie sprawdzamy questami, więc po prostu zaznacz, ile masz w nich doświadczenia. Na
+          karcie pokażemy to osobno od wyników z questów.
         </p>
       </header>
 

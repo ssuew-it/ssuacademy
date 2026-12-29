@@ -153,7 +153,7 @@ export function LessonPlayer({
 
       {(preview || repeat) && (
         <p className="rounded-xl bg-brand-soft px-3 py-2 text-sm font-semibold text-brand">
-          {preview ? "Podgląd: nic nie zostanie zapisane." : "Powtórka: punkty były już za pierwszy raz."}
+          {preview ? "To tylko podgląd, nic się nie zapisze." : "To powtórka, punkty masz już z pierwszego razu."}
         </p>
       )}
 

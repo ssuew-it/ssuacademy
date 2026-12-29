@@ -80,7 +80,7 @@ describe("oddawanie questów", () => {
     await acceptConsent(r, ALA, DAY1);
     const res = await submitQuest(r, ALA, good, DAY1);
     expect(res.pointsEarned).toBe(25);
-    expect(res.guide.text).toMatch(/kolejny quest/i);
+    expect(res.guide.text).toMatch(/następny jest już otwarty/i);
 
     const subs = await r.readAll("submissions");
     expect(subs).toHaveLength(1);
