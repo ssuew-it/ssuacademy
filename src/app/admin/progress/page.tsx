@@ -48,7 +48,7 @@ async function Content() {
         <p className="card p-4 text-sm text-muted">Żadna Komisja nie ma jeszcze aktywnych questów.</p>
       )}
       {data.committees.map((c) => (
-        <Committee key={c.committee} c={c} />
+        <Committee key={`${c.committee}${c.trial}`} c={c} />
       ))}
       <Survey survey={data.survey} />
     </>
@@ -58,8 +58,8 @@ async function Content() {
 function Committee({ c }: { c: CommitteeProgress }) {
   const left = c.target - c.completed;
   return (
-    <section aria-label={`Komisja ${c.committee}`} className="card flex flex-col gap-3 p-4">
-      <h2 className="text-lg font-extrabold">{c.committee}</h2>
+    <section aria-label={`Komisja ${c.committee}${c.trial ? ", Świeżątka" : ""}`} className="card flex flex-col gap-3 p-4">
+      <h2 className="text-lg font-extrabold">{c.committee}{c.trial && ": Świeżątka"}</h2>
       {c.people.length === 0 ? (
         <p className="text-sm text-muted">Brak aktywnych uczestników w zakładce Członkowie.</p>
       ) : (

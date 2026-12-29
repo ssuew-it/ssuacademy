@@ -2,7 +2,8 @@ import { committeesOf } from "../auth/authorize.ts";
 import type { Repository } from "../repo/repository.ts";
 import { committeeName } from "../content/committees.ts";
 import { plural } from "../domain/plural.ts";
-import { dateText, dayDiff, dayKey } from "../domain/time.ts";
+import { dateText, dayDiff, dayKey, isDateKey } from "../domain/time.ts";
+import { isTrial, questsForTrack, scheduleFor } from "../domain/tracks.ts";
 
 // Przypomnienia (SPEC sekcja 7):
 //  - uczestnik bez ukończenia: mail przy T-7, T-3, T-1 dni do deadline'u,
@@ -46,17 +47,18 @@ export async function planReminders(repo: Repository, now = new Date(), appUrl =
   const link = appUrl ? `\n\nWejdź: ${appUrl}` : "";
 
   // --- uczestnicy
-  const deadline = cfg?.deadline?.trim();
-  const daysLeft = deadline && /^\d{4}-\d{2}-\d{2}$/.test(deadline) ? dayDiff(today, deadline) : null;
-  if (daysLeft !== null && daysLeft >= 0 && daysLeft <= REMINDER_TAGS[0]) {
+  for (const track of ["", "ŚWIEŻĄTKO"]) {
+    const { deadline, open } = scheduleFor(cfg, track, today);
+    const daysLeft = open && isDateKey(deadline) ? dayDiff(today, deadline) : -1;
+    if (daysLeft < 0 || daysLeft > REMINDER_TAGS[0]) continue;
     // Tylko najciaśniejszy próg, który już obowiązuje (np. 2 dni do końca = T-3).
     const tag = [...REMINDER_TAGS].reverse().find((t) => t >= daysLeft)!;
     const action = `REMINDER:T-${tag}`;
     for (const m of members) {
-      if (!isTrue(m.active) || !roles(m.roles).includes("UCZESTNIK")) continue;
+      if (!isTrue(m.active) || !roles(m.roles).includes("UCZESTNIK") || isTrial(m.track) !== isTrial(track)) continue;
       const email = m.email.toLowerCase();
       const mine = committeesOf(m.committee);
-      const total = quests.filter((q) => mine.includes(q.committee.trim().toUpperCase()) && isTrue(q.active));
+      const total = questsForTrack(quests, track).filter((q) => mine.includes(q.committee.trim().toUpperCase()) && isTrue(q.active));
       if (total.length === 0) continue;
       const done = new Set(submissions.filter((s) => s.email.toLowerCase() === email && s.semester === semester).map((s) => s.questId));
       const left = total.filter((q) => !done.has(q.id)).length;
@@ -65,7 +67,7 @@ export async function planReminders(repo: Repository, now = new Date(), appUrl =
         to: email,
         action,
         subject: `SSU Academy: ${daysLeft === 0 ? "dziś ostatni dzień" : `${plural(daysLeft, "został", "zostały", "zostało")} ${daysLeft} ${daysLeft === 1 ? "dzień" : "dni"}`} na questy`,
-        body: `Cześć${m.fullName ? " " + m.fullName.split(" ")[0] : ""}!\n\nMasz jeszcze ${left} ${plural(left, "quest", "questy", "questów")} do oddania. Termin mija ${dateText(deadline!)}.\n\nJeden zajmuje kilkanaście minut, więc spokojnie zrobisz wszystko za jednym posiedzeniem.${link}\n\nNastukan`,
+        body: `Cześć${m.fullName ? " " + m.fullName.split(" ")[0] : ""}!\n\nMasz jeszcze ${left} ${plural(left, "quest", "questy", "questów")} do oddania. Termin mija ${dateText(deadline)}.\n\nJeden zajmuje kilkanaście minut, więc spokojnie zrobisz wszystko za jednym posiedzeniem.${link}\n\nNastukan`,
       });
     }
   }
@@ -86,11 +88,11 @@ export async function planReminders(repo: Repository, now = new Date(), appUrl =
         dayDiff(dayKey(l.timestamp), today) < REVIEW_AFTER_DAYS,
     );
     if (recent) continue;
-    // Oddelegowany uczestnik ocenia tylko questy, które sam oddał (patrz review.ts).
+    // Oddelegowany uczestnik ocenia questy, które sam oddał, i zadania Świeżątek (patrz review.ts).
     const own = new Set(
       submissions.filter((s) => s.email.toLowerCase() === email && s.semester === semester).map((s) => s.questId),
     );
-    const mayReview = (questId: string) => r.includes("REVIEWER") || !r.includes("UCZESTNIK") || own.has(questId);
+    const mayReview = (questId: string) => r.includes("REVIEWER") || !r.includes("UCZESTNIK") || own.has(questId) || (!isTrial(m.track) && isTrial(quests.find((q) => q.id === questId)?.track));
     const waiting = submissions.filter((s) => {
       const q = quests.find((x) => x.id === s.questId);
       return (

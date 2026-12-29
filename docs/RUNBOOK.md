@@ -55,6 +55,15 @@ Vercel Authentication w projekcie musi być wyłączone (Settings → Deployment
 2. Zaktualizuj listę osób: w aplikacji („Osoby w Komisji”), a Członków Zarządu w arkuszu. Odchodzący dostają `aktywny=FALSE`, wierszy nie kasuj.
 3. Wyniki starego semestru zostają w arkuszu (kolumna `semestr` je rozdziela), więc nic nie trzeba kasować, żeby zacząć nowy.
 
+### 4a. Świeżątka (okres próbny po rekrutacji)
+
+1. W zakładce `Konfiguracja` dopisz na końcu nagłówki `start_świeżątka` i `deadline_świeżątka`, a w `Questy` nagłówek `ścieżka`. Wystarczy raz.
+2. Przy zadaniach Świeżątek wpisz w kolumnie `ścieżka` wartość `ŚWIEŻĄTKO`. Pozostałe zostaw puste.
+3. W aplikacji, w „Termin i poczta”, ustaw daty Świeżątek.
+4. Osoby dopisz w „Osoby w Komisji” ze ścieżką „Świeżątko”. Można to zrobić przed startem: zobaczą datę i będą mogły korzystać z nauki.
+
+Jeśli ktoś ma wpisaną złą ścieżkę, popraw ją w zakładce `Członkowie`.
+
 ## 5. Przypomnienia
 
 Cron Vercel (`vercel.json`) wywołuje codziennie o 7:00 UTC `/api/cron/reminders`.

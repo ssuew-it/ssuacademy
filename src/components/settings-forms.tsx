@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { saveDeadlineAction, sendTestMailAction } from "@/app/actions";
+import { saveDeadlineAction, saveTrialDatesAction, sendTestMailAction } from "@/app/actions";
 
 function Result({ result }: { result: { ok: boolean; text: string } | null }) {
   if (!result) return null;
@@ -49,6 +49,50 @@ export function DeadlineForm({ current, min }: { current: string; min: string })
       {current && (
         <button type="button" className="min-h-11 text-sm font-bold text-brand" disabled={pending} onClick={() => save("")}>
           Usuń termin
+        </button>
+      )}
+    </form>
+  );
+}
+
+/** Świeżątka zaczynają później, więc oprócz ostatniego dnia mają datę startu. */
+export function TrialDatesForm({ start, deadline, min }: { start: string; deadline: string; min: string }) {
+  const [from, setFrom] = useState(start);
+  const [to, setTo] = useState(deadline);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+
+  function save(dates: { start: string; deadline: string }) {
+    setError(null);
+    startTransition(async () => {
+      const res = await saveTrialDatesAction(dates);
+      if (!res.ok) setError(res.error);
+    });
+  }
+
+  return (
+    <form
+      className="flex flex-col gap-3"
+      onSubmit={(e) => {
+        e.preventDefault();
+        save({ start: from, deadline: to });
+      }}
+    >
+      <label className="flex flex-col gap-1.5 text-sm font-semibold">
+        Start
+        <input className="field" type="date" value={from} onChange={(e) => setFrom(e.target.value)} required />
+      </label>
+      <label className="flex flex-col gap-1.5 text-sm font-semibold">
+        Ostatni dzień na oddanie questów
+        <input className="field" type="date" min={from > min ? from : min} value={to} onChange={(e) => setTo(e.target.value)} required />
+      </label>
+      {error && <Result result={{ ok: false, text: error }} />}
+      <button className="btn" disabled={pending || !from || !to || (from === start && to === deadline)}>
+        {pending ? "Zapisuję…" : "Zapisz daty"}
+      </button>
+      {(start || deadline) && (
+        <button type="button" className="min-h-11 text-sm font-bold text-brand" disabled={pending} onClick={() => save({ start: "", deadline: "" })}>
+          Usuń daty
         </button>
       )}
     </form>

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { COMMITTEES, authorize, committeesOf, loadActor, normalizeEmail, writeLog, type Actor, type Committee } from "../auth/authorize.ts";
 import { committeeName } from "../content/committees.ts";
+import { TRACKS, isTrial } from "../domain/tracks.ts";
 import type { Repository } from "../repo/repository.ts";
 import type { Row } from "../repo/schema.ts";
 import { UserError } from "./participant.ts";
@@ -8,8 +9,6 @@ import { UserError } from "./participant.ts";
 // Lista osób w Komisji prowadzona z aplikacji. Członek Zarządu dopisuje i usuwa uczestników
 // swojej Komisji, superadmin każdej. Roli REVIEWER i superadmina nie da się nadać ani zabrać
 // z aplikacji: to zostaje w arkuszu, żeby pomyłka albo przejęte konto nie dały komuś pełnego wglądu.
-
-export const TRACKS = ["ŚWIEŻAK", "DZIAŁACZ"] as const;
 
 const HELPER = "ZASTEPCA_REVIEWERA";
 const isTrue = (v: string) => ["true", "tak", "1", "yes"].includes(v.trim().toLowerCase());
@@ -68,6 +67,7 @@ const addSchema = z.object({
 });
 export type AddMemberInput = z.input<typeof addSchema>;
 
+const TRIAL_NO_REVIEW = "Świeżątko nie pomaga w ocenianiu, bo samo robi prostsze zadania.";
 const LEAD_IN_SHEET = "Role Członków Zarządu zmienia się tylko w arkuszu, w zakładce Członkowie.";
 
 /** Uprawnienie sprawdzamy względem Komisji z żądania, zanim cokolwiek zdradzimy o danych. */
@@ -82,6 +82,7 @@ export async function addMember(repo: Repository, email: string | null | undefin
   const parsed = addSchema.safeParse(input);
   if (!parsed.success) throw new UserError("Podaj adres, imię i nazwisko oraz ścieżkę.");
   const { email: address, fullName, track, canReview, committee } = parsed.data;
+  if (canReview && isTrial(track)) throw new UserError(TRIAL_NO_REVIEW);
   if (!/^[^@\s,;]+@[^@\s,;]+$/.test(address) || !address.endsWith(`@${domain()}`)) {
     throw new UserError(`Adres musi kończyć się na @${domain()}, bo tylko takim kontem można się zalogować.`);
   }
@@ -148,6 +149,7 @@ export async function setReviewHelper(
   const actor = await guard(repo, email, ref?.committee, "roster:helper");
   const { address, member, committees } = await locate(repo, ref);
   if (committees[0] !== ref.committee) throw new UserError("Ocenianie ustawia się w głównej Komisji tej osoby.");
+  if (ref.on === true && isTrial(member.track)) throw new UserError(TRIAL_NO_REVIEW);
   const roles = [...rolesOf(member).filter((r) => r !== HELPER), ...(ref.on === true ? [HELPER] : [])].join(",");
   await repo.update("members", (m) => normalizeEmail(m.email) === address && isTrue(m.active), { roles });
   await writeLog(repo, actor.email, ref.on === true ? "MEMBER:HELPER_ON" : "MEMBER:HELPER_OFF", `${ref.committee}:${address}`);

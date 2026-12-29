@@ -1,6 +1,8 @@
 import { ForbiddenError, authorize, decide, loadActor, type Actor } from "../auth/authorize.ts";
 import { driveFileId, type MaterialOwner } from "../domain/materials.ts";
 import { isTrue, stepMaterialId } from "../domain/modules.ts";
+import { dayKey } from "../domain/time.ts";
+import { questsForTrack, scheduleFor } from "../domain/tracks.ts";
 import type { Repository } from "../repo/repository.ts";
 import { currentConfig } from "./participant.ts";
 import { assignedScenario, loadScenarios } from "./scenarios.ts";
@@ -27,6 +29,7 @@ export async function findMaterialFile(
   email: string | null | undefined,
   owner: MaterialOwner,
   id: string,
+  now = new Date(),
 ): Promise<string | null> {
   const label = `material:${owner}:${id}`;
   if (!email) throw new ForbiddenError("unauthenticated");
@@ -46,8 +49,11 @@ export async function findMaterialFile(
   if (!reviews) {
     await authorize(repo, email, { role: "participant" }, label);
     if (!actor.committees.includes(committee)) throw new ForbiddenError("not_in_committee");
+    const config = await repo.readAll("config");
+    const track = actor.member?.track;
+    if (!scheduleFor(config[0], track, dayKey(now)).open || questsForTrack([quest], track).length === 0) throw new ForbiddenError("quest_not_available");
     if (scenario) {
-      const [config, events] = await Promise.all([repo.readAll("config"), repo.readAll("events")]);
+      const events = await repo.readAll("events");
       const mine = assignedScenario(scenarios, events, { email: actor.email, questId: quest.id, semester: currentConfig(config).semester });
       if (mine?.id !== scenario.id) throw new ForbiddenError("scenario_not_assigned");
     }

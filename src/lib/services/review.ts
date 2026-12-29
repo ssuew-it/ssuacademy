@@ -8,6 +8,7 @@ import {
   type Actor,
   type Committee,
 } from "../auth/authorize.ts";
+import { byTrackAndOrder, isTrial } from "../domain/tracks.ts";
 import type { Repository } from "../repo/repository.ts";
 import type { Row } from "../repo/schema.ts";
 import { UserError } from "./participant.ts";
@@ -79,6 +80,8 @@ const isDelegate = (actor: Actor) => actor.isParticipant && !actor.isLead && !ac
 function mustSubmitFirst(actor: Actor, data: Awaited<ReturnType<typeof load>>, questId: string): boolean {
   return (
     isDelegate(actor) &&
+    // Zadań Świeżątek nikt inny nie robi, więc klucz niczego mu nie zdradza.
+    (isTrial(actor.member?.track) || !isTrial(data.quests.find((q) => q.id === questId)?.track)) &&
     !data.submissions.some(
       (s) => s.questId === questId && s.semester === data.semester && s.email.toLowerCase() === actor.email,
     )
@@ -102,6 +105,8 @@ export interface AnonSubmission {
 }
 
 export interface QueueGroup {
+  /** Zadanie Świeżątek: prostsze, więc oczekiwania są inne. */
+  trial: boolean;
   questId: string;
   title: string;
   order: number;
@@ -133,7 +138,7 @@ export async function getReviewQueue(
 
   const quests = data.quests
     .filter((q) => q.committee.toUpperCase() === committee && isTrue(q.active))
-    .sort((a, b) => Number(a.order) - Number(b.order));
+    .sort(byTrackAndOrder);
 
   const groups: QueueGroup[] = quests.map((q) => {
     // Cudze zgłoszenia tego questa w bieżącym semestrze (własnych nie oceniamy).
@@ -149,6 +154,7 @@ export async function getReviewQueue(
       questId: q.id,
       title: q.title,
       order: Number(q.order),
+      trial: isTrial(q.track),
       pending,
       rated: subs.length - waiting.length,
       batchComplete: subs.length > 0 && waiting.length === 0,
@@ -176,6 +182,8 @@ export interface ReviewSubmission {
   id: string;
   code: string;
   committee: Committee;
+  /** Praca od Świeżątka. Mówi o grupie, nigdy o osobie. */
+  trial: boolean;
   quest: { id: string; title: string; prompt: string; material: Material | null };
   /** Wylosowany wariant zadania z notatką dla oceniających; null, gdy quest nie ma puli. */
   scenario: { project: string; message: string; reviewNote: string; material: Material | null } | null;
@@ -250,6 +258,7 @@ export async function getSubmissionForReview(
     id: submission.id,
     code: anonCode(submission.id),
     committee,
+    trial: isTrial(quest.track),
     quest: {
       id: quest.id,
       title: quest.title,
@@ -358,7 +367,7 @@ export async function getRevealed(
 
   const quests = data.quests
     .filter((q) => q.committee.toUpperCase() === committee && isTrue(q.active))
-    .sort((a, b) => Number(a.order) - Number(b.order));
+    .sort(byTrackAndOrder);
 
   for (const q of quests) {
     const subs = data.submissions.filter(

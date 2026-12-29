@@ -13,6 +13,7 @@ import {
   type StreakResult,
 } from "../domain/gamification.ts";
 import { dayKey, deadlineLine } from "../domain/time.ts";
+import { openingLine, questsForTrack, scheduleFor } from "../domain/tracks.ts";
 import type { Repository } from "../repo/repository.ts";
 import type { Row } from "../repo/schema.ts";
 import { materialSrc, toMaterial, type Material } from "../domain/materials.ts";
@@ -64,6 +65,8 @@ export interface Dashboard {
   semester: string;
   /** Gotowe zdanie o terminie; null, gdy termin nie jest ustawiony. */
   deadline: string | null;
+  /** Kiedy ruszają questy tej osoby; null, gdy już trwają. Dotyczy Świeżątek. */
+  opening: string | null;
   clauseVersion: string;
   consented: boolean;
   /** Była już zgoda na którąś wersję klauzuli, więc nie pokazujemy wprowadzenia od nowa. */
@@ -96,7 +99,6 @@ export function currentConfig(config: Row<"config">[]) {
   return {
     semester: row?.semester || "bieżący",
     clauseVersion: row?.clauseVersion || "v1",
-    deadline: row?.deadline?.trim() ?? "",
   };
 }
 
@@ -110,7 +112,7 @@ export function pickCommittee(actor: Actor, requested?: string): string {
 export async function loadParticipantContext(
   repo: Repository,
   actor: Actor,
-  pick: { committee?: string; questId?: string } = {},
+  pick: { committee?: string; questId?: string; now?: Date } = {},
 ) {
   const [questRows, submissionRows, eventRows, config, ratingRows] = await Promise.all([
     repo.readAll("quests"),
@@ -120,12 +122,15 @@ export async function loadParticipantContext(
     repo.readAll("ratings"),
   ]);
   const ratedSubmissionIds = new Set(ratingRows.map((r) => r.submissionId));
-  const { semester, clauseVersion, deadline } = currentConfig(config);
+  const { semester, clauseVersion } = currentConfig(config);
+  const track = actor.member?.track;
+  const schedule = scheduleFor(config[0], track, dayKey(pick.now ?? new Date()));
+  const available = schedule.open ? questsForTrack(questRows, track) : [];
   const ofQuest = pick.questId ? questRows.find((q) => q.id === pick.questId)?.committee : undefined;
   const committee = pickCommittee(actor, ofQuest ?? pick.committee);
 
   const questsOf = (c: string) =>
-    questRows
+    available
       .filter((q) => q.committee.trim().toUpperCase() === c && isTrue(q.active))
       .sort((a, b) => Number(a.order) - Number(b.order));
   const quests = questsOf(committee);
@@ -160,7 +165,7 @@ export async function loadParticipantContext(
     const own = questsOf(id);
     return { id, total: own.length, submitted: own.filter((q) => mySubmissions.has(q.id)).length };
   });
-  return { committee, committees, quests, mySubmissions, myEvents, consented, surveyDone, semester, clauseVersion, deadline, ratedSubmissionIds, eventRows };
+  return { committee, committees, quests, mySubmissions, myEvents, consented, surveyDone, semester, clauseVersion, schedule, ratedSubmissionIds, eventRows };
 }
 
 function safeMeta(raw: string): Record<string, unknown> {
@@ -196,7 +201,8 @@ export async function getDashboard(
   committee?: string,
 ): Promise<Dashboard> {
   const actor = await authorize(repo, email, { role: "participant" }, "dashboard");
-  const ctx = await loadParticipantContext(repo, actor, { committee });
+  const ctx = await loadParticipantContext(repo, actor, { committee, now });
+  const opening = openingLine(ctx.schedule);
 
   const locks = questLocks({
     orderedQuestIds: ctx.quests.map((q) => q.id),
@@ -216,7 +222,8 @@ export async function getDashboard(
     committee: ctx.committee,
     committees: ctx.committees,
     semester: ctx.semester,
-    deadline: deadlineLine(ctx.deadline, dayKey(now)),
+    deadline: opening ? null : deadlineLine(ctx.schedule.deadline, dayKey(now)),
+    opening,
     clauseVersion: ctx.clauseVersion,
     consented: ctx.consented,
     returning: ctx.myEvents.some((e) => e.type === "CONSENT"),
@@ -231,6 +238,7 @@ export async function getDashboard(
       submitted,
       total: quests.length,
       streak,
+      waiting: opening !== null,
     }),
     estimatedMinutes: quests.reduce((sum, q) => sum + q.minutes, 0),
     surveyOpen: ctx.consented && quests.length > 0 && submitted === quests.length && !ctx.surveyDone,
@@ -341,7 +349,7 @@ export async function submitQuest(
   if (!parsed.success) throw new UserError("Ta odpowiedź jest niepełna. Sprawdź pola i spróbuj jeszcze raz.");
   const data = parsed.data;
 
-  const ctx = await loadParticipantContext(repo, actor, { questId: data.questId });
+  const ctx = await loadParticipantContext(repo, actor, { questId: data.questId, now });
   if (!ctx.consented) throw new UserError("Najpierw przeczytaj na ekranie startowym, co robimy z Twoimi danymi, i potwierdź to.");
 
   const quest = ctx.quests.find((q) => q.id === data.questId);

@@ -103,6 +103,7 @@ function Group({ g }: { g: QueueGroup }) {
       <div className="flex items-baseline justify-between gap-2">
         <h2 className="font-bold">
           {g.order}. {g.title}
+          {g.trial && <span className="ml-2 inline-block whitespace-nowrap rounded-full bg-brand-soft px-2 py-0.5 align-middle text-xs font-bold">Świeżątka</span>}
         </h2>
         <span className="text-xs text-muted">
           {g.locked ? "zablokowane" : `do oceny: ${g.pending.length} · ocenione: ${g.rated}`}

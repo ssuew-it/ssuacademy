@@ -185,6 +185,7 @@ function Quest({ quest: q }: { quest: QuestContent }) {
           <span>
             <span className="block font-extrabold">{q.title}</span>
             <span className="block text-xs text-muted">
+              {q.trial && "dla Świeżątek · "}
               {q.minutes} min · <Visibility active={q.active} />
             </span>
           </span>

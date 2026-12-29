@@ -3,9 +3,10 @@
 import { useState, useTransition } from "react";
 import { addMemberAction, removeMemberAction, setReviewHelperAction, type SimpleResult } from "@/app/actions";
 import type { Committee } from "@/lib/auth/authorize";
+import { isTrial, type Track } from "@/lib/domain/tracks";
 
-type Track = "ŚWIEŻAK" | "DZIAŁACZ";
 const TRACKS: { value: Track; label: string; hint: string }[] = [
+  { value: "ŚWIEŻĄTKO", label: "Świeżątko", hint: "okres próbny, prostsze zadania" },
   { value: "ŚWIEŻAK", label: "Świeżak", hint: "pierwszy semestr w Komisji" },
   { value: "DZIAŁACZ", label: "Działacz", hint: "działa dłużej" },
 ];
@@ -32,7 +33,7 @@ export function AddMemberForm({ committee }: { committee: Committee }) {
     setError(null);
     setAdded(null);
     startTransition(async () => {
-      const res = await addMemberAction({ email, fullName, track, canReview, committee });
+      const res = await addMemberAction({ email, fullName, track, canReview: canReview && !isTrial(track), committee });
       if (!res.ok) {
         setError(res.error);
         return;
@@ -82,12 +83,14 @@ export function AddMemberForm({ committee }: { committee: Committee }) {
           </label>
         ))}
       </fieldset>
-      <label className="flex min-h-11 items-start gap-3 text-sm">
-        <input type="checkbox" className="mt-1 h-5 w-5 shrink-0" checked={canReview} onChange={(e) => setCanReview(e.target.checked)} />
-        <span>
-          <b>Pomaga w ocenianiu.</b> Ocenia prace innych dopiero po oddaniu własnej i nie widzi nazwisk.
-        </span>
-      </label>
+      {!isTrial(track) && (
+        <label className="flex min-h-11 items-start gap-3 text-sm">
+          <input type="checkbox" className="mt-1 h-5 w-5 shrink-0" checked={canReview} onChange={(e) => setCanReview(e.target.checked)} />
+          <span>
+            <b>Pomaga w ocenianiu.</b> Ocenia prace innych dopiero po oddaniu własnej i nie widzi nazwisk.
+          </span>
+        </label>
+      )}
       {error && <ErrorNote text={error} />}
       {added && (
         <p role="status" className="rounded-2xl bg-success-soft px-4 py-3 text-sm font-semibold">
@@ -108,13 +111,14 @@ export function MemberActions({
   email,
   name,
   canReview,
-  isMain,
+  mayHelp,
 }: {
   committee: Committee;
   email: string;
   name: string;
   canReview: boolean;
-  isMain: boolean;
+  /** Główna Komisja tej osoby i nie Świeżątko. */
+  mayHelp: boolean;
 }) {
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -147,7 +151,7 @@ export function MemberActions({
         </div>
       ) : (
         <div className="flex flex-wrap gap-2">
-          {isMain && (
+          {mayHelp && (
             <button className={small} disabled={pending} onClick={() => run(() => setReviewHelperAction({ email, committee, on: !canReview }))}>
               {pending ? "Zapisuję…" : canReview ? "Wyłącz pomoc w ocenianiu" : "Włącz pomoc w ocenianiu"}
             </button>

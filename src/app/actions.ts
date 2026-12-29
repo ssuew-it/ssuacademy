@@ -18,7 +18,7 @@ import { saveDeclarations, type DeclarationsInput } from "@/lib/services/develop
 import { saveContentNote, type ContentNoteInput } from "@/lib/services/content-review";
 import { addMember, removeMember, setReviewHelper, type AddMemberInput, type MemberRef } from "@/lib/services/members";
 import { createRelayMailer } from "@/lib/services/reminders";
-import { saveDeadline, sendTestMail, type DeadlineInput } from "@/lib/services/settings";
+import { saveDeadline, saveTrialDates, sendTestMail, type DeadlineInput, type TrialDatesInput } from "@/lib/services/settings";
 import { submitSurvey, type SurveyInput } from "@/lib/services/pilot";
 import { saveRatings, type RatingsInput } from "@/lib/services/review";
 import type { Pose } from "@/lib/domain/gamification";
@@ -210,6 +210,14 @@ export async function setReviewHelperAction(input: MemberRef & { on: boolean }):
 export async function saveDeadlineAction(input: DeadlineInput): Promise<SimpleResult> {
   return guarded("saveDeadlineAction", async () => {
     await saveDeadline(getRepository(), await getSessionEmail(), input);
+    revalidatePath("/admin/settings");
+    return {};
+  });
+}
+
+export async function saveTrialDatesAction(input: TrialDatesInput): Promise<SimpleResult> {
+  return guarded("saveTrialDatesAction", async () => {
+    await saveTrialDates(getRepository(), await getSessionEmail(), input);
     revalidatePath("/admin/settings");
     return {};
   });

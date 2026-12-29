@@ -2,6 +2,7 @@ import { z } from "zod";
 import { COMMITTEES, authorize, committeesOf } from "../auth/authorize.ts";
 import { EVENT_POINTS } from "../domain/gamification.ts";
 import { dayKey } from "../domain/time.ts";
+import { isTrial, questsForTrack } from "../domain/tracks.ts";
 import type { Repository } from "../repo/repository.ts";
 import type { Row } from "../repo/schema.ts";
 import { UserError, loadParticipantContext } from "./participant.ts";
@@ -25,9 +26,10 @@ export async function getSurveyState(
   repo: Repository,
   email: string | null | undefined,
   committee?: string,
+  now = new Date(),
 ): Promise<SurveyState> {
   const actor = await authorize(repo, email, { role: "participant" }, "survey");
-  const ctx = await loadParticipantContext(repo, actor, { committee });
+  const ctx = await loadParticipantContext(repo, actor, { committee, now });
   if (ctx.surveyDone) return "done";
   const all = ctx.quests.length > 0 && ctx.quests.every((q) => ctx.mySubmissions.has(q.id));
   return ctx.consented && all ? "open" : "locked";
@@ -44,10 +46,10 @@ export async function submitSurvey(
   const parsed = surveySchema.safeParse(input);
   if (!parsed.success) throw new UserError("Zaznacz odpowiedź w obu pytaniach.");
 
-  const state = await getSurveyState(repo, email, committeeParam);
+  const state = await getSurveyState(repo, email, committeeParam, now);
   if (state === "done") return { pointsEarned: 0 };
   if (state === "locked") throw new UserError("Ankieta otworzy się po ostatnim queście.");
-  const { semester, committee } = await loadParticipantContext(repo, actor, { committee: committeeParam });
+  const { semester, committee } = await loadParticipantContext(repo, actor, { committee: committeeParam, now });
 
   // Zakładka powstaje sama przy pierwszej ankiecie, bez ręcznego kroku w arkuszu.
   await repo.ensureTabs(["feedback"]);
@@ -73,6 +75,8 @@ export async function submitSurvey(
 
 export interface CommitteeProgress {
   committee: string;
+  /** Świeżątka mają osobne zadania, więc liczymy je osobno. */
+  trial: boolean;
   totalQuests: number;
   people: { name: string; submitted: number }[];
   completed: number;
@@ -114,13 +118,14 @@ export async function getPilotProgress(repo: Repository, email: string | null | 
   }
 
   const committees: CommitteeProgress[] = [];
-  for (const committee of COMMITTEES) {
-    const ids = quests.filter((q) => q.committee.toUpperCase() === committee && isTrue(q.active)).map((q) => q.id);
+  for (const [committee, trial] of COMMITTEES.flatMap((c) => [[c, false], [c, true]] as const)) {
+    const ids = questsForTrack(quests, trial ? "ŚWIEŻĄTKO" : "").filter((q) => q.committee.toUpperCase() === committee && isTrue(q.active)).map((q) => q.id);
     if (ids.length === 0) continue;
     const people = members
       .filter(
         (m) =>
           isTrue(m.active) &&
+          isTrial(m.track) === trial &&
           committeesOf(m.committee).includes(committee) &&
           m.roles.toUpperCase().split(/[,;\s]+/).includes("UCZESTNIK"),
       )
@@ -129,8 +134,10 @@ export async function getPilotProgress(repo: Repository, email: string | null | 
         return { name: m.fullName || m.email, submitted: ids.filter((id) => mine?.has(id)).length };
       })
       .sort((a, b) => a.name.localeCompare(b.name, "pl"));
+    if (trial && people.length === 0) continue;
     committees.push({
       committee,
+      trial,
       totalQuests: ids.length,
       people,
       completed: people.filter((p) => p.submitted === ids.length).length,

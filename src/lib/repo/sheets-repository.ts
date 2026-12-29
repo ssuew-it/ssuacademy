@@ -237,6 +237,10 @@ export class SheetsRepository implements Repository {
   // w którym ktoś mógłby posortować arkusz; przy kilku edycjach dziennie to akceptujemy.
   async update<T extends EditableTab>(tab: T, match: (row: Row<T>) => boolean, patch: Partial<Row<T>>): Promise<number> {
     const { indexByKey, body } = await this.fetchForWrite(tab);
+    // Kolumna opcjonalna, której nie ma w arkuszu: lepszy błąd niż zapis pod zły adres.
+    const columns: Record<string, string> = TABS[tab].columns;
+    const absent = Object.keys(patch).filter((key) => indexByKey[key] === undefined);
+    if (absent.length) throw new SheetHeaderError(TABS[tab].sheet, absent.map((key) => columns[key]));
     const data: { range: string; values: string[][] }[] = [];
     let hits = 0;
     body.forEach((cells, i) => {

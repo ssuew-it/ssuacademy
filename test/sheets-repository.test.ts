@@ -92,6 +92,13 @@ describe("SheetsRepository: zmiana wiersza w miejscu", () => {
     expect(f.batchUpdate).not.toHaveBeenCalled();
   });
 
+  it("brak kolumny opcjonalnej w arkuszu: zapis do niej przerywa, a reszta działa", async () => {
+    const f = sheetWith([["semestr", "deadline", "superadmini", "root_folder_id", "wersja_klauzuli"], ["S", "", "", "", "v1"]]);
+    await expect(f.repo.update("config", () => true, { trialStart: "2027-03-30" })).rejects.toThrow("brakuje kolumn start_świeżątka");
+    expect(f.batchUpdate).not.toHaveBeenCalled();
+    expect(await f.repo.update("config", () => true, { deadline: "2027-03-07" })).toBe(1);
+  });
+
   it("dopisuje członka według nagłówków, gdy ktoś przestawił kolumny", async () => {
     const f = sheetWith([[...HEADER].reverse()]);
     await f.repo.append("members", { email: "c@x.pl", active: "TRUE" });

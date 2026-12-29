@@ -2,6 +2,7 @@ import { materialSlot, materialSrc, type MaterialSlot } from "../domain/material
 import { z } from "zod";
 import { COMMITTEES, authorize, normalizeEmail, type Actor, type Committee } from "../auth/authorize.ts";
 import { committeeName } from "../content/committees.ts";
+import { byTrackAndOrder, isTrial } from "../domain/tracks.ts";
 import type { Repository } from "../repo/repository.ts";
 import type { Row } from "../repo/schema.ts";
 import { loadCatalog } from "./learn.ts";
@@ -33,6 +34,8 @@ export interface ReviewState {
 }
 
 export interface QuestContent {
+  /** Zadanie tylko dla Świeżątek. */
+  trial: boolean;
   id: string;
   title: string;
   prompt: string;
@@ -143,9 +146,10 @@ export async function getContentReview(
 
   const mine: QuestContent[] = quests
     .filter((q) => q.committee.trim().toUpperCase() === committee)
-    .sort((a, b) => Number(a.order) - Number(b.order))
+    .sort(byTrackAndOrder)
     .map((q) => ({
       id: q.id,
+      trial: isTrial(q.track),
       title: q.title,
       prompt: q.prompt,
       material: materialSlot(q.material, q.materialAlt, materialSrc("quest", q.id)),

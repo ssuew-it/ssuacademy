@@ -12,6 +12,7 @@ import {
   type QuestOutcome,
 } from "../domain/competency.ts";
 import { EVENT_POINTS } from "../domain/gamification.ts";
+import { isTrial, questsForTrack } from "../domain/tracks.ts";
 import type { Repository } from "../repo/repository.ts";
 import type { Row } from "../repo/schema.ts";
 import { UserError, pickCommittee } from "./participant.ts";
@@ -209,8 +210,9 @@ export async function getDevelopmentCard(
     .filter((c) => c.measured!.level === 3 && c.measured!.gapKind !== "BLIND_SPOT")
     .slice(0, 3);
 
-  const myQuests = data.quests.filter((q) => q.committee.toUpperCase() === committee && isTrue(q.active));
-  const pendingQuests = myQuests.length - quests.length;
+  const myQuests = questsForTrack(data.quests, actor.member?.track).filter((q) => q.committee.toUpperCase() === committee && isTrue(q.active));
+  const rated = new Set(quests.map((q) => q.questId));
+  const pendingQuests = myQuests.filter((q) => !rated.has(q.id)).length;
 
   return {
     fullName: actor.member?.fullName || actor.email,
@@ -350,7 +352,7 @@ export interface Heatmap {
 /**
  * Heatmapa jednej Komisji (Członek Zarządu swojej, superadmin dowolnej). Osoba oddelegowana do
  * oceniania jej nie dostaje, bo klauzula obiecuje uczestnikom, że nie zobaczy wyników. Tylko agregaty,
- * bez imion. Brak porównań między Komisjami (SPEC): widok jest zawsze jednej Komisji.
+ * bez imion i bez Świeżątek, bo ich prostsze zadania zawyżałyby wynik. Brak porównań między Komisjami (SPEC): widok jest zawsze jednej Komisji.
  */
 export async function getHeatmap(
   repo: Repository,
@@ -364,6 +366,7 @@ export async function getHeatmap(
     (m) =>
       committeesOf(m.committee).includes(committee) &&
       isTrue(m.active) &&
+      !isTrial(m.track) &&
       m.roles.toUpperCase().split(/[,;\s]+/).includes("UCZESTNIK"),
   );
   const perPerson = people.map((m) => {

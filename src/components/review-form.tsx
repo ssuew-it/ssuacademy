@@ -49,6 +49,11 @@ export function ReviewForm({ submission }: { submission: ReviewSubmission }) {
           {submission.committee} · {submission.quest.id} · zgłoszenie #{submission.code}
         </p>
         <h1 className="text-3xl font-extrabold tracking-tight">{submission.quest.title}</h1>
+        {submission.trial && (
+          <p className="mt-2 rounded-xl bg-brand-soft px-3 py-2 text-sm">
+            <b>Praca Świeżątka.</b> To osoba na okresie próbnym, a zadanie jest prostsze. Oceniaj według rubryki tego zadania.
+          </p>
+        )}
       </div>
 
       <details className="card p-4 text-sm">

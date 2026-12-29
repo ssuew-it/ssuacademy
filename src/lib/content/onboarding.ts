@@ -7,7 +7,8 @@ function questCount(n: number): string {
 }
 
 /** Zdanie pod powitaniem: co czeka w Komisji albo w kilku Komisjach. */
-export function welcomeText(committees: CommitteeTab[], minutes: number): string {
+export function welcomeText(committees: CommitteeTab[], minutes: number, opening: string | null = null): string {
+  if (opening) return `${opening} Mogę Ci już pokazać, jak to działa.`;
   if (committees.length > 1) {
     const names = committees.map((c) => committeeName(c.id));
     return `Działasz w kilku Komisjach: ${names.slice(0, -1).join(", ")} i ${names.at(-1)}. W każdej masz osobną ścieżkę questów i osobną kartę rozwoju.`;
