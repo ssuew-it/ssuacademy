@@ -50,7 +50,7 @@ describe("kolumny materiału są opcjonalne", () => {
     expect(r.missing).toEqual([]);
     expect(r.repaired).toEqual([]);
     expect(r.indexByKey.material).toBeUndefined();
-    expect(inspectHeader("quests", headersOf("quests")).indexByKey.material).toBe(old.length);
+    expect(inspectHeader("quests", headersOf("quests")).indexByKey.material).toBe(headersOf("quests").indexOf("materiał"));
   });
   it("nadpisany wymagany nagłówek nadal rozpoznajemy po pozycji", () => {
     const old = headersOf("quests").slice(0, -2).map((h) => (h === "id" ? "x" : h));

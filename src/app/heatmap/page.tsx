@@ -52,7 +52,7 @@ async function Content({ searchParams }: { searchParams: Promise<{ k?: string }>
         <BackLink href="/review">Ocenianie</BackLink>
         <h1 className="mt-2 text-3xl font-extrabold tracking-tight">Heatmapa: {map.committee}</h1>
         <p className="text-sm text-muted">
-          {map.participants} uczestników. Widok zbiorczy, bez nazwisk, tylko tej Komisji. Wartości ukrywamy,
+          {map.participants} uczestników, bez Świeżątek. Widok zbiorczy, bez nazwisk, tylko tej Komisji. Wartości ukrywamy,
           gdy dane ma mniej niż {map.minGroupSize} osoby. Mapa ma podpowiedzieć, jakie szkolenia się przydadzą.
         </p>
       </header>

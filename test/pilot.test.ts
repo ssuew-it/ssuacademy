@@ -65,6 +65,7 @@ describe("postęp pilotażu", () => {
     expect(p.committees).toEqual([
       {
         committee: "PROMOCJA",
+        trial: false,
         totalQuests: 2,
         people: [{ name: "Ala A", submitted: 2 }, { name: "Ola B", submitted: 1 }],
         completed: 1,

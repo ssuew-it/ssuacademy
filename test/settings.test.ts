@@ -69,7 +69,7 @@ describe("opis terminu", () => {
 describe("ustawienia: poczta", () => {
   it("pokazuje stan skrzynki i ostatnie wysłane przypomnienie", async () => {
     expect(await getSettings(repo(), ADMIN, true)).toEqual({
-      semester: "2026/27L", deadline: "", mailReady: true, lastReminderAt: "2026-12-20T07:00:00Z",
+      semester: "2026/27L", deadline: "", trialStart: "", trialDeadline: "", mailReady: true, lastReminderAt: "2026-12-20T07:00:00Z",
     });
   });
 

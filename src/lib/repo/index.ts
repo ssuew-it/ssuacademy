@@ -15,6 +15,8 @@ function devMemoryRepository(): MemoryRepository {
       {
         semester: "2026/27L",
         deadline: "2027-01-31",
+        trialStart: "2027-03-30",
+        trialDeadline: "2027-04-13",
         superadmins: "admin@samorzad.ue.wroc.pl",
         clauseVersion: "v1",
       },
@@ -27,6 +29,7 @@ function devMemoryRepository(): MemoryRepository {
       { email: "delegat.demo@samorzad.ue.wroc.pl", fullName: "Dora Delegat", committee: "PROMOCJA", roles: "UCZESTNIK,ZASTEPCA_REVIEWERA", track: "DZIAŁACZ", active: "TRUE" },
       { email: "anna.demo@samorzad.ue.wroc.pl", fullName: "Anna Demo", committee: "PROMOCJA", roles: "UCZESTNIK", track: "ŚWIEŻAK", active: "TRUE" },
       { email: "borys.demo@samorzad.ue.wroc.pl", fullName: "Borys Demo", committee: "PROMOCJA", roles: "UCZESTNIK", track: "DZIAŁACZ", active: "TRUE" },
+      { email: "tola.demo@samorzad.ue.wroc.pl", fullName: "Tola Demo", committee: "PROMOCJA", roles: "UCZESTNIK", track: "ŚWIEŻĄTKO", active: "TRUE" },
     ])
     // Gotowe zgłoszenia demo, żeby reviewer miał co oceniać.
     .seed("submissions", [
@@ -34,7 +37,7 @@ function devMemoryRepository(): MemoryRepository {
       { id: "e5f6a7b8-0000-4000-8000-000000000002", email: "borys.demo@samorzad.ue.wroc.pl", questId: "P-A", semester: "2026/27L", confidenceBefore: "2", answer: JSON.stringify({ link: "https://www.canva.com/design/demo-borys", text: "Przyjdź na wydarzenie, będzie fajnie i bardzo ciekawie." }), status: "AWAITING_REVIEW", submittedAt: "2026-12-14T11:00:00Z" },
     ])
     .seed("competencies", PROMOCJA_COMPETENCIES)
-    .seed("quests", PROMOCJA_QUESTS)
+    .seed("quests", [...PROMOCJA_QUESTS, { ...PROMOCJA_QUESTS[0], id: "P-S1", title: "Pierwszy post", track: "ŚWIEŻĄTKO" }])
     .seed("rubrics", PROMOCJA_RUBRICS)
     .seed("scenarios", DEMO_SCENARIOS)
     .seed("modules", DEMO_MODULES)

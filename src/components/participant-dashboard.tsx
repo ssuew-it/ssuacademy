@@ -21,7 +21,7 @@ export function ParticipantDashboard({
       <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-5 px-4 pb-10 pt-3">
         <Onboarding
           firstName={firstName}
-          welcome={welcomeText(data.committees, data.estimatedMinutes)}
+          welcome={welcomeText(data.committees, data.estimatedMinutes, data.opening)}
           returning={data.returning}
         />
         <StaffLinks access={staff} />
@@ -35,7 +35,7 @@ export function ParticipantDashboard({
         <header>
           <p className="text-sm text-muted">SSU Academy · {data.semester}</p>
           <h1 className="text-3xl font-extrabold tracking-tight">Cześć, {firstName}!</h1>
-          {data.deadline && <p className="mt-1 text-sm font-semibold">{data.deadline}</p>}
+          {(data.opening ?? data.deadline) && <p className="mt-1 text-sm font-semibold">{data.opening ?? data.deadline}</p>}
         </header>
 
         <Guide pose={data.guide.pose} text={data.guide.text} animated idleSleep welcomeBack />
@@ -87,7 +87,15 @@ function Quests({ data }: { data: Dashboard }) {
             <QuestRow key={q.id} q={q} index={i} last={i === data.quests.length - 1} />
           ))}
         </ol>
-        {data.quests.length === 0 && (
+        {data.opening && (
+          <div className="card flex flex-col gap-3 p-4">
+            <p className="text-sm text-muted">Tutaj pojawią się Twoje questy. Do tego czasu możesz zajrzeć do krótkich lekcji.</p>
+            <Link href="/learn" className="btn">
+              Przejdź do nauki
+            </Link>
+          </div>
+        )}
+        {!data.opening && data.quests.length === 0 && (
           <p className="card p-4 text-sm text-muted">
             Twoja Komisja nie ma jeszcze aktywnych questów. Zajrzyj tu niedługo.
           </p>

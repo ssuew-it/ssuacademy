@@ -85,14 +85,19 @@ export function guideLine(ctx: {
   submitted: number;
   total: number;
   streak: StreakResult;
+  /** Questy tej osoby mają datę startu, która jeszcze nie nadeszła. */
+  waiting?: boolean;
 }): { pose: Pose; text: string } {
-  const { consented, submitted, total, streak } = ctx;
+  const { consented, submitted, total, streak, waiting } = ctx;
 
   if (!consented) {
     return {
       pose: "wita",
       text: "Cześć, jestem Nastukan! To nie egzamin. Zrobisz kilka krótkich zadań, a ja złożę z nich Twoją kartę rozwoju.",
     };
+  }
+  if (waiting) {
+    return { pose: "wspiera", text: "Do startu questów zostało trochę czasu. Możesz się rozejrzeć i zrobić pierwszą lekcję w nauce." };
   }
   if (total === 0) {
     return { pose: "spi", text: "Questy dla tej Komisji dopiero powstają, więc na razie drzemię. Zajrzyj za jakiś czas." };

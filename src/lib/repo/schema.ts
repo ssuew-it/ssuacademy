@@ -24,6 +24,9 @@ export const TABS = {
       superadmins: "superadmini",
       rootFolderId: "root_folder_id",
       clauseVersion: "wersja_klauzuli",
+      // Osobne daty Świeżątek. Kolumny opcjonalne (OPTIONAL_COLUMNS).
+      trialStart: "start_świeżątka",
+      trialDeadline: "deadline_świeżątka",
     },
   },
   competencies: {
@@ -56,6 +59,8 @@ export const TABS = {
       // Zdjęcie z Dysku, film z YouTube albo inny link. Kolumny opcjonalne (OPTIONAL_COLUMNS).
       material: "materiał",
       materialAlt: "opis_materiału",
+      // ŚWIEŻĄTKO = tylko dla Świeżątek, puste = dla wszystkich pozostałych.
+      track: "ścieżka",
     },
   },
   // Pula wariantów do losowania. Notatka jest tylko dla oceniających.
@@ -259,7 +264,8 @@ export type TabKey = keyof typeof TABS;
 
 /** Kolumny dodane później. Arkusz bez nich działa, a wartości są puste. Zawsze na końcu zakładki. */
 export const OPTIONAL_COLUMNS: Partial<Record<TabKey, readonly string[]>> = {
-  quests: ["material", "materialAlt"],
+  config: ["trialStart", "trialDeadline"],
+  quests: ["material", "materialAlt", "track"],
   scenarios: ["material", "materialAlt"],
   steps: ["material", "materialAlt"],
 };

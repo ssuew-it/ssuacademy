@@ -168,14 +168,14 @@ erDiagram
 | Zakładka | Kolumny | Uwagi |
 |---|---|---|
 | Członkowie | `email`, `imię_nazwisko`, `komisja`, `rola`, `ścieżka`, `semestr_dołączenia`, `aktywny` | `komisja` i `rola` to listy po przecinku. Pierwsza Komisja jest główna |
-| Konfiguracja | `semestr`, `deadline`, `superadmini`, `root_folder_id`, `wersja_klauzuli` | Semestr, termin i wersja klauzuli pochodzą z pierwszego wiersza danych |
+| Konfiguracja | `semestr`, `deadline`, `superadmini`, `root_folder_id`, `wersja_klauzuli`, `start_świeżątka`, `deadline_świeżątka` | Semestr, terminy i wersja klauzuli pochodzą z pierwszego wiersza danych. Dwie ostatnie kolumny są opcjonalne, ale bez nich nie da się zapisać dat Świeżątek |
 
 ### Treści (edytowane ręcznie)
 
 | Zakładka | Kolumny | Uwagi |
 |---|---|---|
 | Kompetencje | `id`, `komisja`, `klaster`, `nazwa`, `metoda`, `uwagi` | `metoda` = `DEKLARACJA` trafia do ankiety deklaracji |
-| Questy | `id`, `komisja`, `kolejność`, `tytuł`, `polecenie`, `typ_odpowiedzi`, `opcje`, `czas_min`, `tryb_oceny`, `kompetencje_ids`, `aktywny`, `materiał`, `opis_materiału` | `typ_odpowiedzi`: `TEKST`, `LINK`, `WYBÓR`, także łączone |
+| Questy | `id`, `komisja`, `kolejność`, `tytuł`, `polecenie`, `typ_odpowiedzi`, `opcje`, `czas_min`, `tryb_oceny`, `kompetencje_ids`, `aktywny`, `materiał`, `opis_materiału`, `ścieżka` | `typ_odpowiedzi`: `TEKST`, `LINK`, `WYBÓR`, także łączone. `ścieżka`: `ŚWIEŻĄTKO` = tylko dla Świeżątek, puste = dla pozostałych |
 | Scenariusze | `id`, `quest_id`, `projekt`, `wiadomość`, `notatka_dla_oceniających`, `aktywny`, `materiał`, `opis_materiału` | Warianty do losowania. Materiały: [RUNBOOK, 6c](RUNBOOK.md) |
 | Rubryki | `quest_id`, `kryterium_id`, `kryterium`, `poziom`, `opis_poziomu`, `waga` | Jeden wiersz na poziom kryterium |
 | Przykłady | `quest_id`, `opis`, `link_lub_file_id` | Uczestnik widzi je w karcie po ocenie |
@@ -426,13 +426,22 @@ Reguły listy osób (`src/lib/services/members.ts`):
 - Po odejściu z głównej Komisji traci pomoc w ocenianiu, żeby nie przeszła ona na następną Komisję.
 - **Roli `REVIEWER` i superadmina nie da się nadać ani zabrać z aplikacji.** Robi się to w arkuszu, żeby przejęte konto nie mogło rozdawać pełnego wglądu.
 
+### Świeżątka
+
+Świeżątko to nie Świeżak. Reguły są w jednym pliku, `domain/tracks.ts`:
+
+- **Zadania.** `questsForTrack()` daje Świeżątku tylko questy z `ŚWIEŻĄTKO` w kolumnie `ścieżka`, a wszystkim innym tylko te bez tego wpisu.
+- **Daty.** `scheduleFor()` zwraca termin grupy i to, czy zadania już ruszyły. Przed startem (albo gdy go nie wpisano) Świeżątko widzi datę zamiast questów, a serwer nie wyda mu ani zadania, ani zdjęcia. Nauka działa od razu.
+- **Ocenianie.** Kolejka i ekran oceny mówią, że praca jest od Świeżątka, ale nie od kogo. Oddelegowany ocenia je bez oddawania własnej pracy, bo sam tych zadań nie robi. Świeżątko nie może pomagać w ocenianiu.
+- **Zestawienia.** Postęp liczy Świeżątka osobno, a heatmapa ich nie obejmuje.
+
 ## 13. Przypomnienia mailowe
 
 Vercel Cron wywołuje codziennie o 7:00 UTC `/api/cron/reminders` z nagłówkiem `Authorization: Bearer <CRON_SECRET>`.
 
 | Odbiorca | Kiedy |
 |---|---|
-| Uczestnik z nieoddanymi questami | 7, 3 i 1 dzień przed terminem. Bez terminu nic nie wychodzi |
+| Uczestnik z nieoddanymi questami | 7, 3 i 1 dzień przed terminem swojej grupy (Świeżątka mają osobny). Bez terminu i przed startem nic nie wychodzi |
 | Osoba oceniająca | Gdy zgłoszenia czekają co najmniej 5 dni, nie częściej niż co 5 dni |
 
 `planReminders()` układa listę, a `runReminders()` wysyła i dopisuje `REMINDER:*` do Logu **po udanej wysyłce**, więc nieudana próba powtórzy się następnego dnia.
@@ -575,6 +584,6 @@ Wymiana tokenu z Google bywa chwilowo odrzucana (`invalid_grant`), głównie tu�
 | Główna Komisja | Pierwsza wpisana w kolumnie `komisja` |
 | Oddelegowany | Uczestnik z rolą `ZASTEPCA_REVIEWERA` |
 | Partia | Wszystkie zgłoszenia jednego questa w semestrze |
-| Ścieżka | `ŚWIEŻAK` albo `DZIAŁACZ`, informacja o stażu |
+| Ścieżka | `ŚWIEŻAK` (pierwszy semestr) i `DZIAŁACZ` robią te same questy. `ŚWIEŻĄTKO` to osoba na okresie próbnym po rekrutacji: ma osobne questy i osobne daty |
 | Nastukan | Tukan, maskotka i przewodnik |
 | Przekaźnik | Apps Script wysyłający maile z `kontakt@` |

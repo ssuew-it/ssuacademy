@@ -6,6 +6,7 @@ import { LoadingState } from "@/components/loading-state";
 import { AddMemberForm, MemberActions } from "@/components/member-forms";
 import { COMMITTEES, ForbiddenError } from "@/lib/auth/authorize";
 import { committeeName } from "@/lib/content/committees";
+import { isTrial } from "@/lib/domain/tracks";
 import { getRepository } from "@/lib/repo";
 import { getRoster, type Roster } from "@/lib/services/members";
 import { getSessionEmail } from "@/lib/session";
@@ -41,7 +42,8 @@ async function Content({ searchParams }: { searchParams: Search }) {
         <BackLink href="/">Strona główna</BackLink>
         <h1 className="text-3xl font-extrabold tracking-tight">Osoby: {committeeName(data.committee)}</h1>
         <p className="text-sm text-muted">
-          Dopisana osoba może się od razu zalogować kontem Samorządu i robić questy tej Komisji. Aplikacja sama nie wysyła
+          Dopisana osoba może się od razu zalogować kontem Samorządu i robić questy tej Komisji. Świeżątko zobaczy
+          swoje zadania dopiero w dniu ich startu. Aplikacja sama nie wysyła
           zaproszeń, więc daj jej znać.
         </p>
       </header>
@@ -87,7 +89,7 @@ async function Content({ searchParams }: { searchParams: Search }) {
                 </p>
               </div>
               {!p.isLead && (
-                <MemberActions committee={data.committee} email={p.email} name={p.fullName} canReview={p.canReview} isMain={p.isMain} />
+                <MemberActions committee={data.committee} email={p.email} name={p.fullName} canReview={p.canReview} mayHelp={p.isMain && !isTrial(p.track)} />
               )}
             </li>
           ))}
