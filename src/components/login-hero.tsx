@@ -52,7 +52,7 @@ export function LoginHero({ children }: { children: React.ReactNode }) {
             </p>
             <p className="mt-2.5 mb-0">
               To platforma e-learningowa Samorządu Studentów UEW, która łączy zabawę z wiedzą. To{" "}
-              <strong className="font-extrabold">nie jest egzamin</strong> i nie wpływa na Twoje członkostwo.
+              <strong className="font-extrabold">nie jest egzamin</strong>.
             </p>
           </div>
         </div>
