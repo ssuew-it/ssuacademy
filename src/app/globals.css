@@ -339,7 +339,19 @@ body {
   animation: streak-pulse 2.4s ease-in-out infinite;
 }
 /* Tło uczestnika. Zmienne --sky-* ustawia komponent Sky z MOOD_COLORS (src/lib/mood.ts). */
+/* Zarejestrowane kolory da się przejść płynnie: pora dnia znana jest dopiero w przeglądarce. */
+@property --sky-from {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #8fd3ff;
+}
+@property --sky-to {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #d2ecff;
+}
 .sky {
+  transition: --sky-from 700ms ease-out, --sky-to 700ms ease-out;
   --sky-from: #8fd3ff;
   --sky-to: #d2ecff;
   position: fixed;

@@ -7,6 +7,7 @@ import { CheckPanel } from "@/components/check-panel";
 import { CodeExercise } from "@/components/code-exercise";
 import { Guide } from "@/components/guide";
 import { StepInput } from "@/components/step-inputs";
+import { useStepFocus } from "@/components/use-step-focus";
 import { SendingNote } from "@/components/sending-note";
 import { CalmError } from "@/components/calm-error";
 import { Mascot } from "@/components/mascot";
@@ -50,6 +51,7 @@ export function LessonPlayer({
   const [done, setDone] = useState<Done | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const screen = useStepFocus<HTMLDivElement>(done ? "wynik" : index);
   const nextRef = useRef<HTMLButtonElement>(null);
   const finished = useRef(false);
 
@@ -119,8 +121,8 @@ export function LessonPlayer({
     const href = done.nextLessonId && !preview ? `/lesson/${encodeURIComponent(done.nextLessonId)}` : backHref;
     return (
       <>
-        <div className="pop-in flex flex-col items-center gap-5 pb-80 text-center">
-          <Mascot pose={done.guide.pose} size={200} priority animated />
+        <div ref={screen} tabIndex={-1} style={{ outline: "none" }} className="pop-in flex flex-col items-center gap-5 pb-80 text-center">
+          <Mascot pose={done.guide.pose} size={200} fit priority animated />
           <h2 className="text-3xl font-extrabold">{done.moduleDone ? "Moduł ukończony!" : "Lekcja zaliczona!"}</h2>
           <p className="text-muted">{lesson.title}</p>
           {!preview && done.hearts.max > 0 && !done.repeat && (
@@ -164,7 +166,7 @@ export function LessonPlayer({
         </p>
       )}
 
-      <div key={index} className="pop-in flex flex-col gap-4">
+      <div key={index} ref={screen} tabIndex={-1} style={{ outline: "none" }} className="pop-in flex flex-col gap-4">
         <Guide {...introFor({ kind: step.kind, index, total })} size={72} animated hopKey={index} />
         {step.title && <h1 className="text-2xl font-extrabold tracking-tight">{step.title}</h1>}
         {step.kind !== "gaps" && (

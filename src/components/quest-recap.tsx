@@ -6,7 +6,7 @@ export function QuestRecap({ submitted, total, streakDays }: { submitted: number
     <dl className="grid w-full grid-cols-2 gap-3">
       <div className="recap-in card flex flex-col gap-2 p-4" style={{ animationDelay: "250ms" }}>
         <dt className="text-sm font-semibold text-muted">Ścieżka</dt>
-        <dd className="text-2xl font-extrabold tabular-nums">
+        <dd className="text-xl min-[360px]:text-2xl font-extrabold tabular-nums">
           {submitted} z {total}
         </dd>
         <div aria-hidden className="flex gap-1">
@@ -17,8 +17,8 @@ export function QuestRecap({ submitted, total, streakDays }: { submitted: number
       </div>
       <div className="recap-in card flex flex-col gap-2 p-4" style={{ animationDelay: "400ms" }}>
         <dt className="text-sm font-semibold text-muted">Seria</dt>
-        <dd className="flex items-center justify-center gap-1.5 text-2xl font-extrabold tabular-nums">
-          <Flame className="h-7 w-7 text-streak" />
+        <dd className="flex items-center justify-center gap-1.5 whitespace-nowrap text-xl min-[360px]:text-2xl font-extrabold tabular-nums">
+          <Flame className="h-6 w-6 shrink-0 text-streak" />
           {streakDays} {streakDays === 1 ? "dzień" : "dni"}
         </dd>
       </div>

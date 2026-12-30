@@ -37,6 +37,8 @@ export type Pose = PoseId;
 type Props = {
   pose: Pose;
   size?: number;
+  /** Na niskim ekranie zmniejsza maskotkę, żeby zmieściło się to, co pod nią. */
+  fit?: boolean;
   priority?: boolean;
   /** Ruch (kołysanie, dotyk, przejścia póz). Tylko na ekranach uczestnika. */
   animated?: boolean;
@@ -116,12 +118,14 @@ function Layer({
 export function Mascot({
   pose,
   size = 160,
+  fit = false,
   priority = false,
   animated = false,
   idleSleep = false,
   hopKey,
   welcomeBack = false,
 }: Props) {
+  const reduced = usePrefersReducedMotion();
   const [asleep, setAsleep] = useState(false);
   const [welcome, setWelcome] = useState(false);
   const [anim, setAnim] = useState<{ n: number; kind: "tap" | "hop" }>({ n: 0, kind: "tap" });
@@ -184,7 +188,8 @@ export function Mascot({
     };
   }, [animated, welcomeBack]);
 
-  const box = { width: size, height: size };
+  const side = fit ? `min(${size}px, 24svh)` : size;
+  const box = { width: side, height: side };
 
   if (!animated) {
     return (
@@ -197,6 +202,8 @@ export function Mascot({
   return (
     <button
       type="button"
+      // Bez ruchu dotknięcie nic nie robi, więc klawiatura omija maskotkę.
+      tabIndex={reduced ? -1 : undefined}
       onClick={() => setAnim({ n: anim.n + 1, kind: "tap" })}
       className="relative shrink-0 cursor-pointer rounded-full"
       style={box}

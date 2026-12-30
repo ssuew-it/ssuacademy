@@ -15,5 +15,5 @@ export function welcomeText(committees: CommitteeTab[], minutes: number, opening
   }
   const total = committees[0]?.total ?? 0;
   if (total === 0) return "Questy Twojej Komisji jeszcze powstają, ale mogę Ci już pokazać, jak to działa.";
-  return `Czeka na Ciebie ${questCount(total)}, razem ok. ${minutes} minut, więc spokojnie zrobisz wszystko za jednym posiedzeniem.`;
+  return `${plural(total, "Czeka", "Czekają", "Czeka")} na Ciebie ${questCount(total)}, razem ok. ${minutes} minut, więc spokojnie zrobisz wszystko za jednym posiedzeniem.`;
 }
