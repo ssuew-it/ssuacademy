@@ -64,6 +64,19 @@ Vercel Authentication w projekcie musi być wyłączone (Settings → Deployment
 
 Jeśli ktoś ma wpisaną złą ścieżkę, popraw ją w zakładce `Członkowie`.
 
+### 4b. Przed startem (po testach wewnętrznych)
+
+Start: 1 lutego 2027, termin 7 marca. Świeżątka: od 30 marca do 13 kwietnia. Zacznij dzień lub dwa wcześniej, gdy nikt już nie testuje.
+
+1. Zrób kopię arkusza (Plik → Utwórz kopię). Zawiera dane osobowe, więc trzymaj ją na Dysku Samorządu i usuń, gdy start się uda.
+2. Przejrzyj `Uwagi`. Popraw treści albo odłóż uwagi na później. Tej zakładki nie czyść, dopóki coś w niej czeka.
+3. Usuń wiersze z testów, a wiersz 1 z nagłówkami zostaw: `Zgłoszenia`, `Oceny`, `Deklaracje`, `WynikiKompetencji`, `Zdarzenia`, `Odznaki`, `Ankieta`. Wyczyść je wszystkie za jednym razem, bo punkty, seria i oceny liczą się z kilku zakładek naraz. W `Zdarzenia` jest też akceptacja klauzuli, więc każdy zobaczy ją ponownie.
+4. W `Log` usuń wiersze z akcją zaczynającą się od `REMINDER:`. Bez tego osoby, które dostały przypomnienie na testach, nie dostaną prawdziwego.
+5. W `Członkowie` sprawdź role i Komisje, a kontom testowym wpisz `aktywny=FALSE`.
+6. W `Questy` sprawdź, czy zadania mają `aktywny=TRUE`. Zadania Świeżątek włącz dopiero przed 30 marca, gdy Członkowie Zarządu je sprawdzą.
+7. W „Termin i poczta” ustaw termin i wyślij wiadomość próbną.
+8. Zaloguj się i sprawdź, czy licznik punktów pokazuje 0, a data jest dobra. Zmiany w arkuszu widać w aplikacji po chwili.
+
 ## 5. Przypomnienia
 
 Cron Vercel (`vercel.json`) wywołuje codziennie o 7:00 UTC `/api/cron/reminders`.

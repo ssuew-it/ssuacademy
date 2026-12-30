@@ -48,18 +48,19 @@ export function ParticipantShell({
         </Link>
         <span
           className={`flex shrink-0 items-center gap-1 font-extrabold tabular-nums ${stats.streak.freezes > 0 ? "text-brand" : "text-muted"}`}
-          aria-label={`Zamrożenia: ${stats.streak.freezes}`}
         >
+          <span className="sr-only">Zamrożenia: </span>
           <Snowflake className="h-5 w-5" />
           {stats.streak.freezes}
         </span>
         {stats.hearts && (
           <span
             className={`flex shrink-0 items-center gap-1 font-extrabold tabular-nums ${stats.hearts.hearts > 0 ? "text-red-600" : "text-muted"}`}
-            aria-label={`Serduszka: ${stats.hearts.hearts} z ${stats.hearts.max}`}
           >
+            <span className="sr-only">Serduszka: </span>
             <Heart className="h-5 w-5" />
             {stats.hearts.hearts}
+            <span className="sr-only"> z {stats.hearts.max}</span>
           </span>
         )}
         <div

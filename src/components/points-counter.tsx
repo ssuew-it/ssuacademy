@@ -24,10 +24,9 @@ export function PointsCounter({ points }: { points: number }) {
   }, []);
 
   return (
-    <span
-      className="relative flex shrink-0 items-center gap-1 font-extrabold tabular-nums"
-      aria-label={`Punkty: ${points}`}
-    >
+    <span className="relative flex shrink-0 items-center gap-1 font-extrabold tabular-nums">
+      {/* Czytnik dostaje gotową liczbę, a nie każdą klatkę odliczania. */}
+      <span className="sr-only">Punkty: {points}</span>
       <span key={flight ? `catch-${flight.landsAt}` : "idle"} className={flight ? "points-catch" : undefined}>
         <Star className="h-6 w-6 text-accent-deep" />
       </span>
@@ -42,7 +41,9 @@ export function PointsCounter({ points }: { points: number }) {
             <Star className="h-6 w-6 text-accent" />
           </span>
         ))}
-      <CountUp value={points} from={from} notBefore={flight?.landsAt ?? 0} durationMs={COUNT_MS} />
+      <span aria-hidden>
+        <CountUp value={points} from={from} notBefore={flight?.landsAt ?? 0} durationMs={COUNT_MS} />
+      </span>
     </span>
   );
 }

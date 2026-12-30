@@ -133,7 +133,7 @@ function Lock() {
 // Ścieżka jako fala: węzły naprzemiennie z lewej, ze środka i z prawej, połączone linią.
 // Stan zawsze też opisany tekstem pod węzłem.
 const WAVE = [50, 72, 50, 28];
-const ROW_H = 112;
+const ROW_H = 122;
 
 function QuestRow({ q, index, last }: { q: QuestView; index: number; last: boolean }) {
   const state = q.lock.state;
@@ -169,9 +169,9 @@ function QuestRow({ q, index, last }: { q: QuestView; index: number; last: boole
         {done ? <Check /> : open ? q.order : <Lock />}
       </span>
       <span className="mt-1 flex w-full flex-col rounded-lg bg-surface/90 px-2 py-0.5">
-        <span className={`block truncate text-sm font-bold ${open || done ? "" : "text-muted"}`}>{q.title}</span>
+        <span className={`line-clamp-2 text-sm font-bold leading-tight ${open || done ? "" : "text-muted"}`}>{q.title}</span>
         <span className="block text-xs text-muted">
-          {label} · ok. {q.minutes} min
+          {done ? label : `${label} · ok. ${q.minutes} min`}
         </span>
       </span>
     </span>

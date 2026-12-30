@@ -13,6 +13,7 @@ import { QuestRain } from "@/components/quest-rain";
 import { QuestRecap } from "@/components/quest-recap";
 import { SendingNote } from "@/components/sending-note";
 import { useAttention } from "@/components/use-attention";
+import { useStepFocus } from "@/components/use-step-focus";
 import { withCommittee } from "@/lib/content/committees";
 import { celebrationPose } from "@/lib/content/quest-rain";
 import { writingMood } from "@/lib/content/writing-mood";
@@ -58,6 +59,7 @@ function QuestForm({ quest, storageKey, inBrowser }: { quest: QuestView; storage
     total: number;
   } | null>(null);
   const home = withCommittee("/", quest.committee);
+  const heading = useStepFocus<HTMLHeadingElement>(step);
   const [pending, startTransition] = useTransition();
   const mood = writingMood({
     needsText: quest.parts.includes("TEKST"),
@@ -108,8 +110,8 @@ function QuestForm({ quest, storageKey, inBrowser }: { quest: QuestView; storage
     return (
       <>
         <div className="pop-in relative flex flex-col items-center gap-5 overflow-hidden pb-80 text-center">
-          <Mascot pose={celebrationPose(quest.committee)} size={240} priority animated />
-          <h2 className="text-3xl font-extrabold">Quest oddany!</h2>
+          <Mascot pose={celebrationPose(quest.committee)} size={240} fit priority animated />
+          <h2 ref={heading} tabIndex={-1} style={{ outline: "none" }} className="text-3xl font-extrabold">Quest oddany!</h2>
           <QuestRecap submitted={result.submitted} total={result.total} streakDays={result.streakDays} />
         </div>
         {/* Poza .pop-in: transformowany rodzic zmieniłby układ position: fixed. */}
@@ -147,7 +149,7 @@ function QuestForm({ quest, storageKey, inBrowser }: { quest: QuestView; storage
           <p className="text-sm font-semibold text-muted">
             Quest {quest.order} · ok. {quest.minutes} min
           </p>
-          <h1 className="text-3xl font-extrabold tracking-tight">{quest.title}</h1>
+          <h1 ref={heading} tabIndex={-1} style={{ outline: "none" }} className="text-3xl font-extrabold tracking-tight">{quest.title}</h1>
         </div>
       </div>
 

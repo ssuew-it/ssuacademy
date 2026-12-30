@@ -6,6 +6,7 @@ import { markBadgesSeenAction } from "@/app/actions";
 import { BadgeIcon } from "@/components/badge-icon";
 import { Mascot } from "@/components/mascot";
 import { planPopups } from "@/lib/domain/badges";
+import { plural } from "@/lib/domain/plural";
 import { popupDelay } from "@/lib/points-flight";
 import type { BadgeIcon as BadgeIconName } from "@/lib/domain/badges";
 
@@ -30,6 +31,7 @@ export function BadgePopup({ unseen }: { unseen: UnseenBadge[] }) {
   const [waitMs] = useState(() => (typeof window === "undefined" ? 0 : popupDelay(performance.now())));
   const [ready, setReady] = useState(waitMs === 0);
   const buttonRef = useRef<HTMLButtonElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
 
   const done = !ready || plan.kind === "none" || closed || (plan.kind === "single" && index >= plan.items.length);
 
@@ -61,6 +63,13 @@ export function BadgePopup({ unseen }: { unseen: UnseenBadge[] }) {
     if (done) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") close();
+      if (e.key !== "Tab") return;
+      // Strona pod oknem jest zasłonięta, więc Tab krąży tylko po oknie.
+      const items = [...(dialogRef.current?.querySelectorAll<HTMLElement>("a, button") ?? [])].filter((el) => el.tabIndex >= 0);
+      const edge = e.shiftKey ? items[0] : items.at(-1);
+      if (document.activeElement !== edge && dialogRef.current?.contains(document.activeElement)) return;
+      e.preventDefault();
+      (e.shiftKey ? items.at(-1) : items[0])?.focus();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -74,6 +83,7 @@ export function BadgePopup({ unseen }: { unseen: UnseenBadge[] }) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-foreground/40 px-4">
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="badge-popup-title"
@@ -93,7 +103,7 @@ export function BadgePopup({ unseen }: { unseen: UnseenBadge[] }) {
         ) : (
           <>
             <h2 id="badge-popup-title" className="text-xl font-extrabold">
-              Masz już {unseen.length} odznak
+              Masz już {unseen.length} {plural(unseen.length, "odznakę", "odznaki", "odznak")}
             </h2>
             <Link href="/card" className="text-sm font-semibold underline underline-offset-4">
               Zobacz na karcie

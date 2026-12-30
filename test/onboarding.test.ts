@@ -13,6 +13,11 @@ describe("tekst powitania", () => {
     expect(welcomeText([tab("PROMOCJA", 12)], 90)).toContain("12 questów");
     expect(welcomeText([tab("PROMOCJA", 22)], 90)).toContain("22 questy");
   });
+  it("dopasowuje czasownik do liczby questów", () => {
+    expect(welcomeText([tab("PROMOCJA", 1)], 10)).toMatch(/^Czeka na Ciebie 1 quest,/);
+    expect(welcomeText([tab("PROMOCJA", 3)], 30)).toMatch(/^Czekają na Ciebie 3 questy,/);
+    expect(welcomeText([tab("PROMOCJA", 5)], 50)).toMatch(/^Czeka na Ciebie 5 questów,/);
+  });
   it("bez questów nie obiecuje zadań", () => {
     const text = welcomeText([tab("HR", 0)], 0);
     expect(text).toContain("jeszcze powstają");
