@@ -8,7 +8,8 @@ export type EditableTab = "members" | "config";
 // Dzięki temu można wymienić magazyn bez zmiany logiki biznesowej.
 export interface Repository {
   readAll<T extends TabKey>(tab: T): Promise<Row<T>[]>;
-  append<T extends TabKey>(tab: T, row: Partial<Row<T>>): Promise<void>;
+  /** Dopisuje wiersz albo kilka wierszy jednym zapisem (wszystkie albo żaden). */
+  append<T extends TabKey>(tab: T, row: Partial<Row<T>> | Partial<Row<T>>[]): Promise<void>;
   /**
    * Zmienia wskazane pola we wszystkich pasujących wierszach i zwraca ich liczbę. Tylko dla
    * Członków i Konfiguracji: reszta danych jest dopisywana, a nie poprawiana.
@@ -54,9 +55,9 @@ export class MemoryRepository implements Repository {
     return (this.data.get(tab) ?? []).map((r) => ({ ...r })) as Row<T>[];
   }
 
-  async append<T extends TabKey>(tab: T, row: Partial<Row<T>>): Promise<void> {
+  async append<T extends TabKey>(tab: T, row: Partial<Row<T>> | Partial<Row<T>>[]): Promise<void> {
     const rows = this.data.get(tab) ?? [];
-    rows.push({ ...emptyRow(tab), ...row } as Record<string, string>);
+    for (const r of [row].flat()) rows.push(Object.assign(emptyRow(tab), r) as Record<string, string>);
     this.data.set(tab, rows);
   }
 

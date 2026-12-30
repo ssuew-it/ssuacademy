@@ -317,17 +317,18 @@ export async function saveRatings(
   }
 
   const at = now.toISOString();
-  for (const c of criteria) {
+  // Jeden zapis: ocena urwana w połowie zostałaby na zawsze niepełna, bo drugi raz ocenić się nie da.
+  await repo.append("ratings", criteria.map((c) => {
     const r = given.get(c.id)!;
-    await repo.append("ratings", {
+    return {
       submissionId: submission.id,
       reviewerEmail: actor.email,
       criterionId: c.id,
       level: String(r.level),
       comment: r.comment ?? "",
       ratedAt: at,
-    });
-  }
+    };
+  }));
 
   // Następne do oceny w tej Komisji (najpierw ten sam quest).
   const done = new Set([...ratedIds(data.ratings), submission.id]);

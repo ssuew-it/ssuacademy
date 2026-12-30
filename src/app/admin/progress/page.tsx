@@ -34,7 +34,7 @@ async function Content() {
     <>
       <header className="flex flex-col gap-1">
         <BackLink href="/">Strona główna</BackLink>
-        <h1 className="text-3xl font-extrabold tracking-tight">Postęp pilotażu</h1>
+        <h1 className="text-3xl font-extrabold tracking-tight">Postęp questów</h1>
         <p className="text-sm text-muted">
           Semestr {data.semester}. Cel: 80% osób z oddanymi wszystkimi questami. Widać tylko liczbę oddanych zadań, bez ocen.
         </p>

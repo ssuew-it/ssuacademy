@@ -231,7 +231,7 @@ Serwisy znają tylko interfejs `Repository` ([`repository.ts`](../src/lib/repo/r
 | Metoda | Działanie |
 |---|---|
 | `readAll(tab)` | Cała zakładka jako tablica obiektów |
-| `append(tab, row)` | Dopisuje wiersz |
+| `append(tab, row)` | Dopisuje wiersz albo kilka wierszy jednym zapisem. Powiązane wiersze (np. ocena wszystkich kryteriów) podawaj razem, wtedy zapiszą się wszystkie albo żaden |
 | `update(tab, match, patch)` | Zmienia pola. Tylko `members` i `config` |
 | `ensureTabs(tabs)` | Tworzy brakujące zakładki i nagłówki, niczego nie nadpisuje |
 | `headerIssues()` | Lista zepsutych nagłówków dla administratora |
@@ -240,7 +240,13 @@ Są dwie implementacje: `SheetsRepository` (produkcja) i `MemoryRepository` (tes
 
 ### Cache i limity
 
-Google pozwala na około 60 odczytów na minutę na użytkownika, a dla Google całą aplikacją jest jedno konto serwisowe.
+Google pozwala na 60 odczytów i 60 zapisów na minutę na użytkownika, a dla Google całą aplikacją jest jedno konto serwisowe. Zapytanie zbiorcze liczy się jako jedno, więc `SheetsRepository` łączy ruch:
+
+- **Odczyty.** Zakładki potrzebne w tej samej chwili idą jednym `batchGet`, razem z tymi, których ktoś używał w ostatniej minucie. Równoczesne żądania dzielą jeden odczyt.
+- **Zapisy.** Zakładka ma jeden zapis naraz. Wiersze, które przyszły w trakcie, idą razem następnym.
+- **Google odmawia (429).** Odczyt podaje ostatni stan, najwyżej sprzed 2 minut, razem z własnymi nowymi wierszami. Zapis jest ponawiany przez około minutę, bo po tym czasie limit się odnawia. Innych błędów zapisu nie ponawiamy, bo wiersz mógł już powstać.
+
+`test/load.test.ts` symuluje dzień startu z pilnowaniem limitu, do 100 osób zaczynających w ciągu 10 minut.
 
 | Co | Czas |
 |---|---|
@@ -249,7 +255,7 @@ Google pozwala na około 60 odczytów na minutę na użytkownika, a dla Google c
 | Sprawdzenie nagłówków | 60 s |
 | Kopia treści w Runtime Cache | do 30 dni, platforma może usunąć ją wcześniej |
 
-Zapis czyści cache zakładki tylko w tej instancji, która zapisywała. Inna instancja może przez 15 s pokazywać stary stan. Dotyczy to też ręcznych zmian w arkuszu.
+Zapis odświeża zakładkę tylko w tej instancji, która zapisywała. Inna instancja może przez 15 s pokazywać stary stan. Dotyczy to też ręcznych zmian w arkuszu.
 
 ### Zepsute nagłówki
 
@@ -414,7 +420,7 @@ Strona główna pokazuje kartę „Strefa Zarządu” z odnośnikami zależnymi 
 |---|---|
 | Sprawdź treści (`/content`) | Zadania Komisji z wariantami, kluczem i rubryką oraz lekcje, także wyłączone. Decyzja „Zatwierdzam” albo „Do poprawy” z uwagą. Liczy się ostatnia decyzja każdej osoby, a jedno „do poprawy” przeważa. Zatwierdzenie niczego nie włącza |
 | Osoby w Komisji (`/members`) | Dopisanie i usunięcie uczestnika, włączenie pomocy w ocenianiu |
-| Postęp pilotażu (`/admin/progress`) | Kto ile questów oddał, cel 80%, wyniki ankiety. Bez ocen |
+| Postęp questów (`/admin/progress`) | Kto ile questów oddał, cel 80%, wyniki ankiety. Bez ocen |
 | Termin i poczta (`/admin/settings`) | Termin questów, stan skrzynki, wiadomość próbna na własny adres |
 | Moduły (`/admin/modules`) | Błędy w treści, podgląd szkiców, tworzenie zakładek |
 

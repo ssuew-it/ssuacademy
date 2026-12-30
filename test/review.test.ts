@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { ForbiddenError } from "../src/lib/auth/authorize.ts";
 import { MemoryRepository } from "../src/lib/repo/repository.ts";
 import { PROMOCJA_QUESTS } from "../src/lib/seed/promocja.ts";
@@ -118,6 +118,13 @@ describe("zapis ocen", () => {
     expect(await r.readAll("ratings")).toHaveLength(4);
     await expect(saveRatings(r, REV, fullRating(A, 1), NOW)).rejects.toThrow(/już ocenione/);
     await expect(getSubmissionForReview(r, REV, A)).rejects.toThrow(/już ocenione/);
+  });
+
+  it("ocena idzie jednym zapisem, więc nie zostanie urwana w połowie kryteriów", async () => {
+    const r = repo();
+    const append = vi.spyOn(r, "append");
+    await saveRatings(r, REV, fullRating(A, 3), NOW);
+    expect(append.mock.calls.filter(([tab]) => tab === "ratings")).toHaveLength(1);
   });
 
   it("nie pozwala oceniać własnego zgłoszenia (superadmin jako uczestnik)", async () => {

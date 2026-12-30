@@ -299,16 +299,16 @@ export async function saveDeclarations(
     throw new UserError("Uzupełnij wszystkie pozycje z listy.");
   }
 
-  for (const id of allowed) {
+  await repo.append("declarations", [...allowed].map((id) => {
     const i = given.get(id)!;
-    await repo.append("declarations", {
+    return {
       email: actor.email,
       competencyId: id,
       experience: i.experience,
       wantsToGrow: i.wantsToGrow ? "TRUE" : "FALSE",
       semester: data.semester,
-    });
-  }
+    };
+  }));
 
   // Punkty za krok (nie za jakość) tylko za pierwsze wypełnienie w semestrze.
   const already = data.events.some(

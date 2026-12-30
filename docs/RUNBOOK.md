@@ -116,7 +116,7 @@ System nie kasuje danych sam (zakładki są tylko dopisywane). Po kadencji:
 5. Zostają poziomy, kompetencje i semestry, czyli dane do porównań między rocznikami. W małej Komisji sam zestaw wyników może wskazywać osobę, więc porównuj sumy, a nie pojedyncze wiersze.
 6. Wyczyszczone dane zostają w historii wersji arkusza Google. Na koniec skopiuj wyczyszczone zakładki do nowego arkusza, podmień `SPREADSHEET_ID` i usuń stary plik.
 
-## 5a. Pilotaż: postęp i ankieta
+## 5a. Postęp questów i ankieta
 
 - `/admin/progress` (tylko superadmin) pokazuje, ile osób w każdej Komisji oddało wszystkie aktywne questy, i wyniki ankiety. Nie pokazuje ocen.
 - Po ostatnim queście uczestnik widzi krótką ankietę. Odpowiedzi trafiają do zakładki `Ankieta`, którą aplikacja tworzy sama przy pierwszej odpowiedzi. Zakładka nie zawiera e-maili ani godzin. Komentarze mogą zawierać dane osobowe, więc przejrzyj je przy retencji (sekcja 6).
@@ -199,11 +199,11 @@ W `opis_materiału` napisz, co widać. Przeczyta to osoba, która nie widzi obra
 | Logowanie odrzuca konto | Czy konto ma domenę `@samorzad.ue.wroc.pl` i czy URI przekierowania jest w kliencie OAuth |
 | Brak przypomnień | „Termin i poczta”: czy termin jest ustawiony, a skrzynka podłączona. `curl` z sekcji 5 pokaże `planned/sent/failed`. `dryRun: true` = brak zmiennych przekaźnika |
 | Zamiast zdjęcia w zadaniu widać komunikat | Czy folder jest udostępniony kontu serwisowemu, czy Google Drive API jest włączone, czy plik to JPG, PNG, WebP lub GIF do 4 MB |
-| Limit Google Sheets API | Odczyty są cache'owane 15 s. Przy ~100–200 osobach limit nie powinien być problemem |
+| Limit Google Sheets API | Aplikacja łączy odczyty i zapisy, a odrzucony zapis ponawia przez około minutę. Symulacja startu przechodzi przy 100 osobach w 10 minut. W logach Vercel szukaj wpisów `[arkusz]`. Jeśli powtarzają się codziennie, poproś o wyższy limit w Google Cloud (IAM → Quotas, Google Sheets API). To nic nie kosztuje |
 
 ### Ostrzeżenie „Arkusz wymaga poprawki”
 
-Widzą je tylko administratorzy, na stronie głównej i w postępie pilotażu. Pierwszy wiersz każdej zakładki to nagłówki, po których aplikacja rozpoznaje kolumny.
+Widzą je tylko administratorzy, na stronie głównej i w „Postępie questów”. Pierwszy wiersz każdej zakładki to nagłówki, po których aplikacja rozpoznaje kolumny.
 
 - Nadpisany nagłówek: aplikacja działa dalej, bo zna miejsce kolumny. Wpisz nazwę podaną w ostrzeżeniu.
 - Brak kolumny w treściach (np. Questy, Rubryki): aplikacja podaje ostatnią dobrą wersję, jeśli ją ma. Kopia leży w pamięci podręcznej Vercela, więc nie zastępuje kopii zapasowej. Przywróć kolumnę przez Plik → Historia zmian.
