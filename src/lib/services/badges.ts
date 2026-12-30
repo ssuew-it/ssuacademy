@@ -86,11 +86,7 @@ export async function markBadgesSeen(
   now = new Date(),
 ): Promise<{ marked: string[] }> {
   const { actor, earned, shown } = await compute(repo, email, now);
-  const marked: string[] = [];
-  for (const id of new Set(ids)) {
-    if (!earned.has(id) || shown.has(id)) continue;
-    await repo.append("badges", { email: actor.email, badgeId: id, shownAt: now.toISOString() });
-    marked.push(id);
-  }
+  const marked = [...new Set(ids)].filter((id) => earned.has(id) && !shown.has(id));
+  await repo.append("badges", marked.map((id) => ({ email: actor.email, badgeId: id, shownAt: now.toISOString() })));
   return { marked };
 }

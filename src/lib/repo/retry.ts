@@ -8,12 +8,14 @@ export async function withRetry<T>(
   fn: () => Promise<T>,
   delaysMs: number[],
   sleep: (ms: number) => Promise<void> = realSleep,
+  /** Które błędy powtarzać. Domyślnie wszystkie. */
+  retryable: (err: unknown) => boolean = () => true,
 ): Promise<{ value: T; retries: number }> {
   for (let attempt = 0; ; attempt++) {
     try {
       return { value: await fn(), retries: attempt };
     } catch (err) {
-      if (attempt >= delaysMs.length) throw err;
+      if (attempt >= delaysMs.length || !retryable(err)) throw err;
       await sleep(delaysMs[attempt]);
     }
   }

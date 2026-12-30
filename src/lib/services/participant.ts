@@ -397,22 +397,24 @@ export async function submitQuest(
     submittedAt: at,
   });
   const pointsEarned = EVENT_POINTS.CONFIDENCE + EVENT_POINTS.SUBMIT;
-  await repo.append("events", {
-    id: crypto.randomUUID(),
-    email: actor.email,
-    type: "CONFIDENCE",
-    points: String(EVENT_POINTS.CONFIDENCE),
-    at,
-    meta: JSON.stringify({ questId: quest.id }),
-  });
-  await repo.append("events", {
-    id: crypto.randomUUID(),
-    email: actor.email,
-    type: "SUBMIT",
-    points: String(EVENT_POINTS.SUBMIT),
-    at,
-    meta: JSON.stringify({ questId: quest.id, submissionId }),
-  });
+  await repo.append("events", [
+    {
+      id: crypto.randomUUID(),
+      email: actor.email,
+      type: "CONFIDENCE",
+      points: String(EVENT_POINTS.CONFIDENCE),
+      at,
+      meta: JSON.stringify({ questId: quest.id }),
+    },
+    {
+      id: crypto.randomUUID(),
+      email: actor.email,
+      type: "SUBMIT",
+      points: String(EVENT_POINTS.SUBMIT),
+      at,
+      meta: JSON.stringify({ questId: quest.id, submissionId }),
+    },
+  ]);
 
   const dash = await getDashboard(repo, email, now, ctx.committee);
   return {

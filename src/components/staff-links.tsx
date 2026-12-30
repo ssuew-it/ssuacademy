@@ -27,7 +27,7 @@ export function StaffLinks({ access }: { access: StaffAccess }) {
     access.review && { href: "/review", label: "Oceń zgłoszenia" },
     access.members && { href: "/members", label: "Osoby w Komisji" },
     access.heatmap && { href: "/heatmap", label: "Heatmapa Komisji" },
-    access.superadmin && { href: "/admin/progress", label: "Postęp pilotażu" },
+    access.superadmin && { href: "/admin/progress", label: "Postęp questów" },
     access.superadmin && { href: "/admin/settings", label: "Termin i poczta" },
   ].filter((l) => l !== false);
   if (links.length === 0) return null;

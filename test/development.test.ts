@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { ForbiddenError } from "../src/lib/auth/authorize.ts";
 import {
   aggregateCompetencies,
@@ -143,6 +143,14 @@ describe("deklaracje", () => {
     const d = await getDeclarations(r, ANNA);
     expect(d.done).toBe(true);
     expect(d.items[0]).toMatchObject({ experience: "ZAAWANSOWANY", wantsToGrow: true });
+  });
+
+  it("cała lista idzie jednym zapisem", async () => {
+    const r = repo();
+    const items = await all("PODSTAWY")(r);
+    const append = vi.spyOn(r, "append");
+    await saveDeclarations(r, ANNA, { items }, NOW);
+    expect(append.mock.calls.filter(([tab]) => tab === "declarations")).toHaveLength(1);
   });
 
   it("odrzuca niepełną listę i obce kompetencje", async () => {
